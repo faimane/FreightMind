@@ -150,12 +150,13 @@ export function registerFleetAssignmentRoutes(app: Express): void {
           .where(eq(vehicles.id, vehicle.id));
 
         // Log the assignment activity using Drizzle ORM
+        const sessionUserId = (req as any).session?.userId || null;
         await tx.insert(activities).values({
           type: 'fleet_assignment',
           description: `Shipment ${shipment.trackingNumber} assigned to vehicle ${vehicle.licensePlate}`,
           entityId: shipment.id,
           entityType: 'shipment',
-          userId: 1
+          userId: sessionUserId
         });
       });
 
@@ -217,17 +218,14 @@ export function registerFleetAssignmentRoutes(app: Express): void {
           .where(eq(vehicles.id, shipment.assignedVehicleId));
 
         // Log the unassignment activity
-        await tx.execute(sql`
-          INSERT INTO activities (
-            type, description, metadata, user_id, created_at
-          ) VALUES (
-            'fleet_unassignment',
-            'Shipment ${shipment.trackingNumber} unassigned from vehicle',
-            '{"shipmentId": ${shipmentId}}',
-            1,
-            NOW()
-          )
-        `);
+        const sessionUserId = (req as any).session?.userId || null;
+        await tx.insert(activities).values({
+          type: 'fleet_unassignment',
+          description: `Shipment ${shipment.trackingNumber} unassigned from vehicle`,
+          entityId: shipment.id,
+          entityType: 'shipment',
+          userId: sessionUserId
+        });
       });
 
       res.json({

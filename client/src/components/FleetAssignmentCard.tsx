@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
@@ -378,6 +378,9 @@ const FleetAssignmentCard: React.FC = () => {
                       <DialogContent>
                         <DialogHeader>
                           <DialogTitle>{t('fleet.assignShipment')}</DialogTitle>
+                          <DialogDescription className="sr-only">
+                            Select a vehicle to assign to this shipment.
+                          </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4">
                           {selectedShipment && (

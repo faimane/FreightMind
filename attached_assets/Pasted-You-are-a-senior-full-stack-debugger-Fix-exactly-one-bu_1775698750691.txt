@@ -1,0 +1,99 @@
+You are a senior full-stack debugger. Fix exactly one bug: the fleet shipment 
+assignment endpoint is returning 500 Internal Server Error when trying to 
+assign a shipment to a vehicle.
+
+═══════════════════════════════════════════
+ERROR DETAILS
+═══════════════════════════════════════════
+Endpoint failing: POST /api/fleet/assign
+Error: 500 Internal Server Error
+Frontend error message: "Assignment Failed: There was an error assigning 
+the shipment to the vehicle"
+Additional warnings: Missing Description or aria-describedby on DialogContent 
+(Radix UI dialog components)
+
+═══════════════════════════════════════════
+STEP 1 — READ BEFORE FIXING
+═══════════════════════════════════════════
+Before writing any code, read and show me:
+1. The full route handler for POST /api/fleet/assign (or whatever the 
+   exact assignment endpoint is)
+2. The database query inside it
+3. The exact table and column names for shipments and vehicles in schema.ts
+4. What fields the frontend is sending in the request body
+5. What fields the backend expects
+
+═══════════════════════════════════════════
+STEP 2 — FIX THE 500 ERROR
+═══════════════════════════════════════════
+Common causes to check and fix:
+
+1. COLUMN NAME MISMATCH
+   - Frontend sends { vehicleId } but DB column is vehicle_id
+   - Frontend sends { shipmentId } but DB column is shipment_id
+   - Fix: match exact column names from schema
+
+2. MISSING FIELD VALIDATION
+   - vehicleId or shipmentId is undefined/null when it reaches the DB query
+   - Fix: add validation at top of handler:
+     if (!vehicleId || !shipmentId) {
+       return res.status(400).json({ error: 'vehicleId and shipmentId required' })
+     }
+
+3. WRONG QUERY SYNTAX
+   - Drizzle ORM query using wrong syntax
+   - Fix: use correct Drizzle update syntax:
+     await db.update(shipments)
+       .set({ vehicleId: vehicleId, status: 'assigned' })
+       .where(eq(shipments.id, shipmentId))
+
+4. TRANSACTION NOT HANDLED
+   - If updating multiple tables (shipment + vehicle), wrap in try/catch
+   - Fix: wrap entire handler in try/catch returning proper error
+
+5. MISSING RETURN AFTER RESPONSE
+   - Handler sending response twice
+   - Fix: ensure only one res.json() is called
+
+The fix must:
+- Wrap the entire route in try/catch:
+  try {
+    // logic
+    res.json({ success: true, message: 'Shipment assigned successfully' })
+  } catch (error) {
+    console.error('Assignment error:', error)
+    res.status(500).json({ error: error.message })
+  }
+- After successful assignment update BOTH tables:
+  1. shipments table: set vehicleId, driverId, status = 'assigned'
+  2. vehicles table: set currentShipmentId or status if that column exists
+- Return the updated shipment object in the response
+
+═══════════════════════════════════════════
+STEP 3 — FIX RADIX UI DIALOG WARNINGS
+═══════════════════════════════════════════
+Find every <DialogContent> component in the codebase.
+For each one that is missing a <DialogDescription>, add:
+
+import { DialogDescription } from '@/components/ui/dialog'
+
+Then inside each DialogContent add:
+<DialogDescription className="sr-only">
+  [relevant description of what the dialog does]
+</DialogDescription>
+
+This removes the console warnings without changing any visual appearance.
+"sr-only" means screen-reader only — invisible to users.
+
+═══════════════════════════════════════════
+STEP 4 — VERIFY
+═══════════════════════════════════════════
+After fixing:
+1. Test POST /api/fleet/assign with valid vehicleId and shipmentId
+2. Confirm response is 200 with success message
+3. Confirm shipment status updates in database
+4. Confirm no 500 error in console
+5. Confirm Radix warnings are gone from browser console
+6. Do NOT touch any other routes or components
+
+Show me the fixed code for the route handler before applying it.

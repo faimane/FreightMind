@@ -7,7 +7,7 @@ import { GlassCard } from '@/components/ui/glass-card';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -433,6 +433,9 @@ export default function BillingPage() {
               <DialogTitle className="flex items-center justify-between pr-6">
                 <span>Subscribe to {selectedPlan.name}</span>
               </DialogTitle>
+              <DialogDescription className="sr-only">
+                Complete your subscription payment for the selected plan.
+              </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-5">

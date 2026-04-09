@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { FleetMapTracking } from '@/components/FleetMapTracking';
 import FleetTrackingTest from '@/components/FleetTrackingTest';
@@ -1148,6 +1148,9 @@ export function FleetManagement() {
               </div>
               {selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : ''}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Vehicle details including plate number, assigned driver, location, mileage, and maintenance history.
+            </DialogDescription>
           </DialogHeader>
           {selectedVehicle && (
             <div className="space-y-5 pt-2">
