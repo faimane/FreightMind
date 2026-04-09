@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
 import { FleetMapTracking } from '@/components/FleetMapTracking';
 import FleetTrackingTest from '@/components/FleetTrackingTest';
@@ -456,18 +457,24 @@ export function FleetManagement() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {maintenance.slice(0, 5).map((record: MaintenanceRecord) => (
-                    <div key={record.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                  {maintenance.slice(0, 5).map((record: MaintenanceRecord) => {
+                    const matchedVehicle = (vehicles as Vehicle[]).find(v => v.id === record.vehicleId);
+                    const vehicleLabel = matchedVehicle
+                      ? `${matchedVehicle.licensePlate} — ${matchedVehicle.make} ${matchedVehicle.model}`
+                      : '—';
+                    return (
+                    <div key={record.id} className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
                       <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                       <div className="flex-1">
-                        <p className="text-sm font-medium">{record.description}</p>
-                        <p className="text-xs text-gray-500">Vehicle ID: {record.vehicleId}</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-white">{record.description || record.type}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{vehicleLabel}</p>
                       </div>
                       <Badge className={getStatusColor(record.status)}>
                         {record.status}
                       </Badge>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -1131,6 +1138,96 @@ export function FleetManagement() {
         <AssignedShipmentsView />
       )}
 
+      {/* Vehicle Details Modal */}
+      <Dialog open={!!selectedVehicle} onOpenChange={(open) => { if (!open) setSelectedVehicle(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-gray-900 dark:text-white flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-500/10 flex items-center justify-center">
+                <Truck className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+              </div>
+              {selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : ''}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedVehicle && (
+            <div className="space-y-5 pt-2">
+              {/* Status & GPS row */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <Badge className={`${getStatusColor(selectedVehicle.status)} capitalize`}>
+                  {selectedVehicle.status}
+                </Badge>
+                {selectedVehicle.trackingEnabled ? (
+                  <span className="flex items-center gap-1.5 text-xs text-teal-600 dark:text-teal-400 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
+                    GPS Active
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
+                    <span className="w-2 h-2 rounded-full bg-gray-400" />
+                    GPS Inactive
+                  </span>
+                )}
+              </div>
+
+              {/* Core Details grid */}
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: 'License Plate', value: selectedVehicle.licensePlate },
+                  { label: 'Year', value: selectedVehicle.year || '—' },
+                  { label: 'Make / Model', value: `${selectedVehicle.make || '—'} ${selectedVehicle.model || ''}`.trim() },
+                  { label: 'Type', value: selectedVehicle.type ? selectedVehicle.type.charAt(0).toUpperCase() + selectedVehicle.type.slice(1) : '—' },
+                  { label: 'Capacity', value: selectedVehicle.capacity || '—' },
+                  { label: 'Mileage', value: selectedVehicle.mileage ? `${Number(selectedVehicle.mileage).toLocaleString()} km` : '—' },
+                  { label: 'Assigned Driver', value: selectedVehicle.driverName || '—' },
+                  { label: 'Current Location', value: selectedVehicle.currentLocation || '—' },
+                  { label: 'VIN', value: selectedVehicle.vin || '—' },
+                  { label: 'Insurance Expiry', value: selectedVehicle.insuranceExpiry ? new Date(selectedVehicle.insuranceExpiry).toLocaleDateString() : '—' },
+                  { label: 'Last Maintenance', value: selectedVehicle.lastMaintenanceDate ? new Date(selectedVehicle.lastMaintenanceDate).toLocaleDateString() : '—' },
+                  { label: 'Next Maintenance', value: selectedVehicle.nextMaintenanceDate ? new Date(selectedVehicle.nextMaintenanceDate).toLocaleDateString() : '—' },
+                ].map(({ label, value }) => (
+                  <div key={label} className="bg-gray-50 dark:bg-white/5 rounded-xl p-3">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5">{label}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{String(value)}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Recent Maintenance */}
+              <div>
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Recent Maintenance</p>
+                {(maintenance as MaintenanceRecord[])
+                  .filter(r => r.vehicleId === selectedVehicle.id)
+                  .slice(0, 3)
+                  .length === 0 ? (
+                  <p className="text-sm text-gray-400 dark:text-gray-500 italic">No maintenance records found.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(maintenance as MaintenanceRecord[])
+                      .filter(r => r.vehicleId === selectedVehicle.id)
+                      .slice(0, 3)
+                      .map(r => (
+                        <div key={r.id} className="flex items-center justify-between bg-gray-50 dark:bg-white/5 rounded-xl px-3 py-2">
+                          <div>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{r.description || r.type}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{r.performedDate ? new Date(r.performedDate).toLocaleDateString() : '—'} • ${Number(r.cost || 0).toLocaleString()}</p>
+                          </div>
+                          <Badge className={`${getStatusColor(r.status)} text-xs`}>{r.status}</Badge>
+                        </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button variant="outline" onClick={() => setSelectedVehicle(null)}
+                  className="border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300">
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

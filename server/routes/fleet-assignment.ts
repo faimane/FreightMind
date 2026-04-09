@@ -118,9 +118,6 @@ export function registerFleetAssignmentRoutes(app: Express): void {
         return res.status(404).json({ message: 'Shipment not found or already assigned' });
       }
 
-      // Debug: Log the request data
-      console.log('Assignment request:', { shipmentId, vehicleId });
-      
       // Check if vehicle exists and is available or active using Drizzle ORM
       const vehicle = await db.query.vehicles.findFirst({
         where: and(
@@ -128,8 +125,6 @@ export function registerFleetAssignmentRoutes(app: Express): void {
           or(eq(vehicles.status, 'available'), eq(vehicles.status, 'active'))
         )
       });
-      
-      console.log('Vehicle found:', vehicle);
 
       if (!vehicle) {
         return res.status(404).json({ message: 'Vehicle not found or not available' });

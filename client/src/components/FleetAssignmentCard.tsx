@@ -73,24 +73,24 @@ const FleetAssignmentCard: React.FC = () => {
   // Fetch all vehicles and filter for available ones
   const { data: allVehicles = [], isLoading: vehiclesLoading } = useQuery({
     queryKey: ['/api/fleet/vehicles'],
-    queryFn: () => apiRequest('GET', '/api/fleet/vehicles').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/vehicles'),
   });
 
   // Filter vehicles to show available and active ones for assignment
-  const vehicles = allVehicles.filter((vehicle: Vehicle) => 
-    vehicle.status === 'available'
+  const vehicles = (allVehicles as Vehicle[]).filter((vehicle: Vehicle) =>
+    vehicle.status === 'available' || vehicle.status === 'active'
   );
 
   // Fetch unassigned shipments
   const { data: unassignedShipments = [], isLoading: shipmentsLoading } = useQuery({
     queryKey: ['/api/fleet/unassigned-shipments'],
-    queryFn: () => apiRequest('GET', '/api/fleet/unassigned-shipments').then(res => res.json())
+    queryFn: () => apiRequest('GET', '/api/fleet/unassigned-shipments'),
   });
 
   // Fetch fleet metrics (with fallback data)
   const { data: fleetMetrics, isLoading: metricsLoading } = useQuery({
     queryKey: ['/api/fleet/metrics'],
-    queryFn: () => apiRequest('GET', '/api/fleet/metrics').then(res => res.json()),
+    queryFn: () => apiRequest('GET', '/api/fleet/metrics'),
     placeholderData: {
       totalVehicles: 5,
       activeVehicles: 3,

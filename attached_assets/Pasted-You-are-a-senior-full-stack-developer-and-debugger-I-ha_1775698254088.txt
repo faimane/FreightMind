@@ -1,0 +1,103 @@
+You are a senior full-stack developer and debugger. I have a live production 
+FreightMind fleet management SaaS app (Node.js/Express backend + React/Vite 
+frontend). Fix exactly these 3 bugs without touching anything else or 
+breaking any existing functionality. Do NOT rewrite or refactor any working 
+code.
+
+═══════════════════════════════════════════
+BUG 1 — Fleet Performance showing all zeros
+═══════════════════════════════════════════
+Location: Fleet Management page → Fleet Overview tab
+Symptoms:
+- Average Fuel Efficiency shows "0 L/100km"
+- Safety Score shows "0/100"  
+- Maintenance Cost (Monthly) shows "$0"
+- Recent Maintenance shows "Vehicle ID: 1" instead of actual vehicle name
+
+Root cause to investigate:
+1. Check the API endpoint that serves fleet performance stats
+2. Check if the query is actually joining vehicles table with trips/fuel logs
+3. Check if fuel_efficiency, safety_score fields exist in DB and have data
+4. Check if the frontend is calling the correct endpoint and mapping 
+   the response fields correctly
+
+Fix required:
+- Backend: ensure the fleet stats endpoint calculates and returns:
+  - averageFuelEfficiency (from fuel logs or vehicle records)
+  - safetyScore (from driver records or trips)  
+  - maintenanceCostMonthly (sum of maintenance costs current month)
+  - Recent maintenance must show vehicle name/plate not just ID
+- Frontend: map response fields correctly, handle null/undefined with 
+  fallback to 0 not blank
+- If no fuel log data exists yet, calculate from vehicle mileage estimates
+- Never show raw "Vehicle ID: X" — always JOIN and show plate number or name
+
+═══════════════════════════════════════════
+BUG 2 — View Details button shows nothing
+═══════════════════════════════════════════
+Location: Fleet Management → Vehicles tab → "View Details" button on each card
+Symptoms:
+- Clicking "View Details" either does nothing or opens an empty panel/modal
+
+Root cause to investigate:
+1. Check the onClick handler — is it calling the right route/API?
+2. Check GET /api/vehicles/:id — does it return full vehicle data?
+3. Check if the modal/drawer component is rendering but with empty data
+4. Check if vehicleId is being passed correctly to the detail component
+
+Fix required:
+- "View Details" must open a modal or slide panel showing:
+  - Vehicle plate number, make, model, year
+  - Type, capacity, current mileage
+  - Assigned driver name (not ID)
+  - Current location
+  - GPS status
+  - Recent maintenance history (last 3 entries)
+  - Current assigned shipment if any
+- All fields must pull from the database via GET /api/vehicles/:id
+- If a field is empty show "—" not blank or undefined
+- Modal must have a close button and work on both desktop and mobile
+
+═══════════════════════════════════════════
+BUG 3 — Shipment Assignment page broken
+═══════════════════════════════════════════
+Location: Fleet Management → Shipment Assignment tab
+Symptoms:
+- Available shipments are not visible on the page
+- Cannot assign a shipment to a truck
+
+Root cause to investigate:
+1. Check GET /api/shipments?status=unassigned — does it return data?
+2. Check if the frontend is filtering correctly (status === 'pending' 
+   or 'unassigned')
+3. Check the assignment API endpoint POST /api/shipments/:id/assign
+4. Check if there's a missing vehicle dropdown or the dropdown is empty
+5. Check for any console errors when the tab loads
+
+Fix required:
+- Display all unassigned/pending shipments in a list or table showing:
+  - Shipment ID, origin, destination, cargo type, weight
+  - Pickup date, status badge
+- Each shipment must have an "Assign to Truck" button/dropdown
+- Dropdown must show all active vehicles with their plate numbers
+- On assign: call POST /api/shipments/:id/assign with { vehicleId, driverId }
+- Show success toast on assignment
+- Remove shipment from unassigned list immediately after assignment
+- Handle empty state: if no unassigned shipments show "All shipments assigned"
+
+═══════════════════════════════════════════
+GLOBAL RULES — apply to all fixes
+═══════════════════════════════════════════
+- Do NOT change any working pages (Shipments, Bookings, Customers, etc.)
+- Do NOT change the database schema — only fix queries and API responses
+- Do NOT change authentication or session handling
+- Do NOT change Nginx or PM2 config
+- All async route handlers must be wrapped in try/catch with proper 
+  error responses: res.status(500).json({ error: message })
+- All frontend API calls must handle loading state and error state
+- No console.log left in production code
+- Test each fix independently before moving to the next
+- After all fixes: run the app and verify all 3 bugs are resolved
+
+Start by reading the existing code for each bug location before writing 
+any fixes. Show me what you find first, then apply the fix.
