@@ -115,6 +115,17 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/contact-sales", contactSalesRouter);
   app.use("/api/affiliate", affiliateRouter);
 
+  // Top-level aliases for the affiliate analytics & audit endpoints
+  // These are admin-only and forward to the affiliateRouter handlers.
+  app.use("/api/admin/acquisition", (req, _res, next) => {
+    req.url = "/admin/acquisition";
+    affiliateRouter(req, _res, next);
+  });
+  app.use("/api/debug/affiliate-audit", (req, _res, next) => {
+    req.url = "/debug/audit";
+    affiliateRouter(req, _res, next);
+  });
+
   app.use(enforceSubscription);
 
   // White Label config — Enterprise plan only

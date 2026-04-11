@@ -1,8 +1,13 @@
 /**
  * Monthly Commission Accumulation Job
  * Runs on the 1st of each month. Queries all active affiliate referrals,
- * upserts an affiliate_payouts row for the current YYYY-MM period,
- * and refreshes affiliates.totalEarned.
+ * upserts an affiliate_payouts row for the current YYYY-MM period (if not already
+ * present from real-time webhook accrual), and ensures totalEarned is consistent.
+ *
+ * NOTE: Real-time commission accrual on invoice.payment_succeeded already
+ * creates/updates payout rows and increments totalEarned. This job acts as
+ * a catch-all reconciler: for any active referral that does NOT yet have a
+ * payout row for the current period, it creates one.
  */
 
 import { db } from "../../db/index";
@@ -14,49 +19,55 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import logger from "../services/logger";
 
-export async function runMonthlyCommissions(): Promise<void> {
+function currentPeriod(): string {
   const now = new Date();
-  const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  logger.info(`[CommissionJob] Running monthly commission accumulation for period=${period}`);
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Returns ms until midnight on the 1st of next month + 5 minutes buffer. */
+function msUntilNextMonthStart(): number {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 5, 0, 0);
+  return Math.max(next.getTime() - now.getTime(), 1000);
+}
+
+export async function runMonthlyCommissions(): Promise<void> {
+  const period = currentPeriod();
+  logger.info(`[CommissionJob] Running monthly commission reconciliation for period=${period}`);
 
   try {
     const activeReferrals = await db.query.affiliateReferrals.findMany({
       where: eq(affiliateReferrals.status, "active"),
     });
 
-    let processed = 0;
+    let created = 0;
 
     for (const referral of activeReferrals) {
       if (!referral.mrr || parseFloat(referral.mrr) <= 0) continue;
 
-      const rate = parseFloat(referral.commissionRate ?? "0.17");
-      const commission = (parseFloat(referral.mrr) * rate).toFixed(2);
-
+      // Skip if a payout row already exists for this period (webhook already created it)
       const existing = await db.query.affiliatePayouts.findFirst({
         where: and(
           eq(affiliatePayouts.affiliateId, referral.affiliateId),
           eq(affiliatePayouts.period, period)
         ),
+        columns: { id: true },
       });
 
-      if (existing) {
-        if (existing.status === "pending") {
-          const updated = (parseFloat(existing.amount) + parseFloat(commission)).toFixed(2);
-          await db
-            .update(affiliatePayouts)
-            .set({ amount: updated })
-            .where(eq(affiliatePayouts.id, existing.id));
-        }
-      } else {
-        await db.insert(affiliatePayouts).values({
-          affiliateId: referral.affiliateId,
-          amount: commission,
-          period,
-          status: "pending",
-          method: "paypal",
-        });
-      }
+      if (existing) continue;
 
+      const rate = parseFloat(referral.commissionRate ?? "0.17");
+      const commission = (parseFloat(referral.mrr) * rate).toFixed(2);
+
+      await db.insert(affiliatePayouts).values({
+        affiliateId: referral.affiliateId,
+        amount: commission,
+        period,
+        status: "pending",
+        method: "paypal",
+      });
+
+      // Increment totalEarned since no webhook created a payout for this referral yet
       await db
         .update(affiliates)
         .set({
@@ -65,30 +76,33 @@ export async function runMonthlyCommissions(): Promise<void> {
         })
         .where(eq(affiliates.id, referral.affiliateId));
 
-      processed++;
+      created++;
     }
 
-    logger.info(`[CommissionJob] Done — processed ${processed}/${activeReferrals.length} referrals for ${period}`);
+    logger.info(
+      `[CommissionJob] Done — created ${created} new payout records for ${period} ` +
+      `(${activeReferrals.length - created} already covered by webhooks)`
+    );
   } catch (err) {
-    logger.error("[CommissionJob] Error during monthly commission run:", err);
+    logger.error("[CommissionJob] Error during monthly commission reconciliation:", err);
   }
 }
 
 /**
- * Schedules the job to run at the start of the next calendar month,
- * then repeats monthly. Call once at server startup.
+ * Schedules the job to run at the start of the next calendar month (00:05),
+ * then reschedules itself for the following month after each run.
+ * This ensures the job always fires on the 1st of the month regardless of drift.
  */
 export function scheduleMonthlyCommissions(): void {
-  const now = new Date();
-  const nextRun = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 5, 0, 0);
-  const msUntilNextRun = nextRun.getTime() - now.getTime();
-
+  const delay = msUntilNextMonthStart();
   logger.info(
-    `[CommissionJob] Scheduled next run at ${nextRun.toISOString()} (in ${Math.round(msUntilNextRun / 60000)} minutes)`
+    `[CommissionJob] Scheduled next run in ${Math.round(delay / 60000)} minutes ` +
+    `(${new Date(Date.now() + delay).toISOString()})`
   );
 
   setTimeout(async () => {
     await runMonthlyCommissions();
-    setInterval(runMonthlyCommissions, 30 * 24 * 60 * 60 * 1000);
-  }, msUntilNextRun);
+    // Reschedule for the next calendar month after this run completes
+    scheduleMonthlyCommissions();
+  }, delay);
 }

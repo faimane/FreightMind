@@ -5,7 +5,7 @@
 
 import express, { Request, Response } from "express";
 import rateLimit from "express-rate-limit";
-import { db } from "../../db/index";
+import { db, pool } from "../../db/index";
 import {
   affiliates,
   affiliateReferrals,
@@ -496,31 +496,67 @@ export async function recordAffiliateConversion(params: {
     return;
   }
 
-  const existingReferral = await db.query.affiliateReferrals.findFirst({
-    where: eq(affiliateReferrals.stripeCustomerId, stripeCustomerId),
-    columns: { id: true },
-  });
-  if (existingReferral) {
-    logger.info(`[Affiliate] Referral already exists for customer ${stripeCustomerId}`);
-    return;
-  }
-
   const mrr = (mrrCents / 100).toFixed(2);
   const commissionRate = interval === "year" ? 0.23 : 0.17;
   const commissionAmount = ((mrrCents / 100) * commissionRate).toFixed(2);
 
-  await db.insert(affiliateReferrals).values({
-    affiliateId: affiliate.id,
-    userId: userId || null,
-    stripeCustomerId,
-    stripeSubscriptionId,
-    plan,
-    mrr,
-    commissionRate: commissionRate.toFixed(2),
-    commissionAmount,
-    status: "active",
-    convertedAt: new Date(),
+  // Check for an existing active referral keyed by stripeCustomerId
+  const activeReferral = await db.query.affiliateReferrals.findFirst({
+    where: and(
+      eq(affiliateReferrals.stripeCustomerId, stripeCustomerId),
+      eq(affiliateReferrals.status, "active")
+    ),
+    columns: { id: true },
   });
+  if (activeReferral) {
+    logger.info(`[Affiliate] Active referral already exists for customer ${stripeCustomerId}`);
+    return;
+  }
+
+  // If there is a pending referral for this user (created at registration), promote it.
+  const pendingReferral = userId
+    ? await db.query.affiliateReferrals.findFirst({
+        where: and(
+          eq(affiliateReferrals.affiliateId, affiliate.id),
+          eq(affiliateReferrals.userId, userId),
+          eq(affiliateReferrals.status, "pending")
+        ),
+        columns: { id: true },
+      })
+    : null;
+
+  if (pendingReferral) {
+    await db
+      .update(affiliateReferrals)
+      .set({
+        stripeCustomerId,
+        stripeSubscriptionId,
+        plan,
+        mrr,
+        commissionRate: commissionRate.toFixed(2),
+        commissionAmount,
+        status: "active",
+        convertedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(affiliateReferrals.id, pendingReferral.id));
+    logger.info(
+      `[Affiliate] Promoted pending referral id=${pendingReferral.id} for user=${userId} to active`
+    );
+  } else {
+    await db.insert(affiliateReferrals).values({
+      affiliateId: affiliate.id,
+      userId: userId || null,
+      stripeCustomerId,
+      stripeSubscriptionId,
+      plan,
+      mrr,
+      commissionRate: commissionRate.toFixed(2),
+      commissionAmount,
+      status: "active",
+      convertedAt: new Date(),
+    });
+  }
 
   await db
     .update(affiliates)
@@ -607,7 +643,12 @@ export async function recordAffiliateCommission(params: {
 // ─── Admin: Acquisition analytics ────────────────────────────────────────────
 router.get("/admin/acquisition", requireAdmin, async (_req: Request, res: Response) => {
   try {
-    const rows = await db.execute(sql`
+    const { rows } = await pool.query<{
+      source: string;
+      total_users: number;
+      paying_users: number;
+      conversion_rate: number;
+    }>(`
       SELECT
         COALESCE(acquisition_source, 'organic') AS source,
         COUNT(*)::int AS total_users,
@@ -622,7 +663,7 @@ router.get("/admin/acquisition", requireAdmin, async (_req: Request, res: Respon
       ORDER BY total_users DESC
     `);
 
-    return res.json(rows.rows ?? rows);
+    return res.json(rows);
   } catch (err) {
     logger.error("[Affiliate] /admin/acquisition error:", err);
     return res.status(500).json({ error: "Internal server error" });
@@ -632,35 +673,42 @@ router.get("/admin/acquisition", requireAdmin, async (_req: Request, res: Respon
 // ─── Debug: Affiliate audit (admin-only) ─────────────────────────────────────
 router.get("/debug/audit", requireAdmin, async (_req: Request, res: Response) => {
   try {
-    const countResult = async (table: string) => {
-      const r = await db.execute(sql.raw(`SELECT COUNT(*)::int AS count FROM ${table}`));
-      const rows = (r as any).rows ?? r;
-      return rows[0]?.count ?? 0;
+    const countRow = async (tableName: string): Promise<number> => {
+      const { rows } = await pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM "${tableName}"`
+      );
+      return parseInt(rows[0]?.count ?? "0", 10);
     };
 
-    const colResult = async (table: string) => {
-      const r = await db.execute(sql.raw(`
-        SELECT column_name, data_type, column_default, is_nullable
-        FROM information_schema.columns
-        WHERE table_name = '${table}'
-        ORDER BY ordinal_position
-      `));
-      return (r as any).rows ?? r;
+    const colRows = async (tableName: string) => {
+      const { rows } = await pool.query<{
+        column_name: string;
+        data_type: string;
+        column_default: string | null;
+        is_nullable: string;
+      }>(
+        `SELECT column_name, data_type, column_default, is_nullable
+         FROM information_schema.columns
+         WHERE table_name = $1
+         ORDER BY ordinal_position`,
+        [tableName]
+      );
+      return rows;
     };
 
     return res.json({
       tables: {
         affiliates: {
-          recordCount: await countResult("affiliates"),
-          columns: await colResult("affiliates"),
+          recordCount: await countRow("affiliates"),
+          columns: await colRows("affiliates"),
         },
         affiliate_referrals: {
-          recordCount: await countResult("affiliate_referrals"),
-          columns: await colResult("affiliate_referrals"),
+          recordCount: await countRow("affiliate_referrals"),
+          columns: await colRows("affiliate_referrals"),
         },
         affiliate_payouts: {
-          recordCount: await countResult("affiliate_payouts"),
-          columns: await colResult("affiliate_payouts"),
+          recordCount: await countRow("affiliate_payouts"),
+          columns: await colRows("affiliate_payouts"),
         },
       },
     });
