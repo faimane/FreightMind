@@ -108,7 +108,15 @@ export const users = pgTable("users", {
   awsProductCode: text("aws_product_code"), // AWS Marketplace product code
   awsAccountId: text("aws_account_id"), // AWS customer account ID
   awsFulfillmentStatus: text("aws_fulfillment_status"), // pending, fulfilled, cancelled
-  
+
+  // Acquisition & UTM tracking
+  acquisitionSource: text("acquisition_source").default("organic"), // affiliate, aws_marketplace, linkedin, organic, referral, direct
+  acquisitionDetail: text("acquisition_detail"),
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  referrerUrl: text("referrer_url"),
+
   isDeleted: boolean("is_deleted").default(false).notNull(), // Soft delete flag
   deletedAt: timestamp("deleted_at"), // When the user was soft-deleted
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -2406,7 +2414,7 @@ export const affiliateReferrals = pgTable("affiliate_referrals", {
   stripeSubscriptionId: text("stripe_subscription_id"),
   plan: text("plan").default("starter"),
   mrr: text("mrr").default("0.00"),
-  commissionRate: text("commission_rate").default("0.20"),
+  commissionRate: text("commission_rate").default("0.17"),
   commissionAmount: text("commission_amount").default("0.00"),
   status: text("status").notNull().default("pending"), // pending, active, cancelled, churned
   convertedAt: timestamp("converted_at"),

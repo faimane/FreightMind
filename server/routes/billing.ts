@@ -145,6 +145,8 @@ billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
           const mrrCents = subscription.items.data[0]?.price?.unit_amount ?? 0;
           const plan = subscription.metadata?.plan ?? 'starter';
 
+          const billingInterval = subscription.items.data[0]?.price?.recurring?.interval ?? "month";
+
           await recordAffiliateConversion({
             stripeCustomerId: customerId,
             stripeSubscriptionId: subscription.id,
@@ -152,6 +154,7 @@ billingRouter.post("/stripe/webhook", async (req: Request, res: Response) => {
             plan,
             mrrCents,
             affiliateCode,
+            interval: billingInterval,
           }).catch((e) =>
             console.error('[Stripe Webhook] Affiliate conversion error:', e)
           );

@@ -25,6 +25,8 @@ import contactSalesRouter from "./contact-sales";
 import whiteLabelRouter from "./white-label";
 import affiliateRouter from "./affiliate-routes";
 import { startMeteringScheduler } from "../services/awsMetering";
+import { trackAcquisition } from "../middleware/trackAcquisition";
+import { scheduleMonthlyCommissions } from "../jobs/calculateCommissions";
 import elevationRouter, { analyzeElevationWithCoords } from "./elevation-routes";
 import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
@@ -102,6 +104,9 @@ const upload = multer({
 });
 
 export function registerRoutes(app: Express): Server {
+
+  // UTM & referral cookie tracking — mount globally before auth/subscription checks
+  app.use(trackAcquisition);
 
   // AWS Marketplace must be PUBLIC — mount before enforceSubscription
   app.use("/api/fulfillment", awsFulfillmentRouter);
@@ -7822,6 +7827,9 @@ export function registerRoutes(app: Express): Server {
 
   // Start AWS Marketplace hourly metering job
   startMeteringScheduler();
+
+  // Schedule monthly affiliate commission accumulation
+  scheduleMonthlyCommissions();
 
   // Create HTTP server
   const httpServer = createServer(app);

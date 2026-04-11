@@ -7,6 +7,7 @@ export default function AffiliateApply() {
   const [form, setForm] = useState({
     name: '',
     email: '',
+    paypal_email: '',
     linkedin_url: '',
     message: '',
   });
@@ -48,10 +49,20 @@ export default function AffiliateApply() {
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-2xl p-8 mb-6">
-          <p className="text-gray-300 text-sm leading-relaxed mb-6">
-            Earn <strong className="text-teal-400">20% monthly commission</strong> for every FreightMind
-            customer you refer — for as long as they stay subscribed. Paid monthly via PayPal.
+          <p className="text-gray-300 text-sm leading-relaxed mb-2">
+            Earn recurring commissions for every FreightMind customer you refer — for as long as they stay subscribed.
+            Paid monthly via PayPal.
           </p>
+          <div className="flex gap-4 mb-6">
+            <div className="flex-1 bg-white/5 rounded-lg px-3 py-2 text-center">
+              <p className="text-teal-400 font-bold text-lg">17%</p>
+              <p className="text-gray-400 text-xs">Monthly plans</p>
+            </div>
+            <div className="flex-1 bg-white/5 rounded-lg px-3 py-2 text-center">
+              <p className="text-teal-400 font-bold text-lg">23%</p>
+              <p className="text-gray-400 text-xs">Annual plans</p>
+            </div>
+          </div>
 
           <div className="space-y-4">
             <div>
@@ -71,6 +82,16 @@ export default function AffiliateApply() {
                 value={form.email}
                 onChange={set('email')}
                 placeholder="jane@example.com"
+                className="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-teal-400 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm text-gray-300 mb-1">PayPal email (for payouts)</label>
+              <input
+                type="email"
+                value={form.paypal_email}
+                onChange={set('paypal_email')}
+                placeholder="paypal@example.com"
                 className="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-teal-400 text-sm"
               />
             </div>

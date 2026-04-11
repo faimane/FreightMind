@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import crypto from "crypto";
 import { db } from "../../db";
-import { users, insertUserSchema } from "@shared/schema";
+import { users, insertUserSchema, affiliates, affiliateReferrals } from "@shared/schema";
 import { eq, and, or } from "drizzle-orm";
 import logger from "../services/logger";
 import { hashPassword, verifyPassword } from "../services/auth";
@@ -164,6 +164,86 @@ export function setupAuthRoutes(app: Express) {
         isSubscribed: isAdmin, // Admin has full subscription access
         subscriptionStatus: isAdmin ? 'active' : 'trial' // Admin is active, others on trial
       }).returning();
+
+      // ── Affiliate referral tracking ──────────────────────────────────────
+      try {
+        const refCode = req.cookies?.fm_ref as string | undefined;
+        if (refCode) {
+          const affiliate = await db.query.affiliates.findFirst({
+            where: and(eq(affiliates.code, refCode), eq(affiliates.status, "active")),
+            columns: { id: true },
+          });
+          if (affiliate) {
+            await db.insert(affiliateReferrals).values({
+              affiliateId: affiliate.id,
+              userId: newUser.id,
+              status: "pending",
+            });
+            logger.info(`[Affiliate] Pending referral created for user ${newUser.id} via code=${refCode}`);
+          }
+        }
+      } catch (refErr) {
+        logger.warn("[Affiliate] Referral tracking at registration failed (non-fatal):", refErr);
+      }
+
+      // ── Acquisition source capture ────────────────────────────────────────
+      try {
+        const refCode = req.cookies?.fm_ref as string | undefined;
+        const utmCookieRaw = req.cookies?.fm_utm as string | undefined;
+        const awsToken = req.body?.awsToken || req.cookies?.aws_token;
+        const referrerHeader = req.headers.referer || req.headers.referrer as string | undefined;
+
+        let acquisitionSource = "organic";
+        let acquisitionDetail: string | undefined;
+        let utmSource: string | undefined;
+        let utmMedium: string | undefined;
+        let utmCampaign: string | undefined;
+        let referrerUrl: string | undefined;
+
+        if (refCode) {
+          acquisitionSource = "affiliate";
+          acquisitionDetail = refCode;
+        } else if (awsToken) {
+          acquisitionSource = "aws_marketplace";
+        } else if (utmCookieRaw) {
+          try {
+            const utm = JSON.parse(utmCookieRaw);
+            utmSource = utm.source || undefined;
+            utmMedium = utm.medium || undefined;
+            utmCampaign = utm.campaign || undefined;
+            if (utm.source === "linkedin" || utm.medium === "linkedin") {
+              acquisitionSource = "linkedin";
+            } else if (utm.source) {
+              acquisitionSource = utm.source;
+            } else {
+              acquisitionSource = "referral";
+            }
+            acquisitionDetail = utm.source || undefined;
+          } catch (_) {
+            acquisitionSource = "referral";
+          }
+        } else if (referrerHeader) {
+          referrerUrl = referrerHeader;
+          try {
+            const host = new URL(referrerHeader).hostname;
+            acquisitionSource = host.includes("freightmind.co") ? "direct" : "referral";
+            acquisitionDetail = host;
+          } catch (_) {
+            acquisitionSource = "referral";
+          }
+        }
+
+        await db.update(users).set({
+          acquisitionSource,
+          acquisitionDetail: acquisitionDetail || null,
+          utmSource: utmSource || null,
+          utmMedium: utmMedium || null,
+          utmCampaign: utmCampaign || null,
+          referrerUrl: referrerUrl || null,
+        }).where(eq(users.id, newUser.id));
+      } catch (acqErr) {
+        logger.warn("[Auth] Acquisition source capture failed (non-fatal):", acqErr);
+      }
 
       // Send welcome email
       try {

@@ -99,6 +99,7 @@ router.get("/track", async (req: Request, res: Response) => {
 const applySchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
+  paypal_email: z.string().email("Must be a valid PayPal email").optional().or(z.literal("")),
   linkedin_url: z.string().url().optional().or(z.literal("")),
   message: z.string().min(10).max(2000).optional(),
 });
@@ -109,7 +110,7 @@ router.post("/apply", async (req: Request, res: Response) => {
     if (!parsed.success) {
       return res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
     }
-    const { name, email, linkedin_url, message } = parsed.data;
+    const { name, email, paypal_email, linkedin_url, message } = parsed.data;
 
     const existing = await db.query.affiliates.findFirst({
       where: eq(affiliates.email, email.toLowerCase()),
@@ -131,6 +132,7 @@ router.post("/apply", async (req: Request, res: Response) => {
         email: email.toLowerCase(),
         code,
         status: "pending",
+        paypalEmail: paypal_email || null,
         linkedinUrl: linkedin_url || null,
         message: message || null,
       })
@@ -349,6 +351,50 @@ router.patch("/admin/:id/status", requireAdmin, async (req: Request, res: Respon
     if (!updated) return res.status(404).json({ error: "Affiliate not found" });
 
     logger.info(`[Affiliate] Admin updated affiliate ${id} status → ${status}`);
+
+    if (status === "active") {
+      try {
+        const affiliateRecord = await db.query.affiliates.findFirst({
+          where: eq(affiliates.id, id),
+          columns: { name: true, email: true, code: true },
+        });
+        if (affiliateRecord) {
+          const { sendEmail } = await import("../services/postmark-email");
+          const appUrl = process.env.APP_URL || "https://freightmind.co";
+          const referralLink = `${appUrl}?ref=${affiliateRecord.code}`;
+          const dashboardLink = `${appUrl}/affiliate/dashboard`;
+          const approvalText = [
+            `Hi ${affiliateRecord.name},`,
+            "",
+            "Great news — your FreightMind affiliate application has been approved!",
+            "",
+            `Your referral link: ${referralLink}`,
+            "",
+            "Commission rates:",
+            "  • Monthly plans: 17% recurring commission",
+            "  • Annual plans:  23% recurring commission",
+            "",
+            `Dashboard: ${dashboardLink}`,
+            "  (Log in with your email and affiliate code)",
+            "",
+            "Commissions accumulate monthly and are paid via PayPal around the start of each month.",
+            "",
+            "— The FreightMind Team",
+          ].join("\n");
+          const approvalHtml = approvalText.replace(/\n/g, "<br>");
+          await sendEmail(
+            affiliateRecord.email,
+            "Your FreightMind Affiliate Application is Approved!",
+            approvalText,
+            `<pre style="font-family:sans-serif;white-space:pre-wrap">${approvalHtml}</pre>`
+          );
+          logger.info(`[Affiliate] Approval email sent to ${affiliateRecord.email}`);
+        }
+      } catch (emailErr) {
+        logger.warn("[Affiliate] Approval email failed (non-fatal):", emailErr);
+      }
+    }
+
     return res.json(updated);
   } catch (err) {
     logger.error("[Affiliate] /admin/:id/status error:", err);
@@ -436,8 +482,9 @@ export async function recordAffiliateConversion(params: {
   plan: string;
   mrrCents: number;
   affiliateCode: string;
+  interval?: string;
 }): Promise<void> {
-  const { stripeCustomerId, stripeSubscriptionId, userId, plan, mrrCents, affiliateCode } = params;
+  const { stripeCustomerId, stripeSubscriptionId, userId, plan, mrrCents, affiliateCode, interval } = params;
 
   const affiliate = await db.query.affiliates.findFirst({
     where: and(eq(affiliates.code, affiliateCode), eq(affiliates.status, "active")),
@@ -459,7 +506,7 @@ export async function recordAffiliateConversion(params: {
   }
 
   const mrr = (mrrCents / 100).toFixed(2);
-  const commissionRate = 0.2;
+  const commissionRate = interval === "year" ? 0.23 : 0.17;
   const commissionAmount = ((mrrCents / 100) * commissionRate).toFixed(2);
 
   await db.insert(affiliateReferrals).values({
@@ -556,5 +603,71 @@ export async function recordAffiliateCommission(params: {
     })
     .where(eq(affiliates.id, referral.affiliateId));
 }
+
+// ─── Admin: Acquisition analytics ────────────────────────────────────────────
+router.get("/admin/acquisition", requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const rows = await db.execute(sql`
+      SELECT
+        COALESCE(acquisition_source, 'organic') AS source,
+        COUNT(*)::int AS total_users,
+        COUNT(*) FILTER (WHERE is_subscribed = true)::int AS paying_users,
+        ROUND(
+          100.0 * COUNT(*) FILTER (WHERE is_subscribed = true) / NULLIF(COUNT(*), 0),
+          2
+        )::float AS conversion_rate
+      FROM users
+      WHERE is_deleted = false
+      GROUP BY COALESCE(acquisition_source, 'organic')
+      ORDER BY total_users DESC
+    `);
+
+    return res.json(rows.rows ?? rows);
+  } catch (err) {
+    logger.error("[Affiliate] /admin/acquisition error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ─── Debug: Affiliate audit (admin-only) ─────────────────────────────────────
+router.get("/debug/audit", requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const countResult = async (table: string) => {
+      const r = await db.execute(sql.raw(`SELECT COUNT(*)::int AS count FROM ${table}`));
+      const rows = (r as any).rows ?? r;
+      return rows[0]?.count ?? 0;
+    };
+
+    const colResult = async (table: string) => {
+      const r = await db.execute(sql.raw(`
+        SELECT column_name, data_type, column_default, is_nullable
+        FROM information_schema.columns
+        WHERE table_name = '${table}'
+        ORDER BY ordinal_position
+      `));
+      return (r as any).rows ?? r;
+    };
+
+    return res.json({
+      tables: {
+        affiliates: {
+          recordCount: await countResult("affiliates"),
+          columns: await colResult("affiliates"),
+        },
+        affiliate_referrals: {
+          recordCount: await countResult("affiliate_referrals"),
+          columns: await colResult("affiliate_referrals"),
+        },
+        affiliate_payouts: {
+          recordCount: await countResult("affiliate_payouts"),
+          columns: await colResult("affiliate_payouts"),
+        },
+      },
+    });
+  } catch (err) {
+    logger.error("[Affiliate] /debug/audit error:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 export default router;

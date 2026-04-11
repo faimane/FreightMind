@@ -193,6 +193,9 @@ export default function AdminAffiliates() {
                         </a>
                       </div>
 
+                      {a.paypalEmail && (
+                        <p className="text-xs text-gray-400">PayPal: <span className="text-gray-300">{a.paypalEmail}</span></p>
+                      )}
                       {a.message && (
                         <p className="text-xs text-gray-400 italic">"{a.message}"</p>
                       )}
