@@ -211,14 +211,21 @@ export function setupAuthRoutes(app: Express) {
             utmSource = utm.source || undefined;
             utmMedium = utm.medium || undefined;
             utmCampaign = utm.campaign || undefined;
-            if (utm.source === "linkedin" || utm.medium === "linkedin") {
+            // Map arbitrary UTM source values into the allowed taxonomy:
+            // affiliate, aws_marketplace, linkedin, organic, referral, direct
+            const src = (utm.source || "").toLowerCase();
+            const med = (utm.medium || "").toLowerCase();
+            if (src === "linkedin" || med === "linkedin") {
               acquisitionSource = "linkedin";
-            } else if (utm.source) {
-              acquisitionSource = utm.source;
-            } else {
+            } else if (src === "direct" || med === "none") {
+              acquisitionSource = "direct";
+            } else if (src || med) {
+              // Any other paid/referral source maps to "referral"
               acquisitionSource = "referral";
+            } else {
+              acquisitionSource = "organic";
             }
-            acquisitionDetail = utm.source || undefined;
+            acquisitionDetail = utmSource || undefined;
           } catch (_) {
             acquisitionSource = "referral";
           }

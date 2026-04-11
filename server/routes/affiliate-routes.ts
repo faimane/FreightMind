@@ -718,4 +718,11 @@ router.get("/debug/audit", requireAdmin, async (_req: Request, res: Response) =>
   }
 });
 
+// Canonical alias so the route is also accessible without the /api/affiliate prefix
+// when mounted at app level via /api/debug/affiliate-audit in routes/index.ts
+router.get("/affiliate-audit", requireAdmin, (req: Request, res: Response, next: express.NextFunction) => {
+  req.url = "/debug/audit";
+  router.handle(req, res, next);
+});
+
 export default router;
