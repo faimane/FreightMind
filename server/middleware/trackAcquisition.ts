@@ -18,7 +18,7 @@ export function trackAcquisition(req: Request, _res: Response, next: NextFunctio
   const { ref, affiliate, utm_source, utm_medium, utm_campaign } = req.query as Record<string, string | undefined>;
 
   const refCode = ref || affiliate;
-  if (refCode && typeof refCode === "string") {
+  if (refCode && typeof refCode === "string" && !req.cookies?.fm_ref) {
     const sanitized = refCode.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 50);
     if (sanitized) {
       _res.cookie("fm_ref", sanitized, COOKIE_OPTIONS);

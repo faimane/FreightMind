@@ -558,17 +558,9 @@ export async function recordAffiliateConversion(params: {
     });
   }
 
-  await db
-    .update(affiliates)
-    .set({
-      totalEarned: sql`(CAST(total_earned AS NUMERIC) + CAST(${commissionAmount} AS NUMERIC))::TEXT`,
-      updatedAt: new Date(),
-    })
-    .where(eq(affiliates.id, affiliate.id));
-
   logger.info(
     `[Affiliate] Conversion recorded: affiliateId=${affiliate.id} code=${affiliateCode} ` +
-      `mrr=${mrr} commission=${commissionAmount}`
+      `mrr=${mrr} commission=${commissionAmount} (totalEarned updated on first payment only)`
   );
 }
 
@@ -591,7 +583,7 @@ export async function recordAffiliateCommission(params: {
 
   if (!referral) return;
 
-  const commissionRate = parseFloat(referral.commissionRate ?? "0.20");
+  const commissionRate = parseFloat(referral.commissionRate ?? "0.17");
   const commission = ((amountPaidCents / 100) * commissionRate).toFixed(2);
   const period = currentPeriod();
 

@@ -356,7 +356,7 @@ function DashboardContent() {
         </div>
 
         <p className="text-center text-gray-600 text-xs">
-          Commission rate: 20% of MRR for every active subscriber you refer. Paid monthly via PayPal.
+          Commission rate: 17% of MRR (monthly plans) · 23% of MRR (annual plans). Paid monthly via PayPal.
         </p>
       </div>
     </div>
