@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import {
@@ -97,7 +97,7 @@ function CongestionBadge({ level }: { level: string }) {
   );
 }
 
-function Section({ icon, title, children, badge }: { icon: React.ReactNode; title: string; children: React.ReactNode; badge?: React.ReactNode }) {
+function Section({ icon, title, children, badge }: { icon: ReactNode; title: string; children: ReactNode; badge?: ReactNode }) {
   const [open, setOpen] = useState(true);
   return (
     <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
@@ -160,7 +160,7 @@ export default function AIRecommendationsPage() {
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!form.origin || !form.destination || !form.weight) return;
     setReport(null);
