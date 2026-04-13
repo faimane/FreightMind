@@ -664,50 +664,50 @@ router.get("/admin/acquisition", requireAdmin, async (_req: Request, res: Respon
 
 // ─── Debug: Affiliate audit (admin-only) ─────────────────────────────────────
 router.get("/debug/audit", requireAdmin, async (_req: Request, res: Response) => {
-  try {
-    const countRow = async (tableName: string): Promise<number> => {
-      const { rows } = await pool.query<{ count: string }>(
-        `SELECT COUNT(*)::text AS count FROM "${tableName}"`
-      );
-      return parseInt(rows[0]?.count ?? "0", 10);
-    };
-
-    const colRows = async (tableName: string) => {
-      const { rows } = await pool.query<{
-        column_name: string;
-        data_type: string;
-        column_default: string | null;
-        is_nullable: string;
-      }>(
-        `SELECT column_name, data_type, column_default, is_nullable
-         FROM information_schema.columns
-         WHERE table_name = $1
-         ORDER BY ordinal_position`,
+  const auditTable = async (tableName: string) => {
+    try {
+      const existsRes = await pool.query<{ exists: boolean }>(
+        `SELECT EXISTS (
+           SELECT 1 FROM information_schema.tables
+           WHERE table_schema = 'public' AND table_name = $1
+         ) AS exists`,
         [tableName]
       );
-      return rows;
-    };
+      const exists: boolean = existsRes.rows[0]?.exists ?? false;
+      if (!exists) {
+        return { exists: false, recordCount: null, columns: [] };
+      }
+      const [countRes, colRes] = await Promise.all([
+        pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM "${tableName}"`),
+        pool.query<{ column_name: string; data_type: string; column_default: string | null; is_nullable: string }>(
+          `SELECT column_name, data_type, column_default, is_nullable
+           FROM information_schema.columns
+           WHERE table_name = $1
+           ORDER BY ordinal_position`,
+          [tableName]
+        ),
+      ]);
+      return {
+        exists: true,
+        recordCount: parseInt(countRes.rows[0]?.count ?? "0", 10),
+        columns: colRes.rows,
+      };
+    } catch (err) {
+      logger.error(`[Affiliate] /debug/audit — error auditing table ${tableName}:`, err);
+      return { exists: null, recordCount: null, columns: [], error: "query failed" };
+    }
+  };
 
-    return res.json({
-      tables: {
-        affiliates: {
-          recordCount: await countRow("affiliates"),
-          columns: await colRows("affiliates"),
-        },
-        affiliate_referrals: {
-          recordCount: await countRow("affiliate_referrals"),
-          columns: await colRows("affiliate_referrals"),
-        },
-        affiliate_payouts: {
-          recordCount: await countRow("affiliate_payouts"),
-          columns: await colRows("affiliate_payouts"),
-        },
-      },
-    });
-  } catch (err) {
-    logger.error("[Affiliate] /debug/audit error:", err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
+  const [affiliates, affiliate_referrals, affiliate_payouts] = await Promise.all([
+    auditTable("affiliates"),
+    auditTable("affiliate_referrals"),
+    auditTable("affiliate_payouts"),
+  ]);
+
+  return res.json({
+    tables: { affiliates, affiliate_referrals, affiliate_payouts },
+    generatedAt: new Date().toISOString(),
+  });
 });
 
 // Canonical alias so the route is also accessible without the /api/affiliate prefix
