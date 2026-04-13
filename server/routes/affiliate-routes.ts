@@ -565,6 +565,13 @@ export async function recordAffiliateConversion(params: {
 }
 
 // ─── Core: Record monthly commission from invoice.payment_succeeded ──────────
+/**
+ * Called on invoice.payment_succeeded. Updates the referral's MRR so the
+ * monthly commission job has fresh revenue data when it runs on the 1st.
+ *
+ * Payout rows and totalEarned are managed exclusively by runMonthlyCommissions()
+ * to avoid double-counting between the webhook and the scheduler.
+ */
 export async function recordAffiliateCommission(params: {
   stripeCustomerId: string;
   stripeSubscriptionId: string;
@@ -578,41 +585,10 @@ export async function recordAffiliateCommission(params: {
       eq(affiliateReferrals.stripeCustomerId, stripeCustomerId),
       eq(affiliateReferrals.status, "active")
     ),
-    columns: { id: true, affiliateId: true, commissionRate: true },
+    columns: { id: true, affiliateId: true },
   });
 
   if (!referral) return;
-
-  const commissionRate = parseFloat(referral.commissionRate ?? "0.17");
-  const commission = ((amountPaidCents / 100) * commissionRate).toFixed(2);
-  const period = currentPeriod();
-
-  const existingPayout = await db.query.affiliatePayouts.findFirst({
-    where: and(
-      eq(affiliatePayouts.affiliateId, referral.affiliateId),
-      eq(affiliatePayouts.period, period),
-      eq(affiliatePayouts.status, "pending")
-    ),
-    columns: { id: true, amount: true },
-  });
-
-  if (existingPayout) {
-    const newAmount = (parseFloat(existingPayout.amount) + parseFloat(commission)).toFixed(2);
-    await db
-      .update(affiliatePayouts)
-      .set({ amount: newAmount })
-      .where(eq(affiliatePayouts.id, existingPayout.id));
-    logger.info(`[Affiliate] Updated payout period=${period} for affiliate ${referral.affiliateId} → $${newAmount}`);
-  } else {
-    await db.insert(affiliatePayouts).values({
-      affiliateId: referral.affiliateId,
-      amount: commission,
-      period,
-      status: "pending",
-      method: "paypal",
-    });
-    logger.info(`[Affiliate] Created payout period=${period} for affiliate ${referral.affiliateId} → $${commission}`);
-  }
 
   await db
     .update(affiliateReferrals)
@@ -623,13 +599,10 @@ export async function recordAffiliateCommission(params: {
     })
     .where(eq(affiliateReferrals.id, referral.id));
 
-  await db
-    .update(affiliates)
-    .set({
-      totalEarned: sql`(CAST(total_earned AS NUMERIC) + CAST(${commission} AS NUMERIC))::TEXT`,
-      updatedAt: new Date(),
-    })
-    .where(eq(affiliates.id, referral.affiliateId));
+  logger.info(
+    `[Affiliate] MRR updated for referral id=${referral.id} affiliateId=${referral.affiliateId} ` +
+    `→ $${(amountPaidCents / 100).toFixed(2)} (payout booked by monthly commission job)`
+  );
 }
 
 // ─── Admin: Acquisition analytics ────────────────────────────────────────────
