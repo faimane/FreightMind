@@ -1,15 +1,15 @@
 /**
- * Monthly Commission Accumulation Job
- * Runs on the 1st of each month. Queries all active affiliate referrals,
- * accumulates commissions per affiliate for the current period, then upserts
- * a single affiliate_payouts row per affiliate+period.
+ * Monthly Commission Reconciliation Job
+ * Runs on the 1st of each month. Queries all active affiliate referrals and
+ * reconciles affiliate_payouts rows that were already created by the real-time
+ * invoice.payment_succeeded webhook.
  *
- * If a payout row already exists for the period (e.g. created by a real-time
- * invoice.payment_succeeded webhook), the job ADDS any remaining commission that
- * was not yet captured by the webhook. For affiliates whose webhooks fully covered
- * all referrals, the result will be a no-op (commission delta is 0).
+ * The webhook is the SOLE creator of payout rows (one per affiliateId+period).
+ * This job only corrects existing pending rows where the webhook-accumulated
+ * amount is less than the expected total (e.g., a referral added mid-month or
+ * rate mismatch). It never creates new payout rows, preventing double-counting.
  *
- * totalEarned is incremented only for newly accrued commission amounts, not for
+ * totalEarned is incremented only for newly accrued delta amounts, not for
  * amounts already counted by the webhook path.
  */
 
@@ -55,7 +55,7 @@ export async function runMonthlyCommissions(): Promise<void> {
       );
     }
 
-    let created = 0;
+    let skipped = 0;
     let updated = 0;
 
     for (const [affiliateId, totalCommission] of commissionMap) {
@@ -68,8 +68,9 @@ export async function runMonthlyCommissions(): Promise<void> {
       });
 
       if (existingPayout) {
-        // A payout row exists (webhook created it). If it's still pending, ensure
-        // the total matches the full commission for all active referrals.
+        // A payout row exists (created by the real-time webhook). If it's still
+        // pending and the reconciled total is higher than what the webhook booked
+        // (e.g. a second referral was added after the first invoice fired), top it up.
         if (existingPayout.status === "pending") {
           const existing = parseFloat(existingPayout.amount);
           const delta = totalCommission - existing;
@@ -92,31 +93,21 @@ export async function runMonthlyCommissions(): Promise<void> {
           }
         }
       } else {
-        // No payout for this period yet — create one
-        const commissionStr = totalCommission.toFixed(2);
-        await db.insert(affiliatePayouts).values({
-          affiliateId,
-          amount: commissionStr,
-          period,
-          status: "pending",
-          method: "paypal",
-        });
-
-        await db
-          .update(affiliates)
-          .set({
-            totalEarned: sql`(CAST(total_earned AS NUMERIC) + CAST(${commissionStr} AS NUMERIC))::TEXT`,
-            updatedAt: new Date(),
-          })
-          .where(eq(affiliates.id, affiliateId));
-
-        created++;
+        // No webhook payout exists for this period yet.
+        // The subscription may not have renewed yet this month — do NOT create
+        // a payout row here, to avoid double-counting when the webhook fires later.
+        logger.info(
+          `[CommissionJob] No webhook payout for affiliate ${affiliateId} in ${period} — ` +
+          `skipping (expected $${totalCommission.toFixed(2)} will be booked by invoice webhook)`
+        );
+        skipped++;
       }
     }
 
     logger.info(
-      `[CommissionJob] Done for ${period} — ${created} created, ${updated} updated, ` +
-      `${commissionMap.size - created - updated} already fully covered by webhooks`
+      `[CommissionJob] Done for ${period} — ${updated} reconciled (topped-up), ` +
+      `${skipped} skipped (no invoice yet), ` +
+      `${commissionMap.size - updated - skipped} already fully covered by webhooks`
     );
   } catch (err) {
     logger.error("[CommissionJob] Error during monthly commission accumulation:", err);
