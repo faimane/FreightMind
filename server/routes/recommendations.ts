@@ -61,7 +61,7 @@ router.get('/', async (req, res) => {
             metadata: {
               shipmentId: shipment.id,
               trackingNumber: shipment.trackingNumber,
-              costSavings: aiRecommendation.costOptimization?.map((c: any) => c.strategy) || [],
+              costSavings: aiRecommendation.costOptimization?.map((c: { strategy: string }) => c.strategy) || [],
               weatherRisk: weatherData?.routeRiskLevel || 'low'
             }
           });
