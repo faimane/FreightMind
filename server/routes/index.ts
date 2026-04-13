@@ -2139,18 +2139,18 @@ export function registerRoutes(app: Express): Server {
         {
           id: `route-${Date.now()}`,
           type: 'route_optimization',
-          title: aiRecommendation.routeOptimizations?.[0] || getLocalizedFallback("route_optimization_title", language as string),
-          description: aiRecommendation.routeOptimizations?.[1] || getLocalizedFallback("route_analysis_description", language as string),
+          title: aiRecommendation.routeOptimizations?.[0]?.action || getLocalizedFallback("route_optimization_title", language as string),
+          description: aiRecommendation.routeOptimizations?.[1]?.action || getLocalizedFallback("route_analysis_description", language as string),
           severity: 'info',
-          recommendation: aiRecommendation.costSavingTips?.[0] || getLocalizedFallback("timing_optimization", language as string),
+          recommendation: aiRecommendation.costOptimization?.[0]?.strategy || getLocalizedFallback("timing_optimization", language as string),
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
-          eta_modifier: -15, // Optimization typically saves time
+          eta_modifier: -15,
           confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
           lastUpdated: new Date().toISOString(),
           route: {
             origin,
             destination,
-            totalDistance: actualDistance, // Realistic distance
+            totalDistance: actualDistance,
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
@@ -2163,25 +2163,26 @@ export function registerRoutes(app: Express): Server {
           id: `traffic-${Date.now()}`,
           type: 'traffic',
           title: getLocalizedFallback("traffic", language as string),
-          description: getLocalizedFallback("traffic_analysis_title", language as string),
-          severity: 'info',
-          recommendation: getLocalizedFallback("traffic_favorable", language as string),
-          impact: getLocalizedFallback("minimal_delays", language as string),
-          eta_modifier: 10,
+          description: aiRecommendation.trafficAnalysis?.delayImpactDescription || getLocalizedFallback("traffic_analysis_title", language as string),
+          severity: (aiRecommendation.trafficAnalysis?.currentCongestionLevel === 'high') ? 'warning' : 'info',
+          recommendation: aiRecommendation.trafficAnalysis?.bestDepartureWindow || getLocalizedFallback("traffic_favorable", language as string),
+          impact: `Delay: ${aiRecommendation.trafficAnalysis?.estimatedDelayMinutes ?? 0} min`,
+          eta_modifier: aiRecommendation.trafficAnalysis?.estimatedDelayMinutes ?? 10,
           confidence: 78,
           lastUpdated: new Date().toISOString()
         }
       ];
 
       // Add risk assessment insights from AI recommendations
-      if (aiRecommendation.risksToMitigate && aiRecommendation.risksToMitigate.length > 0) {
+      const firstRisk = aiRecommendation.riskAssessment?.risks?.[0];
+      if (firstRisk) {
         insights.push({
           id: `risk-${Date.now()}`,
           type: 'risk_assessment',
           title: getLocalizedFallback("risk_assessment_title", language as string),
-          description: aiRecommendation.risksToMitigate[0],
-          severity: 'warning',
-          recommendation: aiRecommendation.packagingTips?.[0] || getLocalizedFallback('packaging_recommendation', language as string),
+          description: firstRisk.description,
+          severity: firstRisk.severity === 'critical' || firstRisk.severity === 'high' ? 'warning' : 'info',
+          recommendation: aiRecommendation.packagingRecommendations?.[0]?.requirement || getLocalizedFallback('packaging_recommendation', language as string),
           impact: getLocalizedFallback('potential_disruption', language as string),
           eta_modifier: 30,
           confidence: 75,
@@ -2479,7 +2480,7 @@ export function registerRoutes(app: Express): Server {
         title: getLocalizedFallback('risk_assessment_title', language),
         description: getLocalizedFallback('road_conditions_monitoring', language, { origin, destination }),
         severity: 'warning',
-        recommendation: aiRecommendation.packagingTips?.[0] || getLocalizedFallback('packaging_recommendation', language),
+        recommendation: aiRecommendation.packagingRecommendations?.[0]?.requirement || getLocalizedFallback('packaging_recommendation', language),
         impact: getLocalizedFallback('potential_disruption', language),
         eta_modifier: 30,
         confidence: 75,
@@ -2620,18 +2621,18 @@ export function registerRoutes(app: Express): Server {
         {
           id: `route-${Date.now()}`,
           type: 'route_optimization',
-          title: aiRecommendation.routeOptimizations?.[0] || getLocalizedFallback("route_optimization_title", language as string),
-          description: aiRecommendation.routeOptimizations?.[1] || getLocalizedFallback("route_analysis_description", language as string),
+          title: aiRecommendation.routeOptimizations?.[0]?.action || getLocalizedFallback("route_optimization_title", language as string),
+          description: aiRecommendation.routeOptimizations?.[1]?.action || getLocalizedFallback("route_analysis_description", language as string),
           severity: 'info',
-          recommendation: aiRecommendation.costSavingTips?.[0] || getLocalizedFallback("timing_optimization", language as string),
+          recommendation: aiRecommendation.costOptimization?.[0]?.strategy || getLocalizedFallback("timing_optimization", language as string),
           impact: `Cost: $${aiRecommendation.estimatedCost.min}-${aiRecommendation.estimatedCost.max}`,
-          eta_modifier: -15, // Optimization typically saves time
+          eta_modifier: -15,
           confidence: Math.min(aiRecommendation.confidenceScore || 82, 100),
           lastUpdated: new Date().toISOString(),
           route: {
             origin,
             destination,
-            totalDistance: actualDistance, // Realistic distance
+            totalDistance: actualDistance,
             segments: routeSegments,
             segmentCount: segmentCount,
             transportMode: transportMode,
@@ -2644,25 +2645,26 @@ export function registerRoutes(app: Express): Server {
           id: `traffic-${Date.now()}`,
           type: 'traffic',
           title: getLocalizedFallback("traffic", language as string),
-          description: getLocalizedFallback("traffic_analysis_title", language as string),
-          severity: 'info',
-          recommendation: getLocalizedFallback("traffic_favorable", language as string),
-          impact: getLocalizedFallback("minimal_delays", language as string),
-          eta_modifier: 10,
+          description: aiRecommendation.trafficAnalysis?.delayImpactDescription || getLocalizedFallback("traffic_analysis_title", language as string),
+          severity: (aiRecommendation.trafficAnalysis?.currentCongestionLevel === 'high') ? 'warning' : 'info',
+          recommendation: aiRecommendation.trafficAnalysis?.bestDepartureWindow || getLocalizedFallback("traffic_favorable", language as string),
+          impact: `Delay: ${aiRecommendation.trafficAnalysis?.estimatedDelayMinutes ?? 0} min`,
+          eta_modifier: aiRecommendation.trafficAnalysis?.estimatedDelayMinutes ?? 10,
           confidence: 78,
           lastUpdated: new Date().toISOString()
         }
       ];
 
       // Add risk assessment insights from AI recommendations
-      if (aiRecommendation.risksToMitigate && aiRecommendation.risksToMitigate.length > 0) {
+      const firstRisk = aiRecommendation.riskAssessment?.risks?.[0];
+      if (firstRisk) {
         insights.push({
           id: `risk-${Date.now()}`,
           type: 'risk_assessment',
           title: getLocalizedFallback("risk_assessment_title", language as string),
-          description: aiRecommendation.risksToMitigate[0],
-          severity: 'warning',
-          recommendation: aiRecommendation.packagingTips?.[0] || getLocalizedFallback('packaging_recommendation', language as string),
+          description: firstRisk.description,
+          severity: firstRisk.severity === 'critical' || firstRisk.severity === 'high' ? 'warning' : 'info',
+          recommendation: aiRecommendation.packagingRecommendations?.[0]?.requirement || getLocalizedFallback('packaging_recommendation', language as string),
           impact: getLocalizedFallback('potential_disruption', language as string),
           eta_modifier: 30,
           confidence: 75,

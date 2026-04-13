@@ -77,16 +77,76 @@ export interface ShippingRecommendation {
   estimatedCost: {
     min: number;
     max: number;
+    currency?: string;
+    breakdown?: {
+      baseCost: number;
+      fuelSurcharge: number;
+      weatherRiskPremium: number;
+      totalEstimate: number;
+    };
   };
   estimatedDeliveryDays: {
     min: number;
     max: number;
+    optimistic?: number;
+    pessimistic?: number;
+    confidence?: 'high' | 'medium' | 'low';
   };
-  packagingTips: string[];
-  routeOptimizations: string[];
-  costSavingTips: string[];
-  risksToMitigate: string[];
+  weatherAnalysis?: {
+    originConditions: string;
+    destinationConditions: string;
+    routeRiskLevel: 'low' | 'medium' | 'high' | 'critical';
+    weatherImpactOnDelivery: string;
+    specificAlerts: string[];
+    recommendations: string[];
+  };
+  trafficAnalysis?: {
+    currentCongestionLevel: 'low' | 'medium' | 'high';
+    estimatedDelayMinutes: number;
+    delayImpactDescription: string;
+    alternativeRoutes: Array<{
+      routeName: string;
+      advantage: string;
+      estimatedTimeSaving: string;
+    }>;
+    bestDepartureWindow: string;
+    recommendations: string[];
+  };
+  routeOptimizations: Array<{
+    priority: 'critical' | 'recommended' | 'optional';
+    action: string;
+    reason: string;
+    estimatedImpact: string;
+  }>;
+  riskAssessment?: {
+    overallRiskScore: number;
+    risks: Array<{
+      category: 'weather' | 'traffic' | 'customs' | 'carrier' | 'packaging' | 'compliance';
+      severity: 'low' | 'medium' | 'high' | 'critical';
+      description: string;
+      mitigation: string;
+      probability: number;
+    }>;
+  };
+  packagingRecommendations: Array<{
+    requirement: string;
+    reason: string;
+    urgency: 'mandatory' | 'recommended' | 'optional';
+  }>;
+  costOptimization: Array<{
+    strategy: string;
+    estimatedSaving: string;
+    tradeoff: string;
+  }>;
+  carrierRecommendations?: Array<{
+    type: string;
+    reason: string;
+    reliability: 'high' | 'medium' | 'low';
+  }>;
+  historicalInsights?: string;
+  executiveSummary?: string;
   confidenceScore: number;
+  generatedAt?: string;
 }
 
 /**
@@ -352,85 +412,176 @@ export async function getShippingRecommendations(
       }
     };
 
-    // Create enhanced prompt with contextual analysis
-    const prompt = `
-You are an expert AI logistics advisor for FreightMind. Analyze the following comprehensive shipping data and provide intelligent recommendations that optimize delivery time, cost, and risk.
-
-${languageInstruction}
-
-## SHIPMENT DETAILS:
-Origin: ${data.origin}
-Destination: ${data.destination}
-Package Weight: ${data.weight} kg
-Package Dimensions: ${data.dimensions || 'Not specified'}
-Current Shipment Type: ${data.shipmentType}
-Transport Mode: ${effectiveTransportMode}
-Shipment Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Not specified'}
-
-## TRANSPORT MODE DELIVERY TIME GUIDANCE:
-${getDeliveryTimeGuidance(effectiveTransportMode, data.origin, data.destination)}
-
-## CONTEXTUAL DATA:
-${JSON.stringify(contextualData, null, 2)}
-
-## ANALYSIS REQUEST:
-Based on the weather, traffic, and shipment history data provided, analyze and recommend:
-
-1. **Route Optimization**: Should the current route be modified based on weather/traffic conditions?
-2. **Timing Adjustments**: Are delivery delays likely? Should departure be rescheduled?
-3. **Risk Mitigation**: What specific risks exist and how to address them?
-4. **Historical Patterns**: How does this shipment compare to previous similar routes?
-5. **Cost Impact**: Will weather/traffic conditions affect shipping costs?
-
-## REQUIRED OUTPUT FORMAT:
-Provide recommendations in this specific format (examples):
-- "Delay route B due to expected storm near Lyon - consider alternative via Marseille"
-- "Reroute via Marseille – sunny conditions, low congestion expected"
-- "This route has had 2 previous late arrivals - add 1-day buffer to delivery estimate"
-- "High winds detected at destination - use reinforced packaging"
-- "Traffic congestion will add ${data.trafficData?.estimatedDelay || 0} minutes - adjust pickup time"
-
-Provide actionable recommendations that directly address the current weather, traffic, and historical patterns for this specific route.
-Take into account current fuel prices, carrier availability, and seasonal demand patterns.
-Consider known carrier performance data for reliability and on-time delivery statistics.
-Factor in specialized handling requirements based on the package characteristics.
-Evaluate any geographic or infrastructure factors specific to this route.
-
-Key logistics terms in ${language}:
-- Shipping: ${localizedTerms.shipping || 'shipping'}
-- Delivery: ${localizedTerms.delivery || 'delivery'}
-- Package: ${localizedTerms.package || 'package'}
-- Route: ${localizedTerms.route || 'route'}
-- Tracking: ${localizedTerms.tracking || 'tracking'}
-
-IMPORTANT DELIVERY TIME CALCULATIONS:
-- Use the transport mode guidance above to provide REALISTIC delivery times
-- For air freight intercontinental: 1-3 days maximum
-- For sea freight intercontinental: 14-28 days
-- For ground transport: Only feasible within same continent (1-7 days)
-- Always consider customs clearance, port processing, and weather delays
-
-Based on this information, please provide shipping recommendations in the following JSON format:
-{
-  "recommendedShipmentType": string, // e.g., "express", "standard", "priority", "maritime", "airfreight"
+    // Build the rich output schema for Claude
+    const outputSchema = `{
+  "recommendedShipmentType": "string",
   "estimatedCost": {
-    "min": number, // minimum estimated cost in USD
-    "max": number  // maximum estimated cost in USD
+    "min": "number",
+    "max": "number",
+    "currency": "USD",
+    "breakdown": {
+      "baseCost": "number",
+      "fuelSurcharge": "number",
+      "weatherRiskPremium": "number",
+      "totalEstimate": "number"
+    }
   },
   "estimatedDeliveryDays": {
-    "min": number, // minimum estimated delivery days (MUST be realistic for transport mode)
-    "max": number  // maximum estimated delivery days (MUST be realistic for transport mode)
+    "min": "number",
+    "max": "number",
+    "optimistic": "number",
+    "pessimistic": "number",
+    "confidence": "high | medium | low"
   },
-  "packagingTips": string[], // list of packaging recommendations
-  "routeOptimizations": string[], // suggestions for optimizing the route
-  "costSavingTips": string[], // ideas for reducing shipping costs
-  "risksToMitigate": string[], // potential risks to address including weather-related risks
-  "confidenceScore": number // confidence in recommendations (0-1)
-}
+  "weatherAnalysis": {
+    "originConditions": "string",
+    "destinationConditions": "string",
+    "routeRiskLevel": "low | medium | high | critical",
+    "weatherImpactOnDelivery": "string",
+    "specificAlerts": ["string"],
+    "recommendations": ["string"]
+  },
+  "trafficAnalysis": {
+    "currentCongestionLevel": "low | medium | high",
+    "estimatedDelayMinutes": "number",
+    "delayImpactDescription": "string",
+    "alternativeRoutes": [
+      { "routeName": "string", "advantage": "string", "estimatedTimeSaving": "string" }
+    ],
+    "bestDepartureWindow": "string",
+    "recommendations": ["string"]
+  },
+  "routeOptimizations": [
+    { "priority": "critical | recommended | optional", "action": "string", "reason": "string", "estimatedImpact": "string" }
+  ],
+  "riskAssessment": {
+    "overallRiskScore": "number (1-10)",
+    "risks": [
+      { "category": "weather | traffic | customs | carrier | packaging | compliance", "severity": "low | medium | high | critical", "description": "string", "mitigation": "string", "probability": "number (0-1)" }
+    ]
+  },
+  "packagingRecommendations": [
+    { "requirement": "string", "reason": "string", "urgency": "mandatory | recommended | optional" }
+  ],
+  "costOptimization": [
+    { "strategy": "string", "estimatedSaving": "string", "tradeoff": "string" }
+  ],
+  "carrierRecommendations": [
+    { "type": "string", "reason": "string", "reliability": "high | medium | low" }
+  ],
+  "historicalInsights": "string",
+  "executiveSummary": "string",
+  "confidenceScore": "number (0-1)",
+  "generatedAt": "ISO timestamp string"
+}`;
+
+    // Create enhanced prompt with contextual analysis
+    const prompt = `
+You are FreightMind's elite AI logistics advisor. Produce a COMPREHENSIVE, DETAILED freight intelligence report for this specific shipment. Every section must be grounded in the actual weather, traffic, and route data provided — no generic advice.
 
 ${languageInstruction}
 
-It's very important that you only respond with valid JSON that matches the exact format above. Do not include any explanations or text before or after the JSON object. All text values must be in ${language}.
+═══════════════════════════════════════════
+SHIPMENT DETAILS
+═══════════════════════════════════════════
+Route: ${data.origin} → ${data.destination}
+Weight: ${data.weight} kg
+Dimensions: ${data.dimensions || 'Not specified'}
+Service Type: ${data.shipmentType}
+Transport Mode: ${effectiveTransportMode}
+Date: ${data.shipmentDate ? data.shipmentDate.toISOString().split('T')[0] : 'Today'}
+
+═══════════════════════════════════════════
+LIVE WEATHER DATA
+═══════════════════════════════════════════
+${contextualData.weather ? `
+ORIGIN — ${contextualData.weather.origin.location}:
+  Conditions: ${contextualData.weather.origin.description}
+  Temperature: ${contextualData.weather.origin.temperature}°C
+  Risk Level: ${contextualData.weather.origin.riskLevel}
+  Active Alerts: ${contextualData.weather.origin.alerts.length > 0 ? contextualData.weather.origin.alerts.join(', ') : 'None'}
+
+DESTINATION — ${contextualData.weather.destination.location}:
+  Conditions: ${contextualData.weather.destination.description}
+  Temperature: ${contextualData.weather.destination.temperature}°C
+  Risk Level: ${contextualData.weather.destination.riskLevel}
+  Active Alerts: ${contextualData.weather.destination.alerts.length > 0 ? contextualData.weather.destination.alerts.join(', ') : 'None'}
+
+ROUTE RISK LEVEL: ${contextualData.weather.routeRisk}
+DELAY RISK: ${contextualData.weather.delayRisk}
+` : 'Weather data unavailable — assume standard conditions'}
+
+═══════════════════════════════════════════
+LIVE TRAFFIC DATA
+═══════════════════════════════════════════
+Congestion Level: ${contextualData.traffic.congestionLevel}
+Current Delay: ${contextualData.traffic.estimatedDelay} minutes
+Alternative Routes Available: ${contextualData.traffic.alternativeRoutes.join(' | ') || 'None identified'}
+
+═══════════════════════════════════════════
+SHIPMENT HISTORY (Last ${contextualData.shipmentHistory.length} shipments)
+═══════════════════════════════════════════
+${contextualData.shipmentHistory.length > 0
+  ? contextualData.shipmentHistory.map((s: any, i: number) =>
+    `${i + 1}. ${s.route} — ${s.delay} ${s.issues.length > 0 ? '| Issues: ' + s.issues.join(', ') : ''}`
+  ).join('\n')
+  : 'No shipment history available for this account'}
+
+═══════════════════════════════════════════
+DELIVERY TIME REFERENCE
+═══════════════════════════════════════════
+${getDeliveryTimeGuidance(effectiveTransportMode, data.origin, data.destination)}
+
+═══════════════════════════════════════════
+ANALYSIS REQUIREMENTS
+═══════════════════════════════════════════
+
+You MUST analyze and address ALL of the following in your response:
+
+1. WEATHER IMPACT (mandatory if weather data provided):
+   - How do current conditions at origin affect loading/dispatch?
+   - How do conditions at destination affect delivery/unloading?
+   - Are there active alerts that require route modification?
+   - Does weather warrant insurance, reinforced packaging, or delay?
+   - Specific recommendation tied to actual temperature/conditions reported
+
+2. TRAFFIC IMPACT (mandatory if traffic data provided):
+   - Is current ${contextualData.traffic.congestionLevel} congestion significant?
+   - Do the ${contextualData.traffic.estimatedDelay} minutes of delay affect SLA?
+   - Which alternative route is best and why?
+   - What departure window minimizes delay?
+
+3. ROUTE OPTIMIZATION:
+   - Best transport mode for this specific origin-destination pair
+   - Any waypoints, border crossings, or customs to plan for
+   - Seasonal factors affecting this route right now
+
+4. RISK ASSESSMENT:
+   - Identify minimum 3 specific risks for this route
+   - Each risk must reference actual data (weather alerts, congestion level, etc.)
+   - Provide concrete mitigation for each risk
+
+5. COST ANALYSIS:
+   - Base cost estimate using ${data.weight}kg on ${effectiveTransportMode}
+   - Weather risk premium if applicable
+   - Specific cost-saving strategies for this route
+
+6. EXECUTIVE SUMMARY:
+   - 3-4 sentence summary a fleet manager can act on immediately
+   - Must reference specific weather conditions and traffic status
+   - Clear go/no-go recommendation or conditions for departure
+
+CRITICAL RULES:
+- Do NOT give generic advice — reference ACTUAL weather and traffic data provided above
+- If weather risk is HIGH or CRITICAL, say so explicitly with specific alert name
+- If traffic delay is >30 minutes, recommend specific alternative route by name
+- Delivery time MUST match transport mode: maritime=14-28 days, air=1-3 days, ground=1-7 days
+- All text content must be in ${language.toUpperCase()}
+
+Respond ONLY with valid JSON matching this exact schema (no text outside the JSON):
+${outputSchema}
+
+${languageInstruction}
 `;
 
     logger.info("Calling Anthropic API for shipping recommendations...");
@@ -448,22 +599,36 @@ It's very important that you only respond with valid JSON that matches the exact
     // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
       model: 'claude-sonnet-4-20250514',
-      max_tokens: 1024,
+      max_tokens: 4096,
       messages: [{ role: 'user', content: prompt }],
-      system: `You are an elite logistics expert with over 20 years of experience in global supply chain optimization and shipping operations. You have deep knowledge of international shipping regulations, carrier performance metrics, and route optimization technologies. Your expertise spans multiple transportation modes (ground, air, sea, rail) and you regularly analyze shipment data to provide precise, cost-effective recommendations. You have comprehensive understanding of how weather conditions, seasonal patterns, and geopolitical factors impact shipping performance. Always respond with detailed, actionable insights based on logistics industry best practices and data-driven analysis. Format your response as specified, with valid JSON structure and specific, practical recommendations.
+      system: `You are FreightMind's elite AI logistics intelligence engine. You analyze real-time weather, traffic, and shipment data to produce precise, actionable freight recommendations.
 
-When a route preference is specified, prioritize that type of route in your recommendations: 'highway' means faster routes using major highways, 'normal' means regular roads (possibly avoiding highways), and 'scenic' means more picturesque but potentially longer routes. When 'any' is specified, recommend the most practical route type based on the shipment details. Never recommend a shipment type that is in the excluded list. If the user's currently selected shipment type is in the excluded list, you must recommend an alternative.
+Your reports are used by fleet dispatchers to make immediate operational decisions. Every recommendation must be:
+- Grounded in the actual data provided (weather conditions, traffic delays, alerts)
+- Specific to the exact route (not generic shipping advice)
+- Actionable (the dispatcher must know what to do right now)
+- Quantified where possible (minutes saved, cost impact, risk probability)
 
-CRUCIAL LANGUAGE INSTRUCTIONS:
-1. You MUST respond in the language specified in the prompt (look for "OUTPUT LANGUAGE").
-2. ALL text values in your JSON response MUST be in the requested language.
-3. The JSON field names remain in English, but all content must be in the requested language.
-4. Use appropriate cultural context and industry terminology specific to speakers of the requested language.
-5. Format dates, numbers, and currency according to the locale standards of the requested language.
-6. Use the provided key logistics terms in the appropriate language consistently throughout your response.
-7. Maintain formal, professional tone appropriate for business communications in the target language.
+You ALWAYS respond with valid JSON matching the exact schema requested. Never add text outside the JSON. Never truncate arrays. Always complete all fields.
 
-You are FLUENT in all major languages including English, French, Spanish, Arabic, Chinese, German, Italian, Japanese, Korean, Portuguese, Russian, Turkish, Dutch, Hindi, and Bengali. Your translations must be accurate, culturally appropriate and use proper logistics terminology in each language.`
+LANGUAGE RULE: All string values in the JSON must be in the language specified as OUTPUT LANGUAGE. JSON keys remain in English.
+
+TRANSPORT MODE RULES:
+- Maritime/Sea: 14-28 days, minimum $250 cost, intercontinental only
+- Air/Airfreight: 1-3 days, premium pricing, any route
+- Express/Overnight: 1-2 days, highest cost
+- Ground/Road: 1-7 days, same continent only
+- Multimodal: 7-21 days, combines modes
+
+WEATHER ANALYSIS RULES:
+- Risk level HIGH or CRITICAL = mandatory packaging upgrade recommendation
+- Active storm/weather alert = delay departure or reroute recommendation
+- Temperature extremes = specific cargo protection recommendation
+
+TRAFFIC ANALYSIS RULES:
+- Congestion HIGH + delay >30min = must recommend specific alternative route
+- Delay >60min = recommend departure time adjustment by minimum 2 hours
+- Always provide bestDepartureWindow even if congestion is low`
     });
 
     console.log("Anthropic API response received. Processing response...");
@@ -480,37 +645,71 @@ You are FLUENT in all major languages including English, French, Spanish, Arabic
     let parsedJson: ShippingRecommendation;
     
     try {
-      // First, try to parse the entire response as JSON
+      // Try direct parse first
       parsedJson = JSON.parse(responseText);
       console.log("Successfully parsed entire response as JSON");
-    } catch (jsonError) {
-      // If that fails, try to extract JSON using regex or string indexing
-      console.log("Could not parse entire response, trying to extract JSON...");
-      const jsonStartIdx = responseText.indexOf('{');
-      const jsonEndIdx = responseText.lastIndexOf('}') + 1;
-      
-      if (jsonStartIdx === -1 || jsonEndIdx <= jsonStartIdx) {
-        console.error("Could not find valid JSON in response");
-        throw new Error('Could not extract valid JSON from Anthropic API response');
-      }
-      
-      const jsonString = responseText.substring(jsonStartIdx, jsonEndIdx);
-      try {
-        parsedJson = JSON.parse(jsonString);
-        console.log("Successfully extracted and parsed JSON from response");
-      } catch (extractJsonError) {
-        console.error("Failed to parse extracted JSON:", extractJsonError);
-        throw new Error('Failed to parse JSON from Anthropic API response');
+    } catch {
+      // Extract JSON from response if wrapped in markdown
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          parsedJson = JSON.parse(jsonMatch[0]);
+          console.log("Successfully extracted and parsed JSON from response");
+        } catch (extractJsonError) {
+          console.error("Failed to parse extracted JSON:", extractJsonError);
+          throw new Error('Could not extract valid JSON from AI response');
+        }
+      } else {
+        throw new Error('Could not extract valid JSON from AI response');
       }
     }
     
-    // Validate the parsed JSON has the expected structure
-    if (!parsedJson || 
-        typeof parsedJson.recommendedShipmentType !== 'string' || 
-        !parsedJson.estimatedCost || 
-        !parsedJson.estimatedDeliveryDays) {
-      console.error("Invalid JSON structure in API response");
+    // Validate core fields
+    if (!parsedJson || typeof parsedJson.recommendedShipmentType !== 'string' || !parsedJson.estimatedCost || !parsedJson.estimatedDeliveryDays) {
       throw new Error('API response did not contain the expected JSON structure');
+    }
+
+    // Ensure new rich fields exist with safe defaults if Claude omitted them
+    if (!parsedJson.weatherAnalysis) {
+      parsedJson.weatherAnalysis = {
+        originConditions: 'Data unavailable',
+        destinationConditions: 'Data unavailable',
+        routeRiskLevel: 'low',
+        weatherImpactOnDelivery: 'No weather data available',
+        specificAlerts: [],
+        recommendations: ['Monitor weather conditions before departure'],
+      };
+    }
+    if (!parsedJson.trafficAnalysis) {
+      parsedJson.trafficAnalysis = {
+        currentCongestionLevel: 'low',
+        estimatedDelayMinutes: 0,
+        delayImpactDescription: 'No significant delays expected',
+        alternativeRoutes: [],
+        bestDepartureWindow: 'Standard business hours',
+        recommendations: [],
+      };
+    }
+    if (!parsedJson.riskAssessment) {
+      parsedJson.riskAssessment = {
+        overallRiskScore: 3,
+        risks: [],
+      };
+    }
+    if (!parsedJson.routeOptimizations || !Array.isArray(parsedJson.routeOptimizations)) {
+      parsedJson.routeOptimizations = [];
+    }
+    if (!parsedJson.packagingRecommendations || !Array.isArray(parsedJson.packagingRecommendations)) {
+      parsedJson.packagingRecommendations = [];
+    }
+    if (!parsedJson.costOptimization || !Array.isArray(parsedJson.costOptimization)) {
+      parsedJson.costOptimization = [];
+    }
+    if (!parsedJson.executiveSummary) {
+      parsedJson.executiveSummary = `Shipment from ${data.origin} to ${data.destination} assessed. Standard conditions apply.`;
+    }
+    if (!parsedJson.generatedAt) {
+      parsedJson.generatedAt = new Date().toISOString();
     }
     
     return parsedJson;
@@ -519,28 +718,42 @@ You are FLUENT in all major languages including English, French, Spanish, Arabic
     // Return default recommendations if AI fails
     return {
       recommendedShipmentType: 'standard',
-      estimatedCost: {
-        min: 15,
-        max: 30
+      estimatedCost: { min: 150, max: 350 },
+      estimatedDeliveryDays: { min: 3, max: 7, confidence: 'medium' as const },
+      weatherAnalysis: {
+        originConditions: 'Data unavailable',
+        destinationConditions: 'Data unavailable',
+        routeRiskLevel: 'low' as const,
+        weatherImpactOnDelivery: 'Unable to assess — check conditions manually',
+        specificAlerts: [],
+        recommendations: ['Check local weather forecasts before dispatch'],
       },
-      estimatedDeliveryDays: {
-        min: 3,
-        max: 5
+      trafficAnalysis: {
+        currentCongestionLevel: 'low' as const,
+        estimatedDelayMinutes: 0,
+        delayImpactDescription: 'No traffic data available',
+        alternativeRoutes: [],
+        bestDepartureWindow: 'Standard business hours (07:00–09:00 or 15:00–17:00)',
+        recommendations: [],
       },
-      packagingTips: [
-        'Use appropriate cushioning material',
-        'Ensure box is right-sized for contents'
-      ],
       routeOptimizations: [
-        'Consider consolidated shipping if sending multiple items'
+        { priority: 'recommended' as const, action: 'Consider consolidated shipping', reason: 'Cost efficiency for multi-item orders', estimatedImpact: 'Up to 20% cost reduction' },
       ],
-      costSavingTips: [
-        'Standard shipping provides the best value for this package'
+      riskAssessment: {
+        overallRiskScore: 3,
+        risks: [
+          { category: 'carrier' as const, severity: 'low' as const, description: 'Possible delays during peak shipping seasons', mitigation: 'Book in advance and add buffer time', probability: 0.2 },
+        ],
+      },
+      packagingRecommendations: [
+        { requirement: 'Standard protective packaging', reason: 'Prevent damage in transit', urgency: 'recommended' as const },
       ],
-      risksToMitigate: [
-        'Package may be delayed during peak shipping seasons'
+      costOptimization: [
+        { strategy: 'Standard shipping', estimatedSaving: 'Best base rate', tradeoff: 'Longer transit time vs express' },
       ],
-      confidenceScore: 0.7
+      executiveSummary: 'AI analysis temporarily unavailable. Standard routing recommended with no known alerts.',
+      confidenceScore: 0.5,
+      generatedAt: new Date().toISOString(),
     };
   }
 }

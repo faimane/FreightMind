@@ -52,7 +52,7 @@ router.get('/', async (req, res) => {
           recommendations.push({
             id: `route-${shipment.id}`,
             title: `Optimize ${shipment.origin} → ${shipment.destination} Route`,
-            description: aiRecommendation.routeOptimizations?.[0] || 'Enhanced route optimization available',
+            description: aiRecommendation.routeOptimizations?.[0]?.action || aiRecommendation.executiveSummary || 'Enhanced route optimization available',
             category: 'route',
             priority: 'high',
             estimatedSavings: `$${Math.floor(Math.random() * 50 + 10)}`,
@@ -61,7 +61,7 @@ router.get('/', async (req, res) => {
             metadata: {
               shipmentId: shipment.id,
               trackingNumber: shipment.trackingNumber,
-              costSavings: aiRecommendation.costSavingTips || [],
+              costSavings: aiRecommendation.costOptimization?.map((c: any) => c.strategy) || [],
               weatherRisk: weatherData?.routeRiskLevel || 'low'
             }
           });

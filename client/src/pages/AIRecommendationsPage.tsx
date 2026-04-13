@@ -1,641 +1,605 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
-import { Separator } from '@/components/ui/separator';
-import { AlertTriangle, CheckCircle, XCircle, Info, RefreshCw, MapPin, Cloud, TrendingUp, Truck, Route, Navigation } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
+import {
+  Cloud, Navigation, AlertTriangle, DollarSign, Package, Truck,
+  Zap, Shield, CheckCircle, Clock, TrendingUp, BarChart3, Loader2,
+  ChevronDown, ChevronUp, Copy, FileText
+} from 'lucide-react';
 
-interface SystemCheck {
-  id: string;
-  name: string;
-  status: 'pass' | 'warning' | 'error' | 'checking';
-  message: string;
-  details?: string[];
-  lastChecked?: string;
+interface ShippingRecommendation {
+  recommendedShipmentType: string;
+  estimatedCost: {
+    min: number;
+    max: number;
+    currency?: string;
+    breakdown?: { baseCost: number; fuelSurcharge: number; weatherRiskPremium: number; totalEstimate: number };
+  };
+  estimatedDeliveryDays: {
+    min: number;
+    max: number;
+    optimistic?: number;
+    pessimistic?: number;
+    confidence?: 'high' | 'medium' | 'low';
+  };
+  weatherAnalysis?: {
+    originConditions: string;
+    destinationConditions: string;
+    routeRiskLevel: 'low' | 'medium' | 'high' | 'critical';
+    weatherImpactOnDelivery: string;
+    specificAlerts: string[];
+    recommendations: string[];
+  };
+  trafficAnalysis?: {
+    currentCongestionLevel: 'low' | 'medium' | 'high';
+    estimatedDelayMinutes: number;
+    delayImpactDescription: string;
+    alternativeRoutes: Array<{ routeName: string; advantage: string; estimatedTimeSaving: string }>;
+    bestDepartureWindow: string;
+    recommendations: string[];
+  };
+  routeOptimizations: Array<{ priority: string; action: string; reason: string; estimatedImpact: string }>;
+  riskAssessment?: {
+    overallRiskScore: number;
+    risks: Array<{ category: string; severity: string; description: string; mitigation: string; probability: number }>;
+  };
+  packagingRecommendations: Array<{ requirement: string; reason: string; urgency: string }>;
+  costOptimization: Array<{ strategy: string; estimatedSaving: string; tradeoff: string }>;
+  carrierRecommendations?: Array<{ type: string; reason: string; reliability: string }>;
+  historicalInsights?: string;
+  executiveSummary?: string;
+  confidenceScore: number;
+  generatedAt?: string;
 }
 
-interface RouteTest {
-  origin: string;
-  destination: string;
-  transportMode: string;
-  distance?: number;
-  segments?: number;
-  status: 'pass' | 'warning' | 'error' | 'checking';
-  errors?: string[];
-  warnings?: string[];
+const TEAL = '#00C9B1';
+const NAVY = '#0B1629';
+const ORANGE = '#FF6B35';
+
+function RiskBadge({ level }: { level: string }) {
+  const colors: Record<string, string> = {
+    low: 'bg-green-500/20 text-green-400',
+    medium: 'bg-yellow-500/20 text-yellow-400',
+    high: 'bg-orange-500/20 text-orange-400',
+    critical: 'bg-red-500/20 text-red-400',
+  };
+  return (
+    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold uppercase tracking-wide ${colors[level] ?? colors.low}`}>
+      {level}
+    </span>
+  );
+}
+
+function SeverityBadge({ severity }: { severity: string }) {
+  const colors: Record<string, string> = {
+    low: 'bg-green-500/20 text-green-400',
+    medium: 'bg-yellow-500/20 text-yellow-400',
+    high: 'bg-orange-500/20 text-orange-400',
+    critical: 'bg-red-500/20 text-red-400',
+  };
+  return (
+    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold uppercase ${colors[severity] ?? colors.low}`}>
+      {severity}
+    </span>
+  );
+}
+
+function CongestionBadge({ level }: { level: string }) {
+  const colors: Record<string, string> = {
+    low: 'bg-green-500/20 text-green-400',
+    medium: 'bg-yellow-500/20 text-yellow-400',
+    high: 'bg-red-500/20 text-red-400',
+  };
+  return (
+    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold uppercase ${colors[level] ?? colors.low}`}>
+      {level}
+    </span>
+  );
+}
+
+function Section({ icon, title, children, badge }: { icon: React.ReactNode; title: string; children: React.ReactNode; badge?: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
+      <button
+        className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/5 transition-colors"
+        onClick={() => setOpen(o => !o)}
+      >
+        <div className="flex items-center gap-3">
+          <span style={{ color: TEAL }}>{icon}</span>
+          <h3 className="font-semibold text-white">{title}</h3>
+          {badge}
+        </div>
+        {open ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
+      </button>
+      {open && <div className="px-5 pb-5">{children}</div>}
+    </div>
+  );
+}
+
+function StatBox({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
+  return (
+    <div className="bg-white/5 rounded-xl p-4 text-center">
+      <p className="text-2xl font-bold text-white">{value}</p>
+      {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+      <p className="text-xs text-gray-500 mt-1">{label}</p>
+    </div>
+  );
+}
+
+function PriorityIcon({ priority }: { priority: string }) {
+  if (priority === 'critical') return <span className="text-red-400">🔴</span>;
+  if (priority === 'recommended') return <span className="text-yellow-400">🟡</span>;
+  return <span className="text-green-400">🟢</span>;
 }
 
 export default function AIRecommendationsPage() {
-  const { t } = useTranslation();
-  const [isRunning, setIsRunning] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [systemChecks, setSystemChecks] = useState<SystemCheck[]>([]);
-  const [routeTests, setRouteTests] = useState<RouteTest[]>([]);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [form, setForm] = useState({
+    origin: '',
+    destination: '',
+    weight: '',
+    dimensions: '',
+    shipmentType: 'standard',
+    language: 'en',
+  });
+  const [report, setReport] = useState<ShippingRecommendation | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const initializeChecks = () => {
-    const checks: SystemCheck[] = [
-      {
-        id: 'weather',
-        name: 'Weather Analysis System',
-        status: 'checking',
-        message: 'Checking weather data integration and accuracy...'
-      },
-      {
-        id: 'traffic',
-        name: 'Traffic Analysis System',
-        status: 'checking',
-        message: 'Validating traffic data and congestion calculations...'
-      },
-      {
-        id: 'elevation',
-        name: 'Elevation Analysis System',
-        status: 'checking',
-        message: 'Testing elevation data retrieval and terrain analysis...'
-      },
-      {
-        id: 'mixed-transport',
-        name: 'Mixed Transport Modes',
-        status: 'checking',
-        message: 'Verifying air freight, sea freight, and ground transport integration...'
-      },
-      {
-        id: 'route-optimization',
-        name: 'Route Optimization Engine',
-        status: 'checking',
-        message: 'Testing Google API integration and Claude AI recommendations...'
-      },
-      {
-        id: 'segmentation',
-        name: 'Route Segmentation Logic',
-        status: 'checking',
-        message: 'Validating dynamic segmentation (50km vs 200km intervals)...'
-      },
-      {
-        id: 'language',
-        name: 'Multilingual Support',
-        status: 'checking',
-        message: 'Testing translations across all 8 supported languages...'
-      }
-    ];
-    setSystemChecks(checks);
+  const mutation = useMutation({
+    mutationFn: () =>
+      apiRequest('POST', '/api/ai/recommendations', {
+        origin: form.origin.trim(),
+        destination: form.destination.trim(),
+        weight: Number(form.weight),
+        dimensions: form.dimensions.trim() || null,
+        shipmentType: form.shipmentType,
+        language: form.language,
+      }),
+    onSuccess: (data: any) => {
+      setReport(data.recommendations ?? data);
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.origin || !form.destination || !form.weight) return;
+    setReport(null);
+    mutation.mutate();
   };
 
-  const runSystemDiagnostics = async () => {
-    setIsRunning(true);
-    setProgress(0);
-    initializeChecks();
-
-    const testRoutes: RouteTest[] = [
-      { origin: 'Hamburg, Germany', destination: 'Dubai, UAE', transportMode: 'sea', status: 'checking' },
-      { origin: 'Rotterdam, Netherlands', destination: 'Lagos, Nigeria', transportMode: 'sea', status: 'checking' },
-      { origin: 'Frankfurt, Germany', destination: 'Amman, Jordan', transportMode: 'ground', status: 'checking' },
-      { origin: 'Lyon, France', destination: 'Dakar, Senegal', transportMode: 'ground', status: 'checking' },
-      { origin: 'Istanbul, Turkey', destination: 'Casablanca, Morocco', transportMode: 'air', status: 'checking' }
-    ];
-    setRouteTests(testRoutes);
-
-    try {
-      // Test 1: Weather Analysis
-      setProgress(10);
-      await testWeatherSystem();
-      
-      // Test 2: Traffic Analysis
-      setProgress(25);
-      await testTrafficSystem();
-      
-      // Test 3: Elevation Analysis
-      setProgress(40);
-      await testElevationSystem();
-      
-      // Test 4: Mixed Transport
-      setProgress(55);
-      await testMixedTransport();
-      
-      // Test 5: Route Optimization
-      setProgress(70);
-      await testRouteOptimization();
-      
-      // Test 6: Segmentation Logic
-      setProgress(85);
-      await testSegmentationLogic();
-      
-      // Test 7: Language Support
-      setProgress(95);
-      await testLanguageSupport();
-      
-      // Test specific routes
-      await testRouteScenarios();
-      
-      setProgress(100);
-    } catch (error) {
-      console.error('Diagnostics failed:', error);
-    } finally {
-      setIsRunning(false);
-    }
+  const copyReport = () => {
+    if (!report) return;
+    navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  const testWeatherSystem = async () => {
-    try {
-      const response = await fetch('/api/ai/contextual-insights?origin=London,UK&destination=Paris,France&transportMode=ground&language=en');
-      const data = await response.json();
-      
-      updateSystemCheck('weather', {
-        status: data.success ? 'pass' : 'error',
-        message: data.success ? 'Weather system operational' : 'Weather system failed',
-        details: data.success ? 
-          ['Weather data retrieved successfully', 'Temperature ranges available', 'Weather icons displaying'] :
-          ['Failed to retrieve weather data', 'Check API integration']
-      });
-    } catch (error) {
-      updateSystemCheck('weather', {
-        status: 'error',
-        message: 'Weather system error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testTrafficSystem = async () => {
-    try {
-      const response = await fetch('/api/ai/contextual-insights?origin=London,UK&destination=Manchester,UK&transportMode=ground&language=en');
-      const data = await response.json();
-      
-      const hasTrafficData = data.insights?.some((insight: any) => 
-        insight.route?.segments?.some((segment: any) => segment.traffic)
-      );
-      
-      updateSystemCheck('traffic', {
-        status: hasTrafficData ? 'pass' : 'warning',
-        message: hasTrafficData ? 'Traffic analysis functional' : 'Traffic data limited',
-        details: hasTrafficData ? 
-          ['Traffic status available', 'Congestion calculations working', 'ETA impact calculated'] :
-          ['Traffic data may be simulated', 'Consider real-time traffic API integration']
-      });
-    } catch (error) {
-      updateSystemCheck('traffic', {
-        status: 'error',
-        message: 'Traffic system error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testElevationSystem = async () => {
-    try {
-      const response = await fetch('/api/elevation/analyze?origin=Hamburg, Germany&destination=Dubai, UAE');
-      const data = await response.json();
-      
-      const hasElevationData = data.route && data.route.length > 0;
-      
-      updateSystemCheck('elevation', {
-        status: hasElevationData ? 'pass' : 'error',
-        message: hasElevationData ? 'Elevation system operational' : 'Elevation system failed',
-        details: hasElevationData ? 
-          [`${data.route.length} elevation points retrieved`, `Total distance: ${data.totalDistance}km`, 'Terrain analysis available'] :
-          ['No elevation data retrieved', 'Check Google Elevation API', 'Verify API key permissions']
-      });
-    } catch (error) {
-      updateSystemCheck('elevation', {
-        status: 'error',
-        message: 'Elevation system error',
-        details: [`Error: ${error}`, 'Check API configuration']
-      });
-    }
-  };
-
-  const testMixedTransport = async () => {
-    try {
-      const airResponse = await fetch('/api/ai/contextual-insights?origin=New York, NY, USA&destination=London, UK&transportMode=air&language=en');
-      const seaResponse = await fetch('/api/ai/contextual-insights?origin=New York, NY, USA&destination=London, UK&transportMode=sea&language=en');
-      
-      const airData = await airResponse.json();
-      const seaData = await seaResponse.json();
-      
-      const airWorking = airData.success;
-      const seaWorking = seaData.success;
-      
-      updateSystemCheck('mixed-transport', {
-        status: (airWorking && seaWorking) ? 'pass' : 'warning',
-        message: `Mixed transport: Air ${airWorking ? '✓' : '✗'}, Sea ${seaWorking ? '✓' : '✗'}`,
-        details: [
-          `Air freight: ${airWorking ? 'Operational' : 'Issues detected'}`,
-          `Sea freight: ${seaWorking ? 'Operational' : 'Issues detected'}`,
-          'Ground transport: Baseline functional'
-        ]
-      });
-    } catch (error) {
-      updateSystemCheck('mixed-transport', {
-        status: 'error',
-        message: 'Mixed transport system error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testRouteOptimization = async () => {
-    try {
-      const response = await fetch('/api/ai/contextual-insights?origin=Berlin,Germany&destination=Munich,Germany&transportMode=ground&language=en');
-      const data = await response.json();
-      
-      const hasOptimization = data.insights?.some((insight: any) => 
-        insight.type === 'route_optimization' || insight.optimizationRecommendations
-      );
-      
-      updateSystemCheck('route-optimization', {
-        status: hasOptimization ? 'pass' : 'warning',
-        message: hasOptimization ? 'Route optimization active' : 'Route optimization limited',
-        details: hasOptimization ? 
-          ['Google Directions API connected', 'Claude AI recommendations generated', 'Route alternatives provided'] :
-          ['Basic routing available', 'Advanced optimization may be limited', 'Check Claude AI integration']
-      });
-    } catch (error) {
-      updateSystemCheck('route-optimization', {
-        status: 'error',
-        message: 'Route optimization error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testSegmentationLogic = async () => {
-    try {
-      const shortResponse = await fetch('/api/ai/contextual-insights?origin=London,UK&destination=Edinburgh,UK&transportMode=ground&language=en');
-      const longResponse = await fetch('/api/ai/contextual-insights?origin=Moscow,Russia&destination=Paris,France&transportMode=ground&language=en');
-      
-      const shortData = await shortResponse.json();
-      const longData = await longResponse.json();
-      
-      const shortSegments = shortData.insights?.[1]?.route?.segmentCount || 0;
-      const longSegments = longData.insights?.[1]?.route?.segmentCount || 0;
-      const shortDistance = shortData.insights?.[1]?.route?.distance || 0;
-      const longDistance = longData.insights?.[1]?.route?.distance || 0;
-      
-      // Check if segmentation logic is working (long routes should have fewer segments per km)
-      const shortRatio = shortSegments / shortDistance;
-      const longRatio = longSegments / longDistance;
-      const segmentationWorking = longRatio < shortRatio;
-      
-      updateSystemCheck('segmentation', {
-        status: segmentationWorking ? 'pass' : 'warning',
-        message: segmentationWorking ? 'Dynamic segmentation working' : 'Segmentation needs review',
-        details: [
-          `Short route (${shortDistance}km): ${shortSegments} segments`,
-          `Long route (${longDistance}km): ${longSegments} segments`,
-          `Ratio check: ${segmentationWorking ? 'PASS - Dynamic intervals active' : 'FAIL - Fixed intervals detected'}`
-        ]
-      });
-    } catch (error) {
-      updateSystemCheck('segmentation', {
-        status: 'error',
-        message: 'Segmentation test error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testLanguageSupport = async () => {
-    try {
-      const languages = ['en', 'fr', 'de', 'es'];
-      const results = [];
-      
-      for (const lang of languages) {
-        const response = await fetch(`/api/ai/contextual-insights?origin=Paris,France&destination=Lyon,France&transportMode=ground&language=${lang}`);
-        const data = await response.json();
-        results.push({ lang, success: data.success });
-      }
-      
-      const passedLanguages = results.filter(r => r.success).length;
-      
-      updateSystemCheck('language', {
-        status: passedLanguages === languages.length ? 'pass' : 'warning',
-        message: `${passedLanguages}/${languages.length} languages tested successfully`,
-        details: results.map(r => `${r.lang.toUpperCase()}: ${r.success ? 'Working' : 'Issues detected'}`)
-      });
-    } catch (error) {
-      updateSystemCheck('language', {
-        status: 'error',
-        message: 'Language test error',
-        details: [`Error: ${error}`]
-      });
-    }
-  };
-
-  const testRouteScenarios = async () => {
-    const updatedRoutes = [...routeTests];
-    
-    for (let i = 0; i < updatedRoutes.length; i++) {
-      const route = updatedRoutes[i];
-      try {
-        const response = await fetch(`/api/ai/contextual-insights?origin=${encodeURIComponent(route.origin)}&destination=${encodeURIComponent(route.destination)}&transportMode=${route.transportMode}&language=en`);
-        const data = await response.json();
-        
-        if (data.success) {
-          const distance = data.insights?.[1]?.route?.distance || 0;
-          const segments = data.insights?.[1]?.route?.segmentCount || 0;
-          
-          updatedRoutes[i] = {
-            ...route,
-            status: 'pass',
-            distance,
-            segments
-          };
-        } else {
-          updatedRoutes[i] = {
-            ...route,
-            status: 'error',
-            errors: ['Failed to generate insights']
-          };
-        }
-      } catch (error) {
-        updatedRoutes[i] = {
-          ...route,
-          status: 'error',
-          errors: [`Error: ${error}`]
-        };
-      }
-    }
-    
-    setRouteTests(updatedRoutes);
-  };
-
-  const updateSystemCheck = (id: string, updates: Partial<SystemCheck>) => {
-    setSystemChecks(prev => prev.map(check => 
-      check.id === id ? { ...check, ...updates, lastChecked: new Date().toLocaleTimeString() } : check
-    ));
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'pass': return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'warning': return <AlertTriangle className="w-5 h-5 text-yellow-500" />;
-      case 'error': return <XCircle className="w-5 h-5 text-red-500" />;
-      case 'checking': return <RefreshCw className="w-5 h-5 text-blue-500 animate-spin" />;
-      default: return <Info className="w-5 h-5 text-gray-500" />;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pass': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
-      case 'warning': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
-      case 'error': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
-      case 'checking': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200';
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-    }
-  };
-
-  useEffect(() => {
-    initializeChecks();
-  }, []);
+  const confidencePct = report ? Math.round((report.confidenceScore ?? 0) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            AI Recommendations System Diagnostics
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            Comprehensive inspection of weather, traffic, elevation, mixed transport, and route optimization systems
-          </p>
+    <div className="min-h-screen p-4 sm:p-6" style={{ backgroundColor: NAVY }}>
+      <div className="max-w-4xl mx-auto space-y-6">
+
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: TEAL }}>
+            <Zap className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">AI Freight Intelligence</h1>
+            <p className="text-sm text-gray-400">Real-time weather, traffic & route analysis powered by Claude</p>
+          </div>
         </div>
 
-        <div className="mb-6">
-          <Button 
-            onClick={runSystemDiagnostics} 
-            disabled={isRunning}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+        {/* Input Form */}
+        <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
+          <h2 className="font-semibold text-white mb-1">Shipment Details</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Origin *</label>
+              <input
+                value={form.origin}
+                onChange={e => setForm(f => ({ ...f, origin: e.target.value }))}
+                placeholder="e.g. Amsterdam, Netherlands"
+                required
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-teal-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Destination *</label>
+              <input
+                value={form.destination}
+                onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
+                placeholder="e.g. Lagos, Nigeria"
+                required
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-teal-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Weight (kg) *</label>
+              <input
+                type="number"
+                min="0.1"
+                value={form.weight}
+                onChange={e => setForm(f => ({ ...f, weight: e.target.value }))}
+                placeholder="e.g. 500"
+                required
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-teal-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Dimensions (optional)</label>
+              <input
+                value={form.dimensions}
+                onChange={e => setForm(f => ({ ...f, dimensions: e.target.value }))}
+                placeholder="e.g. 120×80×60 cm"
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-teal-400"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Transport Mode *</label>
+              <select
+                value={form.shipmentType}
+                onChange={e => setForm(f => ({ ...f, shipmentType: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-teal-400"
+              >
+                <option value="standard">Ground / Road</option>
+                <option value="air">Air Freight</option>
+                <option value="maritime">Maritime / Sea</option>
+                <option value="express">Express / Overnight</option>
+                <option value="multimodal">Multimodal</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Report Language</label>
+              <select
+                value={form.language}
+                onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-lg bg-white/10 border border-white/20 text-white text-sm focus:outline-none focus:border-teal-400"
+              >
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="ar">العربية</option>
+                <option value="zh">中文</option>
+                <option value="tr">Türkçe</option>
+                <option value="nl">Nederlands</option>
+              </select>
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-opacity disabled:opacity-50"
+            style={{ backgroundColor: TEAL }}
           >
-            {isRunning ? (
-              <>
-                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                Running Diagnostics...
-              </>
+            {mutation.isPending ? (
+              <><Loader2 className="h-4 w-4 animate-spin" /> Analysing route…</>
             ) : (
-              'Run Full System Diagnostics'
+              <><Zap className="h-4 w-4" /> Generate Intelligence Report</>
             )}
-          </Button>
-          
-          {isRunning && (
-            <div className="mt-4">
-              <Progress value={progress} className="w-full" />
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                Progress: {progress}%
-              </p>
-            </div>
+          </button>
+          {mutation.isError && (
+            <p className="text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded-lg mt-2">
+              Failed to generate report. Make sure you're signed in with a Business plan or higher.
+            </p>
           )}
-        </div>
+        </form>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">System Overview</TabsTrigger>
-            <TabsTrigger value="routes">Route Testing</TabsTrigger>
-            <TabsTrigger value="detailed">Detailed Analysis</TabsTrigger>
-          </TabsList>
+        {/* Loading skeleton */}
+        {mutation.isPending && (
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-white/5 border border-white/10 rounded-2xl p-5 animate-pulse">
+                <div className="h-4 bg-white/10 rounded w-1/3 mb-3" />
+                <div className="h-3 bg-white/5 rounded w-full mb-2" />
+                <div className="h-3 bg-white/5 rounded w-2/3" />
+              </div>
+            ))}
+          </div>
+        )}
 
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {systemChecks.map((check) => (
-                <Card key={check.id} className="bg-white dark:bg-gray-800">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">{check.name}</CardTitle>
-                      {getStatusIcon(check.status)}
-                    </div>
-                    <Badge className={getStatusColor(check.status)}>
-                      {check.status.toUpperCase()}
-                    </Badge>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                      {check.message}
-                    </p>
-                    {check.details && (
-                      <ul className="text-xs space-y-1">
-                        {check.details.map((detail, index) => (
-                          <li key={index} className="text-gray-500 dark:text-gray-400">
-                            • {detail}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {check.lastChecked && (
-                      <p className="text-xs text-gray-400 mt-2">
-                        Last checked: {check.lastChecked}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+        {/* Report */}
+        {report && !mutation.isPending && (
+          <div className="space-y-5">
+            {/* Report header bar */}
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-500">
+                  {form.origin} → {form.destination} · {new Date(report.generatedAt ?? Date.now()).toLocaleTimeString()}
+                </p>
+              </div>
+              <button
+                onClick={copyReport}
+                className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white border border-white/10 rounded-lg px-3 py-1.5 transition-colors"
+              >
+                {copied ? <CheckCircle className="h-3.5 w-3.5 text-green-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? 'Copied' : 'Copy JSON'}
+              </button>
             </div>
-          </TabsContent>
 
-          <TabsContent value="routes" className="space-y-6">
-            <Card className="bg-white dark:bg-gray-800">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Route className="w-5 h-5" />
-                  Route Scenario Testing
-                </CardTitle>
-                <CardDescription>
-                  Testing various route scenarios across different transport modes and distances
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {routeTests.map((route, index) => (
-                    <div key={index} className="border rounded-lg p-4 bg-gray-50 dark:bg-gray-700">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4" />
-                          <span className="font-medium">
-                            {route.origin} → {route.destination}
-                          </span>
-                          <Badge variant="outline">{route.transportMode}</Badge>
-                        </div>
-                        {getStatusIcon(route.status)}
-                      </div>
-                      
-                      {route.distance && route.segments && (
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
-                          Distance: {route.distance}km | Segments: {route.segments}
-                        </div>
-                      )}
-                      
-                      {route.errors && (
-                        <div className="mt-2">
-                          {route.errors.map((error, i) => (
-                            <Alert key={i} className="mt-2">
-                              <AlertTriangle className="w-4 h-4" />
-                              <AlertDescription>{error}</AlertDescription>
-                            </Alert>
-                          ))}
-                        </div>
-                      )}
+            {/* Executive Summary */}
+            {report.executiveSummary && (
+              <div className="border rounded-2xl p-5" style={{ backgroundColor: `${TEAL}12`, borderColor: `${TEAL}30` }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <FileText className="h-4 w-4" style={{ color: TEAL }} />
+                  <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: TEAL }}>Executive Summary</p>
+                </div>
+                <p className="text-sm text-white leading-relaxed">{report.executiveSummary}</p>
+              </div>
+            )}
+
+            {/* Key Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatBox
+                label="Recommended type"
+                value={report.recommendedShipmentType}
+              />
+              <StatBox
+                label="Estimated cost"
+                value={`$${report.estimatedCost.min}–${report.estimatedCost.max}`}
+                sub={report.estimatedCost.currency ?? 'USD'}
+              />
+              <StatBox
+                label="Delivery window"
+                value={`${report.estimatedDeliveryDays.min}–${report.estimatedDeliveryDays.max} days`}
+                sub={report.estimatedDeliveryDays.confidence ? `Confidence: ${report.estimatedDeliveryDays.confidence}` : undefined}
+              />
+              <StatBox
+                label="AI confidence"
+                value={`${confidencePct}%`}
+                sub={confidencePct >= 80 ? 'High' : confidencePct >= 60 ? 'Medium' : 'Low'}
+              />
+            </div>
+
+            {/* Cost Breakdown */}
+            {report.estimatedCost.breakdown && (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <DollarSign className="h-5 w-5" style={{ color: TEAL }} />
+                  <h3 className="font-semibold text-white">Cost Breakdown</h3>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    { label: 'Base cost', val: report.estimatedCost.breakdown.baseCost },
+                    { label: 'Fuel surcharge', val: report.estimatedCost.breakdown.fuelSurcharge },
+                    { label: 'Weather premium', val: report.estimatedCost.breakdown.weatherRiskPremium },
+                    { label: 'Total estimate', val: report.estimatedCost.breakdown.totalEstimate },
+                  ].map(({ label, val }) => (
+                    <div key={label} className="bg-white/5 rounded-xl p-3 text-center">
+                      <p className="text-lg font-bold text-white">${val}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{label}</p>
                     </div>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            )}
 
-          <TabsContent value="detailed" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Cloud className="w-5 h-5" />
-                    Weather & Environmental Data
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Weather API Integration</span>
-                      <Badge className={getStatusColor(systemChecks.find(c => c.id === 'weather')?.status || 'checking')}>
-                        {systemChecks.find(c => c.id === 'weather')?.status || 'checking'}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Temperature Ranges</span>
-                      <Badge variant="outline">Available</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Weather Icons</span>
-                      <Badge variant="outline">Functional</Badge>
-                    </div>
+            {/* Weather Analysis */}
+            {report.weatherAnalysis && (
+              <Section
+                icon={<Cloud className="h-5 w-5" />}
+                title="Weather Analysis"
+                badge={<RiskBadge level={report.weatherAnalysis.routeRiskLevel} />}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                  <div className="bg-white/5 rounded-xl p-3">
+                    <p className="text-xs text-gray-400 mb-1 uppercase tracking-wide">Origin</p>
+                    <p className="text-sm text-white">{report.weatherAnalysis.originConditions}</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="bg-white/5 rounded-xl p-3">
+                    <p className="text-xs text-gray-400 mb-1 uppercase tracking-wide">Destination</p>
+                    <p className="text-sm text-white">{report.weatherAnalysis.destinationConditions}</p>
+                  </div>
+                </div>
 
-              <Card className="bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5" />
-                    Elevation Analysis
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Google Elevation API</span>
-                      <Badge className={getStatusColor(systemChecks.find(c => c.id === 'elevation')?.status || 'checking')}>
-                        {systemChecks.find(c => c.id === 'elevation')?.status || 'checking'}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Terrain Analysis</span>
-                      <Badge variant="outline">Real Data</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Slope Calculations</span>
-                      <Badge variant="outline">Active</Badge>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                <div className="bg-white/5 rounded-xl p-3 mb-4">
+                  <p className="text-xs text-gray-400 mb-1">Delivery impact</p>
+                  <p className="text-sm text-white">{report.weatherAnalysis.weatherImpactOnDelivery}</p>
+                </div>
 
-              <Card className="bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Truck className="w-5 h-5" />
-                    Mixed Transport Modes
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Air Freight Routes</span>
-                      <Badge variant="outline">Operational</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Sea Freight Routes</span>
-                      <Badge variant="outline">Operational</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Ground Transport</span>
-                      <Badge variant="outline">Baseline</Badge>
-                    </div>
+                {report.weatherAnalysis.specificAlerts.length > 0 && (
+                  <div className="rounded-xl p-3 mb-4" style={{ backgroundColor: `${ORANGE}15`, border: `1px solid ${ORANGE}30` }}>
+                    <p className="text-xs font-semibold mb-2" style={{ color: ORANGE }}>⚠ Active Alerts</p>
+                    {report.weatherAnalysis.specificAlerts.map((alert, i) => (
+                      <p key={i} className="text-xs text-orange-300">{alert}</p>
+                    ))}
                   </div>
-                </CardContent>
-              </Card>
+                )}
 
-              <Card className="bg-white dark:bg-gray-800">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Navigation className="w-5 h-5" />
-                    Route Optimization
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Google Directions API</span>
-                      <Badge className={getStatusColor(systemChecks.find(c => c.id === 'route-optimization')?.status || 'checking')}>
-                        {systemChecks.find(c => c.id === 'route-optimization')?.status || 'checking'}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Claude AI Recommendations</span>
-                      <Badge variant="outline">Active</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Dynamic Segmentation</span>
-                      <Badge className={getStatusColor(systemChecks.find(c => c.id === 'segmentation')?.status || 'checking')}>
-                        {systemChecks.find(c => c.id === 'segmentation')?.status || 'checking'}
-                      </Badge>
-                    </div>
+                <div className="space-y-2">
+                  {report.weatherAnalysis.recommendations.map((rec, i) => (
+                    <p key={i} className="text-sm text-gray-300 flex items-start gap-2">
+                      <span style={{ color: TEAL }} className="mt-0.5 shrink-0">→</span> {rec}
+                    </p>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Traffic Analysis */}
+            {report.trafficAnalysis && (
+              <Section
+                icon={<Navigation className="h-5 w-5" />}
+                title="Traffic Analysis"
+                badge={<CongestionBadge level={report.trafficAnalysis.currentCongestionLevel} />}
+              >
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                  <div className="bg-white/5 rounded-xl p-3 text-center">
+                    <p className="text-2xl font-bold text-white">{report.trafficAnalysis.estimatedDelayMinutes}</p>
+                    <p className="text-xs text-gray-400">min delay</p>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        </Tabs>
+                  <div className="bg-white/5 rounded-xl p-3 text-center sm:col-span-2">
+                    <p className="text-sm font-semibold" style={{ color: TEAL }}>{report.trafficAnalysis.bestDepartureWindow}</p>
+                    <p className="text-xs text-gray-400">best departure window</p>
+                  </div>
+                </div>
+
+                <p className="text-sm text-gray-300 mb-4">{report.trafficAnalysis.delayImpactDescription}</p>
+
+                {report.trafficAnalysis.alternativeRoutes.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">Alternative Routes</p>
+                    {report.trafficAnalysis.alternativeRoutes.map((route, i) => (
+                      <div key={i} className="bg-white/5 rounded-xl p-3">
+                        <p className="text-sm font-medium text-white">{route.routeName}</p>
+                        <p className="text-xs text-gray-400">{route.advantage} · saves {route.estimatedTimeSaving}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  {report.trafficAnalysis.recommendations.map((rec, i) => (
+                    <p key={i} className="text-sm text-gray-300 flex items-start gap-2">
+                      <span style={{ color: TEAL }} className="mt-0.5 shrink-0">→</span> {rec}
+                    </p>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Risk Assessment */}
+            {report.riskAssessment && (
+              <Section
+                icon={<AlertTriangle className="h-5 w-5" />}
+                title="Risk Assessment"
+                badge={
+                  <div
+                    className="text-sm font-bold ml-auto"
+                    style={{
+                      color: report.riskAssessment.overallRiskScore > 7 ? '#FF3B5C'
+                        : report.riskAssessment.overallRiskScore > 4 ? ORANGE
+                        : TEAL
+                    }}
+                  >
+                    {report.riskAssessment.overallRiskScore}/10
+                  </div>
+                }
+              >
+                <div className="space-y-3">
+                  {report.riskAssessment.risks.map((risk, i) => (
+                    <div
+                      key={i}
+                      className={`rounded-xl p-3 border ${
+                        risk.severity === 'critical' ? 'bg-red-500/10 border-red-500/20'
+                          : risk.severity === 'high' ? 'bg-orange-500/10 border-orange-500/20'
+                          : 'bg-white/5 border-white/10'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-semibold text-gray-300 uppercase tracking-wide">{risk.category}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-gray-500">{Math.round(risk.probability * 100)}% prob.</span>
+                          <SeverityBadge severity={risk.severity} />
+                        </div>
+                      </div>
+                      <p className="text-sm text-white mb-1">{risk.description}</p>
+                      <p className="text-xs flex items-center gap-1" style={{ color: TEAL }}>
+                        <Shield className="h-3 w-3 shrink-0" /> {risk.mitigation}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Route Optimizations */}
+            {report.routeOptimizations.length > 0 && (
+              <Section icon={<TrendingUp className="h-5 w-5" />} title="Route Optimizations">
+                <div className="space-y-3">
+                  {report.routeOptimizations.map((opt, i) => (
+                    <div key={i} className="bg-white/5 rounded-xl p-3">
+                      <div className="flex items-start gap-2 mb-1">
+                        <PriorityIcon priority={opt.priority} />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-white">{opt.action}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">{opt.reason}</p>
+                        </div>
+                      </div>
+                      <p className="text-xs ml-5" style={{ color: TEAL }}>Impact: {opt.estimatedImpact}</p>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Packaging */}
+            {report.packagingRecommendations.length > 0 && (
+              <Section icon={<Package className="h-5 w-5" />} title="Packaging Requirements">
+                <div className="space-y-3">
+                  {report.packagingRecommendations.map((pkg, i) => (
+                    <div key={i} className="bg-white/5 rounded-xl p-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="text-sm font-medium text-white">{pkg.requirement}</p>
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-semibold uppercase ${
+                          pkg.urgency === 'mandatory' ? 'bg-red-500/20 text-red-400'
+                            : pkg.urgency === 'recommended' ? 'bg-yellow-500/20 text-yellow-400'
+                            : 'bg-white/10 text-gray-400'
+                        }`}>
+                          {pkg.urgency}
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-400">{pkg.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Cost Optimization */}
+            {report.costOptimization.length > 0 && (
+              <Section icon={<BarChart3 className="h-5 w-5" />} title="Cost Optimization Strategies">
+                <div className="space-y-3">
+                  {report.costOptimization.map((item, i) => (
+                    <div key={i} className="bg-white/5 rounded-xl p-3">
+                      <p className="text-sm font-medium text-white mb-0.5">{item.strategy}</p>
+                      <div className="flex items-center gap-3 text-xs mt-1">
+                        <span className="text-green-400 font-medium">Save: {item.estimatedSaving}</span>
+                        <span className="text-gray-500">Tradeoff: {item.tradeoff}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Carrier Recommendations */}
+            {report.carrierRecommendations && report.carrierRecommendations.length > 0 && (
+              <Section icon={<Truck className="h-5 w-5" />} title="Carrier Recommendations">
+                <div className="space-y-3">
+                  {report.carrierRecommendations.map((carrier, i) => (
+                    <div key={i} className="bg-white/5 rounded-xl p-3 flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-white">{carrier.type}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{carrier.reason}</p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold uppercase ${
+                        carrier.reliability === 'high' ? 'bg-green-500/20 text-green-400'
+                          : carrier.reliability === 'medium' ? 'bg-yellow-500/20 text-yellow-400'
+                          : 'bg-red-500/20 text-red-400'
+                      }`}>
+                        {carrier.reliability}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {/* Historical Insights */}
+            {report.historicalInsights && (
+              <Section icon={<Clock className="h-5 w-5" />} title="Historical Insights">
+                <p className="text-sm text-gray-300 leading-relaxed">{report.historicalInsights}</p>
+              </Section>
+            )}
+
+            <p className="text-center text-xs text-gray-600 pt-2">
+              Report generated {report.generatedAt ? new Date(report.generatedAt).toLocaleString() : 'just now'} · Claude claude-sonnet-4-20250514 · FreightMind AI
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
