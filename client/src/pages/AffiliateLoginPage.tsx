@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import { TrendingUp, Loader2 } from 'lucide-react';
+import { TrendingUp, Loader2, Clock } from 'lucide-react';
 import { useLocation } from 'wouter';
 
 export default function AffiliateLoginPage() {
@@ -9,6 +9,7 @@ export default function AffiliateLoginPage() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [isPending, setIsPending] = useState(false);
 
   const loginMutation = useMutation({
     mutationFn: () =>
@@ -18,17 +19,30 @@ export default function AffiliateLoginPage() {
       }),
     onSuccess: () => {
       setError('');
+      setIsPending(false);
       setLocation('/affiliate/dashboard');
     },
-    onError: async (err: any) => {
-      const body = await err?.response?.json?.().catch(() => ({}));
-      setError(body?.error ?? 'Invalid email or affiliate code');
+    onError: (err: any) => {
+      const msg: string = err?.message ?? '';
+      if (msg.includes('under review') || msg.includes('pending')) {
+        setIsPending(true);
+        setError('');
+      } else {
+        setIsPending(false);
+        const clean = msg
+          .replace(/^POST \/api\/affiliate\/auth:\s*/i, '')
+          .replace(/^HTTP error! status: \d+\s*/i, '')
+          .trim();
+        setError(clean || 'Invalid email or affiliate code');
+      }
     },
   });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!email || !code) return;
+    setError('');
+    setIsPending(false);
     loginMutation.mutate();
   };
 
@@ -64,13 +78,25 @@ export default function AffiliateLoginPage() {
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="your-code-abc123"
+                placeholder="your-name-abc123"
                 required
                 className="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-teal-400 text-sm"
               />
             </div>
 
-            {error && (
+            {isPending && (
+              <div className="flex items-start gap-3 bg-yellow-500/10 border border-yellow-500/20 px-4 py-3 rounded-lg">
+                <Clock className="h-4 w-4 text-yellow-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-yellow-300 text-sm font-medium">Application under review</p>
+                  <p className="text-yellow-400/80 text-xs mt-0.5">
+                    Your application is still being reviewed. You'll be able to sign in once it's approved — usually within 24 hours.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {error && !isPending && (
               <p className="text-red-400 text-sm bg-red-500/10 px-3 py-2 rounded-lg">{error}</p>
             )}
 

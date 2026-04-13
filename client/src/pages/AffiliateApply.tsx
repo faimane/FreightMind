@@ -24,10 +24,14 @@ export default function AffiliateApply() {
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [affiliateCode, setAffiliateCode] = useState('');
 
   const applyMutation = useMutation({
     mutationFn: () => apiRequest('POST', '/api/affiliate/apply', form),
-    onSuccess: () => setSubmitted(true),
+    onSuccess: (data: any) => {
+      setAffiliateCode(data?.code ?? '');
+      setSubmitted(true);
+    },
   });
 
   const set =
@@ -43,16 +47,30 @@ export default function AffiliateApply() {
   if (submitted) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4" style={{ backgroundColor: NAVY }}>
-        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: TEAL }}>
-          <CheckCircle className="h-8 w-8 text-white" />
+        <div className="w-full max-w-md text-center">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6 mx-auto" style={{ backgroundColor: TEAL }}>
+            <CheckCircle className="h-8 w-8 text-white" />
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-2">Application received!</h1>
+          <p className="text-gray-400 text-sm mb-6">
+            Our team will review your application within 24 hours. Once approved you can sign in to your dashboard.
+          </p>
+
+          {affiliateCode && (
+            <div className="bg-white/5 border border-white/10 rounded-xl p-5 mb-6 text-left">
+              <p className="text-gray-400 text-xs uppercase tracking-wide mb-1">Your affiliate code</p>
+              <p className="text-white font-mono text-lg font-semibold" style={{ color: TEAL }}>{affiliateCode}</p>
+              <p className="text-gray-500 text-xs mt-2">Save this — you'll need it to sign in to your dashboard after approval.</p>
+            </div>
+          )}
+
+          <a href="/affiliate/login" className="block w-full py-3 rounded-lg font-semibold text-white text-center mb-3" style={{ backgroundColor: TEAL }}>
+            Go to affiliate login
+          </a>
+          <a href="/" className="text-sm" style={{ color: TEAL }}>
+            ← Back to FreightMind
+          </a>
         </div>
-        <h1 className="text-2xl font-bold text-white mb-2">Application received!</h1>
-        <p className="text-gray-400 text-sm text-center max-w-sm">
-          You'll hear from us within 24 hours. Once approved, you'll get your unique referral link and dashboard access.
-        </p>
-        <a href="/" className="mt-8 text-sm" style={{ color: TEAL }}>
-          ← Back to FreightMind
-        </a>
       </div>
     );
   }
