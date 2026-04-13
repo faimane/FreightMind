@@ -205,6 +205,7 @@ export default function AffiliateApply() {
               onChange={set('message')}
               rows={4}
               required
+              minLength={2}
               placeholder="Tell us about your audience, platform, and how you'd promote FreightMind..."
               className="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-teal-400 text-sm resize-none"
             />

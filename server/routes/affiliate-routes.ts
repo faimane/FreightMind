@@ -103,7 +103,7 @@ const applySchema = z.object({
   wise_email: z.string().email("Must be a valid Wise email").optional().or(z.literal("")),
   payout_preference: z.enum(["paypal", "wise"]).optional().default("paypal"),
   linkedin_url: z.string().url().optional().or(z.literal("")),
-  message: z.string().min(10).max(2000).optional(),
+  message: z.string().min(2).max(2000).optional(),
 });
 
 router.post("/apply", async (req: Request, res: Response) => {
