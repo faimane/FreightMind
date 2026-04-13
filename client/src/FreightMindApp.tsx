@@ -64,6 +64,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import DocsPage from './pages/DocsPage';
 import AffiliateDashboard from './pages/AffiliateDashboard';
 import AffiliateApply from './pages/AffiliateApply';
+import AffiliateLoginPage from './pages/AffiliateLoginPage';
 import AdminAffiliates from './pages/AdminAffiliates';
 import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
@@ -459,10 +460,11 @@ export function FreightMindApp() {
             </React.Suspense>
           )} />
 
-          {/* Affiliate pages — public, standalone auth */}
+          {/* Affiliate pages — completely public, standalone auth (NOT connected to app auth) */}
+          <Route path="/affiliate/login" component={AffiliateLoginPage} />
           <Route path="/affiliate/apply" component={AffiliateApply} />
           <Route path="/affiliate/dashboard" component={AffiliateDashboard} />
-          <Route path="/affiliate" component={AffiliateDashboard} />
+          <Route path="/affiliate" component={AffiliateApply} />
 
           {/* Redirect all other paths to landing page when not authenticated */}
           <Route path="/" component={LandingPage} />
@@ -496,9 +498,12 @@ export function FreightMindApp() {
   }
 
   // Affiliate pages render full-screen (no sidebar/navbar)
+  // These are completely separate from app auth — affiliates are NOT app users
   if (location.startsWith('/affiliate')) {
-    if (location.startsWith('/affiliate/apply')) return <AffiliateApply />;
-    return <AffiliateDashboard />;
+    if (location === '/affiliate' || location.startsWith('/affiliate/apply')) return <AffiliateApply />;
+    if (location.startsWith('/affiliate/login')) return <AffiliateLoginPage />;
+    if (location.startsWith('/affiliate/dashboard')) return <AffiliateDashboard />;
+    return <AffiliateApply />;
   }
 
   return (

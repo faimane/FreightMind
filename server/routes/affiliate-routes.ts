@@ -100,6 +100,8 @@ const applySchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   paypal_email: z.string().email("Must be a valid PayPal email").optional().or(z.literal("")),
+  wise_email: z.string().email("Must be a valid Wise email").optional().or(z.literal("")),
+  payout_preference: z.enum(["paypal", "wise"]).optional().default("paypal"),
   linkedin_url: z.string().url().optional().or(z.literal("")),
   message: z.string().min(10).max(2000).optional(),
 });
@@ -110,7 +112,7 @@ router.post("/apply", async (req: Request, res: Response) => {
     if (!parsed.success) {
       return res.status(400).json({ error: "Validation failed", details: parsed.error.flatten() });
     }
-    const { name, email, paypal_email, linkedin_url, message } = parsed.data;
+    const { name, email, paypal_email, wise_email, payout_preference, linkedin_url, message } = parsed.data;
 
     const existing = await db.query.affiliates.findFirst({
       where: eq(affiliates.email, email.toLowerCase()),
@@ -133,6 +135,8 @@ router.post("/apply", async (req: Request, res: Response) => {
         code,
         status: "pending",
         paypalEmail: paypal_email || null,
+        wiseEmail: wise_email || null,
+        payoutPreference: payout_preference || "paypal",
         linkedinUrl: linkedin_url || null,
         message: message || null,
       })

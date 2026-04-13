@@ -2392,6 +2392,8 @@ export const affiliates = pgTable("affiliates", {
   linkedinUrl: text("linkedin_url"),
   message: text("message"),
   paypalEmail: text("paypal_email"),
+  wiseEmail: text("wise_email"),
+  payoutPreference: text("payout_preference").default("paypal"),
   totalEarned: text("total_earned").default("0.00"),
   totalPaid: text("total_paid").default("0.00"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
