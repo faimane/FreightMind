@@ -36,7 +36,8 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: readonly unknown[] }) =>
 
       if (response.status === 401) {
         const path = window.location.pathname;
-        if (path !== '/login' && !path.startsWith('/driver')) {
+        // Affiliate routes use a separate session — never redirect them to the main app login
+        if (!path.startsWith('/affiliate') && path !== '/login' && !path.startsWith('/driver')) {
           window.location.href = '/login';
         }
         throw new Error("Authentication required.");
@@ -139,7 +140,8 @@ export async function apiRequest(method: string, url: string, data?: any) {
       // Handle authentication errors specifically
       if (response.status === 401) {
         const path = window.location.pathname;
-        if (path !== '/login' && !path.startsWith('/driver')) {
+        // Affiliate routes use a separate session — never redirect them to the main app login
+        if (!path.startsWith('/affiliate') && path !== '/login' && !path.startsWith('/driver')) {
           window.location.href = '/login';
         }
         throw new Error("Authentication required.");

@@ -1,0 +1,45 @@
+FREIGHTMIND — AFFILIATE ADMIN DASHBOARD DEBUG
+Bug: Accessing /admin or /affiliate/dashboard redirects to login page instead of showing the dashboard. Authentication middleware may be blocking the route or session is not persisting correctly.
+Investigate the following:
+
+Route protection middleware — Check server/routes/ and server/middleware/ for:
+
+What middleware guards /admin routes
+What middleware guards /affiliate/dashboard
+Are there separate auth guards: requireAuth vs requireAffiliateAuth vs requireAdmin?
+Is there a conflict where affiliate dashboard requires requireAuth (app user) instead of requireAffiliateAuth?
+
+
+Session handling — Check:
+
+Is the session being set correctly after affiliate login at /affiliate/login?
+What does req.session contain after affiliate login? (affiliateId? userId? both?)
+Is requireAffiliateAuth checking req.session.affiliateId or req.session.userId?
+
+
+Admin dashboard specifically — Check:
+
+What role/flag grants admin access? (isAdmin, role === 'admin', separate admin table?)
+Is the admin user in the DB correctly flagged?
+Run: SELECT id, email, role, is_admin FROM users WHERE email = 'your-admin-email'
+
+
+Routing conflicts — Check client/src/App.tsx or router file:
+
+Is /affiliate catch-all redirecting to app login instead of affiliate login?
+Is there a <ProtectedRoute> wrapping /affiliate/dashboard that checks app session instead of affiliate session?
+
+
+Console + Network tab — On redirect:
+
+What API call is made? What does it return? (401? 403? redirect?)
+Check GET /api/auth/me or similar — what does it return when not logged into the main app?
+
+
+
+Expected routing (per previous session):
+/affiliate          → public affiliate application page (no login required)
+/affiliate/login    → affiliate login (email + code)
+/affiliate/dashboard → protected by requireAffiliateAuth (checks req.session.affiliateId)
+/admin              → protected by requireAdmin (checks req.session.userId + isAdmin flag)
+Fix the root cause and confirm each route works correctly with the right auth guard.

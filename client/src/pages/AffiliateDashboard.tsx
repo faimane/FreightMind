@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
 import { apiRequest } from '@/lib/queryClient';
 import { Copy, TrendingUp, Users, DollarSign, ExternalLink, LogOut, CheckCircle } from 'lucide-react';
 
@@ -285,6 +286,7 @@ function DashboardContent() {
 
 // ─── Root: detect auth state ──────────────────────────────────────────────────
 export default function AffiliateDashboard() {
+  const [, setLocation] = useLocation();
   const { isLoading, isError } = useQuery<AffiliateDashboardData>({
     queryKey: ['/api/affiliate/dashboard'],
     retry: false,
@@ -299,12 +301,8 @@ export default function AffiliateDashboard() {
   }
 
   if (isError) {
-    window.location.href = '/affiliate/login';
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#0B1629' }}>
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2" style={{ borderColor: '#00C9B1' }} />
-      </div>
-    );
+    setLocation('/affiliate/login');
+    return null;
   }
 
   return <DashboardContent />;

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { TrendingUp, Loader2, Clock } from 'lucide-react';
 import { useLocation } from 'wouter';
 
 export default function AffiliateLoginPage() {
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -20,6 +21,8 @@ export default function AffiliateLoginPage() {
     onSuccess: () => {
       setError('');
       setIsPending(false);
+      // Invalidate any cached (failed) dashboard query so it re-fetches with the new session
+      queryClient.invalidateQueries({ queryKey: ['/api/affiliate/dashboard'] });
       setLocation('/affiliate/dashboard');
     },
     onError: (err: any) => {
