@@ -242,7 +242,7 @@ export default function DriverManagementPage() {
               Assign Driver
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Assign Driver to Shipment</DialogTitle>
               <DialogDescription>

@@ -592,6 +592,17 @@ export class PDFGenerator {
    * Create comprehensive signature section with all signature types
    */
   private createSignatureSection(doc: PDFKit.PDFDocument, translations: any): void {
+    // Total space needed: 40 (gap) + 130 (two rows * 80px each, last ends at +50)
+    const neededHeight = 180;
+    const margins = doc.page.margins as any;
+    const bottomMargin = typeof margins?.bottom === 'number' ? margins.bottom : 50;
+    const pageBottom = doc.page.height - bottomMargin;
+
+    // If there isn't enough room for both signature rows, start a fresh page
+    if (doc.y + neededHeight > pageBottom) {
+      doc.addPage();
+    }
+
     const signatureY = doc.y + 40;
     
     // First row: Driver and Recipient signatures
@@ -617,6 +628,9 @@ export class PDFGenerator {
        .text(translations.carrierSignature || 'Carrier Signature', 300, secondRowY)
        .text('_________________________', 300, secondRowY + 30)
        .text(translations.date || 'Date: _______________', 300, secondRowY + 50);
+
+    // Advance doc.y past all signature content so pdfkit doesn't add overflow blank pages
+    doc.y = secondRowY + 70;
   }
 }
 

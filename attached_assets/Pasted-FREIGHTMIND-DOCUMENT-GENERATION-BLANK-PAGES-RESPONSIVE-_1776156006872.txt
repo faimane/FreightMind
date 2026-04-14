@@ -1,0 +1,38 @@
+FREIGHTMIND — DOCUMENT GENERATION: BLANK PAGES + RESPONSIVE FIX
+Context: Document generation is working correctly — layout, colors, and content are all good. Two specific issues need fixing only. Do NOT add, remove, or modify any features, routes, or business logic.
+
+Bug 1 — 2 extra blank pages at the end of every generated document
+Investigate:
+
+Find the document generation code (likely in server/routes/documents.ts or a PDF generation service)
+Check if there are extra \n\n, <br>, empty <div>, or page-break elements being appended after the last content block
+Check if the PDF library (puppeteer, pdfkit, or html-pdf) has a footer template or margin that's adding blank pages
+Common cause: a trailing empty <page> or <div style="page-break-after: always"> after the last section
+Fix: remove any trailing page breaks or empty blocks after the last content element
+
+Bug 2 — Responsiveness across all pages and popups
+Audit ONLY the following — do not redesign anything:
+
+All modal/dialog/popup components: ensure they don't overflow on mobile (max-width, overflow-y: auto, padding on small screens)
+Tables: ensure horizontal scroll on mobile (overflow-x: auto wrapper) instead of breaking layout
+Forms inside modals: inputs should be full-width on mobile
+Buttons inside modals: should stack vertically on small screens if side-by-side
+Sidebar: verify it collapses correctly on mobile and doesn't overlap content
+Pages with data grids (Fleet, Shipments, Bookings): verify horizontal scroll works
+
+Constraints — strictly follow these:
+
+✅ Fix ONLY blank pages and responsive issues
+❌ Do NOT change any colors, fonts, or layout structure
+❌ Do NOT remove or add any features
+❌ Do NOT touch any backend routes or business logic
+❌ Do NOT modify document content or data
+❌ Do NOT crash or break any existing functionality
+❌ Do NOT change any pricing, commission rates, or DB logic
+
+Testing checklist after fix:
+
+Generate a document → should have 0 blank pages at the end
+Open every modal on mobile viewport (375px) → no overflow, no broken layout
+Open Fleet, Shipments, Bookings on mobile → horizontal scroll works
+Sidebar on mobile → collapses correctly
