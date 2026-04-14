@@ -20,14 +20,19 @@ import crypto from "crypto";
 
 const router = express.Router();
 
-// ─── Rate limiter: max 5 login attempts per IP per 15 minutes ────────────────
+// ─── Rate limiter: max 10 attempts per email per 15 minutes ──────────────────
+// Uses email as the key so shared IPs (proxies, Replit dev) don't block everyone
 const affiliateAuthLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many login attempts. Please try again in 15 minutes." },
-  keyGenerator: (req) => req.ip || "unknown",
+  message: { error: "Too many login attempts. Please wait 15 minutes before trying again." },
+  keyGenerator: (req) => {
+    const email = (req.body?.email || "").toString().toLowerCase().trim();
+    return email || req.ip || "unknown";
+  },
+  skip: (req) => !req.body?.email, // Don't rate-limit requests with no email (will fail validation anyway)
 });
 
 // ─── helpers ────────────────────────────────────────────────────────────────
