@@ -59,6 +59,7 @@ app.use(express.urlencoded({ extended: false }));
 // (uses the `cookie` package that is already a transitive dependency)
 // MUST be before applySecurity / route registration so req.cookies.fm_ref
 // is available when the registration handler runs.
+console.log('[BOOT] Cookie parsing middleware ACTIVE — req.cookies will be populated for all routes');
 app.use((req: Request, _res: Response, next: NextFunction) => {
   const header = req.headers.cookie ?? '';
   (req as any).cookies = cookiePkg.parse(header);

@@ -106,6 +106,12 @@ export function setupAuthRoutes(app: Express) {
 
   // User registration
   app.post("/api/auth/register", async (req, res) => {
+    // ── Cookie diagnostics — always log so we can trace production issues ──
+    console.log('[REGISTER] raw cookie header:', req.headers['cookie'] ?? '(none)');
+    console.log('[REGISTER] req.cookies object:', JSON.stringify(req.cookies ?? null));
+    console.log('[REGISTER] fm_ref value:', (req.cookies as any)?.fm_ref ?? '(not set)');
+    console.log('[REGISTER] request origin:', req.headers.origin ?? '(none)');
+    // ─────────────────────────────────────────────────────────────────────
     try {
       // Validate request body with Zod
       const validationResult = registerSchema.safeParse(req.body);
