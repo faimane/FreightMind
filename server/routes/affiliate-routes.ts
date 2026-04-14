@@ -189,6 +189,8 @@ router.post("/apply", async (req: Request, res: Response) => {
 
 // ─── Affiliate Auth — login with email + code ────────────────────────────────
 router.post("/auth", affiliateAuthLimiter, async (req: Request, res: Response) => {
+  const reqEmail = (req.body?.email || "").toString().trim();
+  logger.info(`[Affiliate] /auth attempt email=${reqEmail} sessionID=${req.sessionID?.slice(0,8)}`);
   try {
     const { email, code } = req.body as { email?: string; code?: string };
     if (!email || !code) {
@@ -203,9 +205,11 @@ router.post("/auth", affiliateAuthLimiter, async (req: Request, res: Response) =
     });
 
     if (!affiliate) {
+      logger.info(`[Affiliate] /auth: no match for email=${email}`);
       return res.status(401).json({ error: "Invalid email or affiliate code" });
     }
     if (affiliate.status !== "active") {
+      logger.info(`[Affiliate] /auth: status=${affiliate.status} for email=${email}`);
       return res.status(403).json({
         error:
           affiliate.status === "pending"
@@ -216,10 +220,21 @@ router.post("/auth", affiliateAuthLimiter, async (req: Request, res: Response) =
     }
 
     (req.session as any).affiliateId = affiliate.id;
-    await new Promise<void>((resolve, reject) =>
-      req.session.save((err) => (err ? reject(err) : resolve()))
-    );
+    try {
+      await new Promise<void>((resolve, reject) =>
+        req.session.save((err) => (err ? reject(err) : resolve()))
+      );
+    } catch (saveErr) {
+      logger.error("[Affiliate] /auth session.save() failed:", saveErr);
+      // Session save failed but login was valid — still return success
+      // The dashboard will rely on re-authentication if needed
+      return res.json({
+        ok: true,
+        affiliate: { id: affiliate.id, name: affiliate.name, code: affiliate.code, status: affiliate.status },
+      });
+    }
 
+    logger.info(`[Affiliate] /auth: success for affiliateId=${affiliate.id}`);
     return res.json({
       ok: true,
       affiliate: {
@@ -231,7 +246,7 @@ router.post("/auth", affiliateAuthLimiter, async (req: Request, res: Response) =
     });
   } catch (err) {
     logger.error("[Affiliate] /auth error:", err);
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ error: "Internal server error", detail: err instanceof Error ? err.message : String(err) });
   }
 });
 
