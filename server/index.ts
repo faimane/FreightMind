@@ -30,8 +30,8 @@ app.use((req, res, next) => {
 
 app.use(compression());
 app.use(performanceMonitor.trackRequest());
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Lightweight cookie parsing — populates req.cookies for all routes
 // (uses the `cookie` package that is already a transitive dependency)
