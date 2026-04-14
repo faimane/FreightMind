@@ -68,6 +68,14 @@ function currentPeriod(): string {
 // ─── Public: Set referral cookie ─────────────────────────────────────────────
 // This is called as a GET /api/affiliate/track?ref=CODE from the landing page
 // It sets the fm_ref httpOnly cookie for 30 days.
+const REF_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+  path: "/",
+};
+
 router.get("/track", async (req: Request, res: Response) => {
   try {
     const code = (req.query.ref || req.query.affiliate || req.query.code) as string | undefined;
@@ -76,6 +84,14 @@ router.get("/track", async (req: Request, res: Response) => {
     }
 
     const sanitized = code.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 50);
+
+    // First-touch attribution: if cookie already set, return existing and skip DB lookup
+    const existing = (req as any).cookies?.fm_ref as string | undefined;
+    if (existing) {
+      logger.info(`[Affiliate] Cookie already set (first-touch preserved): ${existing}`);
+      return res.json({ ok: true, code: existing, firstTouch: false });
+    }
+
     const affiliate = await db.query.affiliates.findFirst({
       where: and(eq(affiliates.code, sanitized), eq(affiliates.status, "active")),
       columns: { id: true, code: true, name: true },
@@ -85,15 +101,10 @@ router.get("/track", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Invalid affiliate code" });
     }
 
-    res.cookie("fm_ref", sanitized, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-    });
+    res.cookie("fm_ref", sanitized, REF_COOKIE_OPTIONS);
 
     logger.info(`[Affiliate] Cookie set for code=${sanitized}`);
-    return res.json({ ok: true, code: sanitized });
+    return res.json({ ok: true, code: sanitized, firstTouch: true });
   } catch (err) {
     logger.error("[Affiliate] /track error:", err);
     return res.status(500).json({ error: "Internal server error" });

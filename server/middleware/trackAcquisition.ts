@@ -8,8 +8,9 @@ import { Request, Response, NextFunction } from "express";
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "strict" as const,
-  maxAge: 30 * 24 * 60 * 60 * 1000,
+  sameSite: "lax" as const, // lax: cookie persists through cross-site top-level navigations
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+  path: "/",
 };
 
 export function trackAcquisition(req: Request, _res: Response, next: NextFunction): void {
@@ -20,11 +21,14 @@ export function trackAcquisition(req: Request, _res: Response, next: NextFunctio
   const refCode = ref || affiliate;
   if (refCode && typeof refCode === "string") {
     const sanitized = refCode.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 50);
-    if (sanitized) {
+    // First-touch attribution: never overwrite an existing fm_ref cookie
+    const existing = (req as any).cookies?.fm_ref as string | undefined;
+    if (sanitized && !existing) {
       _res.cookie("fm_ref", sanitized, COOKIE_OPTIONS);
     }
   }
 
+  // UTM params: always update (last-touch for campaigns)
   if (utm_source || utm_medium || utm_campaign) {
     const utm = JSON.stringify({
       source: utm_source || null,

@@ -1,0 +1,50 @@
+FREIGHTMIND — AFFILIATE REF COOKIE DEBUG
+Bug: Visiting https://freightmind.co?ref=fadil-0f1078 does not set the fm_ref cookie. The referral tracking is broken — affiliates cannot be attributed to new signups.
+Investigate the following:
+1. Server-side ref handler
+
+Is there a middleware or route that reads req.query.ref and sets res.cookie('fm_ref', ...)?
+If yes, what are the cookie options? (httpOnly, sameSite, secure, maxAge)
+Is it being triggered before the frontend is served?
+Check server/middleware/ and server/routes/ for any ref or affiliate tracking logic
+
+2. Client-side ref handler
+
+Is there a useEffect in App.tsx or a landing page component that reads window.location.search for ?ref= and calls an API endpoint like POST /api/affiliate/track?
+If yes, what does that endpoint do? Does it set an httpOnly cookie server-side or just localStorage?
+
+3. Cookie configuration
+
+The cookie fm_ref must be set with:
+
+  httpOnly: true
+  secure: true (production)
+  sameSite: 'lax'
+  maxAge: 30 days
+  path: '/'
+
+If httpOnly: true, it will NOT appear in DevTools Application → Cookies (that's correct behavior — it's invisible to JS but still sent with requests)
+Confirm: is the cookie being set as httpOnly? If so, verify it's being sent with subsequent requests via Network tab
+
+4. Signup attribution
+
+When a user registers via POST /api/auth/register or /api/auth/signup:
+
+Does the handler read req.cookies.fm_ref?
+Does it look up the affiliate by code and insert into affiliate_referrals?
+What happens if fm_ref cookie exists but affiliate code is not found in DB?
+
+
+
+5. End-to-end test to implement
+
+Visit /?ref=fadil-0f1078 → verify fm_ref cookie is set (check Network tab response headers for Set-Cookie)
+Register a new account → verify affiliate_referrals row is inserted with affiliate_id matching fadil's record
+Check: SELECT * FROM affiliate_referrals;
+
+Fix the full flow and confirm:
+
+fm_ref cookie is set when visiting ?ref=CODE
+Cookie persists for 30 days
+On signup, affiliate_referrals row is created with correct affiliate_id, user_id, commission_rate = 0.17
+Cookie is never overwritten if already set (first-touch attribution)

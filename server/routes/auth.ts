@@ -169,6 +169,7 @@ export function setupAuthRoutes(app: Express) {
       try {
         const refCode = req.cookies?.fm_ref as string | undefined;
         if (refCode) {
+          logger.info(`[Affiliate] fm_ref cookie present at registration: code=${refCode} userId=${newUser.id}`);
           const affiliate = await db.query.affiliates.findFirst({
             where: and(eq(affiliates.code, refCode), eq(affiliates.status, "active")),
             columns: { id: true },
@@ -177,9 +178,12 @@ export function setupAuthRoutes(app: Express) {
             await db.insert(affiliateReferrals).values({
               affiliateId: affiliate.id,
               userId: newUser.id,
+              commissionRate: "0.17",
               status: "pending",
             });
-            logger.info(`[Affiliate] Pending referral created for user ${newUser.id} via code=${refCode}`);
+            logger.info(`[Affiliate] Referral row created: affiliateId=${affiliate.id} userId=${newUser.id} rate=0.17 code=${refCode}`);
+          } else {
+            logger.warn(`[Affiliate] fm_ref cookie code not found or inactive: code=${refCode}`);
           }
         }
       } catch (refErr) {
