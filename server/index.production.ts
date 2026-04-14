@@ -55,6 +55,16 @@ app.use(performanceMonitor.trackRequest());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
 
+// Lightweight cookie parsing — populates req.cookies for all routes
+// (uses the `cookie` package that is already a transitive dependency)
+// MUST be before applySecurity / route registration so req.cookies.fm_ref
+// is available when the registration handler runs.
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  const header = req.headers.cookie ?? '';
+  (req as any).cookies = cookiePkg.parse(header);
+  next();
+});
+
 // Add monitoring routes
 app.use('/api/monitoring', monitoringRoutes);
 
