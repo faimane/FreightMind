@@ -172,6 +172,7 @@ export function setupAuthRoutes(app: Express) {
       }).returning();
 
       // ── Affiliate referral tracking ──────────────────────────────────────
+      let isAffiliateRegistration = false;
       try {
         const refCode = req.cookies?.fm_ref as string | undefined;
         if (refCode) {
@@ -188,6 +189,15 @@ export function setupAuthRoutes(app: Express) {
               status: "pending",
             });
             logger.info(`[Affiliate] Referral row created: affiliateId=${affiliate.id} userId=${newUser.id} rate=0.17 code=${refCode}`);
+
+            // Affiliate-referred users must pay immediately — no free trial
+            isAffiliateRegistration = true;
+            await db.update(users).set({
+              isTrial: false,
+              trialEndsAt: null,
+              subscriptionStatus: 'requires_payment',
+            }).where(eq(users.id, newUser.id));
+            logger.info(`[Affiliate] Trial removed for affiliate user ${newUser.id} — subscriptionStatus=requires_payment`);
           } else {
             logger.warn(`[Affiliate] fm_ref cookie code not found or inactive: code=${refCode}`);
           }
@@ -291,7 +301,10 @@ export function setupAuthRoutes(app: Express) {
       req.session.userId = newUser.id;
       // Store role in session (userRole may not be in session type but it works)
 
-      // Also set full user info needed for subscription checks
+      // Also set full user info needed for subscription checks.
+      // For affiliate-referred users, override trial fields because they
+      // have already been updated in the DB above (but newUser still holds
+      // the original insert values, which had isTrial=true/subscriptionStatus='trial').
       req.session.user = {
         id: newUser.id,
         username: newUser.username,
@@ -299,10 +312,10 @@ export function setupAuthRoutes(app: Express) {
         fullName: newUser.fullName,
         role: newUser.role,
         companyName: newUser.companyName,
-        isTrial: newUser.isTrial || false,
+        isTrial: isAffiliateRegistration ? false : (newUser.isTrial || false),
         isSubscribed: newUser.isSubscribed || false,
-        subscriptionStatus: newUser.subscriptionStatus,
-        trialEndsAt: newUser.trialEndsAt?.toISOString(),
+        subscriptionStatus: isAffiliateRegistration ? 'requires_payment' : newUser.subscriptionStatus,
+        trialEndsAt: isAffiliateRegistration ? undefined : newUser.trialEndsAt?.toISOString(),
         isActive: !newUser.isDeleted,
         isVerified: newUser.emailVerified || false,
         createdAt: newUser.createdAt.toISOString()
@@ -319,7 +332,15 @@ export function setupAuthRoutes(app: Express) {
         console.log('Session ID:', req.sessionID);
 
         const { password: _, ...userWithoutPassword } = newUser;
-        res.json(userWithoutPassword);
+        // For affiliate users the DB was updated after insert — override stale insert values
+        res.json({
+          ...userWithoutPassword,
+          ...(isAffiliateRegistration ? {
+            isTrial: false,
+            trialEndsAt: null,
+            subscriptionStatus: 'requires_payment',
+          } : {}),
+        });
       });
     } catch (error: any) {
       console.error('Registration error:', error);

@@ -526,7 +526,8 @@ export function registerRoutes(app: Express): Server {
           trialEndsAt: true,
           isDeleted: true,
           emailVerified: true,
-          createdAt: true
+          createdAt: true,
+          acquisitionSource: true,
         }
       });
 
@@ -551,7 +552,8 @@ export function registerRoutes(app: Express): Server {
         trialEndsAt: freshUser.trialEndsAt?.toISOString(),
         isActive: !freshUser.isDeleted,
         isVerified: freshUser.emailVerified || false,
-        createdAt: freshUser.createdAt.toISOString()
+        createdAt: freshUser.createdAt.toISOString(),
+        acquisitionSource: freshUser.acquisitionSource || 'organic',
       };
 
       req.session.user = updatedUser;

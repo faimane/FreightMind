@@ -100,12 +100,17 @@ export default function LoginPage() {
       });
 
       if (response.ok) {
+        const userData = await response.json();
+        const isAffiliate = userData.subscriptionStatus === 'requires_payment';
         toast({
           title: "Registration Successful",
-          description: "Welcome to FreightMind!",
+          description: isAffiliate
+            ? "Welcome! Your partner has arranged direct access — choose a plan to get started."
+            : "Welcome to FreightMind!",
         });
-        // Force a page reload to ensure authentication state is updated
-        window.location.href = "/";
+        // Force a page reload to ensure authentication state is updated.
+        // Affiliate-referred users go straight to billing — no trial, payment required immediately.
+        window.location.href = isAffiliate ? "/billing" : "/";
       } else {
         const error = await response.json();
         toast({

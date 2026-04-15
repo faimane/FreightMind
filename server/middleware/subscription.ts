@@ -66,7 +66,7 @@ function isPublicPath(path: string): boolean {
   return PREFIX_PUBLIC_PATHS.some(prefix => path.startsWith(prefix));
 }
 
-async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: boolean; reason?: string; code?: string }> {
+async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: boolean; reason?: string; code?: string; redirect?: string }> {
   try {
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
@@ -77,6 +77,7 @@ async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: bool
         trialEndsAt: true,
         isSubscribed: true,
         subscriptionStatus: true,
+        acquisitionSource: true,
       }
     });
 
@@ -90,6 +91,16 @@ async function verifySubscriptionFromDb(userId: number): Promise<{ allowed: bool
 
     if (user.isSubscribed && user.subscriptionStatus === 'active') {
       return { allowed: true };
+    }
+
+    // Affiliate-referred users with no subscription — direct to billing, no grace period
+    if (user.acquisitionSource === 'affiliate' && user.subscriptionStatus === 'requires_payment') {
+      return {
+        allowed: false,
+        reason: 'Your account requires an active subscription to get started.',
+        code: 'SUBSCRIPTION_REQUIRED',
+        redirect: '/billing',
+      };
     }
 
     if (user.isTrial && user.trialEndsAt) {
@@ -148,12 +159,13 @@ export async function enforceSubscription(req: Request, res: Response, next: Nex
     }
 
     const statusCode = result.code === 'TRIAL_EXPIRED' ? 402 : 403;
+    const redirectUrl = result.redirect ?? (result.code === 'TRIAL_EXPIRED' ? '/pricing' : undefined);
     return res.status(statusCode).json({
       message: result.reason,
       error: result.code,
       code: result.code,
       subscriptionRequired: true,
-      redirect: result.code === 'TRIAL_EXPIRED' ? '/pricing' : undefined,
+      redirect: redirectUrl,
     });
   } catch (error) {
     console.error('Subscription enforcement error:', error);

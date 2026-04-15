@@ -28,6 +28,8 @@ import {
   Zap,
   Building2,
   Crown,
+  Sparkles,
+  CalendarCheck,
 } from 'lucide-react';
 
 // ─── Correct plan pricing ─────────────────────────────────────────────────────
@@ -117,10 +119,20 @@ const PLANS = [
 export default function BillingPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(PLANS[1]);
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const { toast } = useToast();
   const { t } = useTranslation();
   const paymentManager = usePaymentState();
   const { stripe: stripeAvailable, paypal: paypalAvailable, any: anyPaymentMethod } = useAvailablePaymentMethods();
+
+  // Get the current user to check acquisition source
+  const { data: currentUser } = useQuery<any>({ queryKey: ['/api/user'] });
+  const isAffiliate = currentUser?.acquisitionSource === 'affiliate';
+
+  // Default affiliate users to annual billing (2 months free)
+  useEffect(() => {
+    if (isAffiliate) setBillingCycle('annual');
+  }, [isAffiliate]);
 
   useEffect(() => {
     if (!showPaymentModal) {
@@ -200,21 +212,74 @@ export default function BillingPage() {
     <div className="min-h-screen bg-white dark:bg-gray-900">
       <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-10 max-w-7xl">
 
+        {/* Affiliate welcome banner */}
+        {isAffiliate && !isSubscribed && (
+          <div className="mb-8 rounded-2xl bg-gradient-to-r from-[#0B1629] to-[#1a2d50] p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 border border-[#00C9B1]/30 shadow-lg">
+            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-[#00C9B1]/20 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-[#00C9B1]" />
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-white text-base">Partner Referral</p>
+              <p className="text-sm text-gray-300 mt-0.5">
+                Welcome! Your partner has arranged direct access — choose a plan to get started.
+                The annual plan gives you 2 months free.
+              </p>
+            </div>
+            <div className="flex-shrink-0">
+              <span className="inline-flex items-center gap-1.5 bg-[#00C9B1]/20 text-[#00C9B1] text-xs font-bold px-3 py-1.5 rounded-full border border-[#00C9B1]/40">
+                <CalendarCheck className="w-3.5 h-3.5" />
+                Annual — 2 months free
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="text-center mb-8 sm:mb-10">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#00C9B1]/10 mb-4">
             <CreditCard className="w-6 h-6 text-[#00C9B1]" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            {t('billing.title', 'Billing & Plans')}
+            {isAffiliate ? 'Choose Your Plan' : t('billing.title', 'Billing & Plans')}
           </h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base max-w-xl mx-auto">
-            All plans include unlimited trucks, unlimited shipments, and a 30-day free trial. No credit card required.
+            {isAffiliate
+              ? 'All plans include unlimited trucks, unlimited shipments, and access to every feature.'
+              : 'All plans include unlimited trucks, unlimited shipments, and a 30-day free trial. No credit card required.'}
           </p>
         </div>
 
-        {/* Current Subscription Status */}
-        {(isSubscribed || isTrial) && (
+        {/* Billing cycle toggle */}
+        <div className="flex items-center justify-center gap-3 mb-8">
+          <button
+            onClick={() => setBillingCycle('monthly')}
+            className={`px-5 py-2 rounded-full text-sm font-semibold transition-colors ${
+              billingCycle === 'monthly'
+                ? 'bg-[#0B1629] text-white'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            onClick={() => setBillingCycle('annual')}
+            className={`relative px-5 py-2 rounded-full text-sm font-semibold transition-colors ${
+              billingCycle === 'annual'
+                ? 'bg-[#00C9B1] text-white'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+            }`}
+          >
+            Annual
+            <span className={`absolute -top-2 -right-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+              billingCycle === 'annual' ? 'bg-white text-[#00C9B1]' : 'bg-[#00C9B1] text-white'
+            }`}>
+              −17%
+            </span>
+          </button>
+        </div>
+
+        {/* Current Subscription Status — only shown if subscribed or on a real trial (never for affiliate-required-payment) */}
+        {(isSubscribed || (isTrial && !isAffiliate)) && (
           <Card className="mb-8 border-[#00C9B1]/30 bg-[#00C9B1]/5 dark:bg-[#00C9B1]/10">
             <CardContent className="p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -228,7 +293,7 @@ export default function BillingPage() {
                         {isSubscribed ? 'Active' : 'Trial'}
                       </Badge>
                     </p>
-                    {isTrial && (
+                    {isTrial && !isAffiliate && (
                       <p className="text-sm text-orange-600 dark:text-orange-400">
                         <Clock className="w-3.5 h-3.5 inline mr-1" />
                         {daysRemaining} days remaining in trial
@@ -241,7 +306,7 @@ export default function BillingPage() {
                     )}
                   </div>
                 </div>
-                {isTrial && (
+                {isTrial && !isAffiliate && (
                   <Button
                     size="sm"
                     className="bg-[#00C9B1] hover:bg-[#00b09b] text-white w-full sm:w-auto"
@@ -260,6 +325,12 @@ export default function BillingPage() {
           {PLANS.map((plan) => {
             const Icon = plan.icon;
             const isCurrent = currentPlanId === plan.id;
+            const displayPrice = billingCycle === 'annual' ? Math.round(plan.annualPrice / 12) : plan.price;
+            const displayAnnual = billingCycle === 'annual';
+            // Filter out "30-day free trial" feature for affiliate users
+            const planFeatures = isAffiliate
+              ? plan.features.filter(f => !f.toLowerCase().includes('free trial'))
+              : plan.features;
             return (
               <div
                 key={plan.id}
@@ -296,17 +367,23 @@ export default function BillingPage() {
                     </p>
                   </div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-bold text-gray-900 dark:text-white">${plan.price}</span>
+                    <span className="text-3xl font-bold text-gray-900 dark:text-white">${displayPrice}</span>
                     <span className="text-sm text-gray-500 dark:text-gray-400">/mo</span>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    ${plan.annualPrice}/yr · Save 17%
-                  </p>
+                  {displayAnnual ? (
+                    <p className="text-xs text-[#00C9B1] font-semibold mt-0.5">
+                      ${plan.annualPrice}/yr · 2 months free
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      ${plan.annualPrice}/yr · Save 17%
+                    </p>
+                  )}
                   <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">{plan.description}</p>
                 </div>
 
                 <ul className="space-y-2 mb-5 flex-1">
-                  {plan.features.map((feature) => (
+                  {planFeatures.map((feature) => (
                     <li key={feature} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
                       <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: plan.accent }} />
                       {feature}
@@ -326,7 +403,7 @@ export default function BillingPage() {
                   style={!isCurrent && !plan.popular ? { borderColor: plan.accent, color: plan.accent } : {}}
                   disabled={isCurrent}
                 >
-                  {isCurrent ? 'Current Plan' : 'Select Plan'}
+                  {isCurrent ? 'Current Plan' : isAffiliate ? 'Choose Plan' : 'Select Plan'}
                 </button>
               </div>
             );
@@ -445,14 +522,31 @@ export default function BillingPage() {
                   {selectedPlan.popular && <Badge className="bg-[#00C9B1] text-white text-xs">Popular</Badge>}
                 </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">{selectedPlan.description}</p>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-2xl font-bold text-gray-900 dark:text-white">${selectedPlan.price}</span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">/month</span>
-                </div>
-                <p className="text-xs text-[#00C9B1] mt-1">
-                  <CheckCircle className="w-3.5 h-3.5 inline mr-1" />
-                  30-day free trial included
-                </p>
+                {billingCycle === 'annual' ? (
+                  <>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-bold text-gray-900 dark:text-white">${selectedPlan.annualPrice}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">/year</span>
+                    </div>
+                    <p className="text-xs text-[#00C9B1] font-semibold mt-1">
+                      <CheckCircle className="w-3.5 h-3.5 inline mr-1" />
+                      2 months free vs monthly billing
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-2xl font-bold text-gray-900 dark:text-white">${selectedPlan.price}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">/month</span>
+                    </div>
+                    {!isAffiliate && (
+                      <p className="text-xs text-[#00C9B1] mt-1">
+                        <CheckCircle className="w-3.5 h-3.5 inline mr-1" />
+                        30-day free trial included
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
 
               {anyPaymentMethod ? (

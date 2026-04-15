@@ -408,7 +408,10 @@ export function FreightMindApp() {
 
     // Case 2: user has no trial and no active subscription
     if (!user.isTrial && !user.isSubscribed && user.role !== 'admin') {
-      setLocation('/pricing');
+      // Affiliate-referred users go to /billing (pre-qualified, annual plan highlighted)
+      // Everyone else goes to /pricing
+      const dest = (user as any).acquisitionSource === 'affiliate' ? '/billing' : '/pricing';
+      setLocation(dest);
     }
   }, [user, location, setLocation]);
 
