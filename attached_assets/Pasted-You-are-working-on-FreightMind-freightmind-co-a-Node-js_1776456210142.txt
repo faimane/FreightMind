@@ -1,0 +1,181 @@
+You are working on FreightMind (freightmind.co), a Node.js/TypeScript 
+backend on AWS EC2 with React/Vite frontend. The platform already uses 
+Google Maps Elevation API for 3D terrain-aware routing.
+
+TASK: Build a complete Fuel Cost Calculator feature with:
+1. Real-time fuel price integration (US market)
+2. Unit system switching (Metric vs Imperial)
+3. Terrain-adjusted fuel consumption calculation
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 1 — REAL-TIME FUEL PRICE API
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Integrate the EIA (US Energy Information Administration) API 
+to fetch current diesel/gasoline prices:
+
+Endpoint: https://api.eia.gov/v2/petroleum/pri/gnd/data/
+API Key env variable: EIA_API_KEY (free at eia.gov)
+
+Fallback prices if API fails:
+- US diesel: $5.40/gallon (update weekly)
+- EU diesel: €1.65/liter
+- UK diesel: £1.55/liter
+- AU diesel: AUD $2.10/liter
+
+Create backend route:
+GET /api/fuel-prices
+Returns: { 
+  us_diesel_per_gallon: number,
+  eu_diesel_per_liter: number,
+  uk_diesel_per_liter: number, 
+  au_diesel_per_liter: number,
+  last_updated: string,
+  source: "EIA" | "fallback"
+}
+
+Cache the result for 6 hours in memory to avoid excessive API calls.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 2 — UNIT SYSTEM LOGIC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add a unit_system field to user preferences in the database:
+ALTER TABLE users ADD COLUMN IF NOT EXISTS unit_system 
+  VARCHAR(10) DEFAULT 'metric';
+-- Values: 'metric' | 'imperial'
+
+Unit conversion constants:
+- 1 mile = 1.60934 km
+- 1 gallon = 3.78541 liters
+- 1 mpg = 0.425144 km/L
+
+Display rules by unit_system:
+METRIC:
+- Distance: km
+- Fuel consumption: L/100km
+- Fuel price: per liter
+- Fuel cost: total liters × price/liter
+
+IMPERIAL (US):
+- Distance: miles
+- Fuel consumption: MPG (miles per gallon)
+- Fuel price: per gallon (USD)
+- Fuel cost: (total miles / MPG) × price/gallon
+
+Default vehicle consumption profiles:
+- Light truck (< 3.5t): 12 L/100km = 19.6 MPG
+- Medium truck (3.5-7.5t): 18 L/100km = 13.1 MPG  
+- Heavy truck (> 7.5t): 28 L/100km = 8.4 MPG
+- Van/Small vehicle: 9 L/100km = 26.1 MPG
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 3 — TERRAIN-ADJUSTED CALCULATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The platform already fetches elevation data via Google Maps 
+Elevation API. Enhance the existing route calculation with:
+
+Terrain multipliers (apply to base consumption):
+- Flat terrain (< 1% grade): ×1.0 (no adjustment)
+- Mild hills (1-3% grade): ×1.10 (+10% fuel)
+- Moderate hills (3-6% grade): ×1.22 (+22% fuel)
+- Steep mountains (> 6% grade): ×1.40 (+40% fuel)
+
+How to calculate grade from elevation data:
+grade_percent = (elevation_change_m / distance_m) × 100
+
+Algorithm:
+1. Get elevation points from existing Google Maps Elevation API call
+2. For each segment between points:
+   a. Calculate grade %
+   b. Apply terrain multiplier to that segment
+3. Weight the multipliers by segment distance
+4. Final consumption = base_consumption × weighted_terrain_multiplier
+
+Example output for a US route:
+{
+  distance_miles: 247,
+  distance_km: 397,
+  vehicle_type: "heavy_truck",
+  base_mpg: 8.4,
+  terrain_adjusted_mpg: 6.9,
+  fuel_needed_gallons: 35.8,
+  fuel_price_per_gallon: 5.40,
+  estimated_fuel_cost_usd: 193.30,
+  terrain_penalty_percent: 18,
+  elevation_gain_ft: 2840,
+  elevation_gain_m: 866
+}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 4 — FRONTEND UI
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add to the existing Route Results card a "Fuel Cost Estimate" section:
+
+Components needed:
+
+1. Unit System Toggle (in user settings AND in route form):
+   [ Metric (km/L) ]  [ Imperial (MPG) ]
+
+2. Vehicle Type Selector:
+   [ Light Truck ] [ Medium Truck ] [ Heavy Truck ] [ Van ]
+
+3. Fuel Price Display:
+   "Current diesel price: $5.40/gal (US avg) — Updated 2h ago"
+   Small link: "Edit manually" → allows user to override price
+
+4. Route Cost Summary card:
+   ┌─────────────────────────────────┐
+   │ FUEL COST ESTIMATE              │
+   │ Distance: 247 mi (397 km)       │
+   │ Vehicle: Heavy Truck            │
+   │ Base efficiency: 8.4 MPG        │
+   │ Terrain-adjusted: 6.9 MPG ⚠️   │
+   │ Fuel needed: 35.8 gallons       │
+   │ Price: $5.40/gal (live)         │
+   │ ─────────────────────────────── │
+   │ ESTIMATED COST: $193.30         │
+   │ Terrain penalty: +18% fuel      │
+   └─────────────────────────────────┘
+
+5. Color coding:
+   - Green: terrain penalty < 10%
+   - Orange: terrain penalty 10-20%  
+   - Red: terrain penalty > 20%
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 5 — CURRENCY & MARKET DETECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Auto-detect market from user's account country field:
+- US → Imperial (miles/gallons), USD, EIA price
+- UK → Metric (km/L), GBP, per liter
+- AU → Metric (km/L), AUD, per liter  
+- EU (FR/DE/etc) → Metric (km/L), EUR, per liter
+- Default → Metric, USD
+
+User can always override manually in settings.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CONSTRAINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Do NOT break existing route calculation logic
+- Do NOT remove existing elevation chart
+- Add unit_system to existing user preferences, 
+  not a new table
+- EIA API key goes in .env as EIA_API_KEY
+- All monetary values stored in USD internally,
+  converted for display only
+- No new npm packages unless absolutely necessary
+- All TypeScript, production-ready code
+- No placeholders — complete working code only
+
+Show me:
+- New/modified backend files (routes, services)
+- SQL migration (ALTER TABLE only)
+- Frontend component changes
+- .env variables to add
+- How to get free EIA API key
+- How to test with a US route (Miami to Atlanta)

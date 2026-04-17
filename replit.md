@@ -47,6 +47,8 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Payment Integration**: Stripe and PayPal for secure transactions and subscription management.
 -   **AI Integration**: Anthropic Claude for intelligent route optimization, weather-aware planning, and multilingual support for AI recommendations.
 -   **Route Intelligence**: Highway-optimized routes, realistic travel times, and authentic geographical waypoints derived from Google Maps API.
+-   **Fuel Cost Calculator**: Terrain-adjusted fuel cost estimation integrated into route analysis. Uses EIA API for live US diesel prices (6-hour cache, fallback to hardcoded values). Terrain multipliers computed from per-segment elevation grades (flat ×1.0, mild ×1.10, moderate ×1.22, steep ×1.40). Supports metric (L/100km) and imperial (MPG) unit systems with market auto-detection from user country/currency. Vehicle profiles: light truck, medium truck, heavy truck, van.
+-   **Unit System Preference**: Users can set metric or imperial units in Account Settings → Preferences. Stored in `users.unit_system` column. Preference auto-initializes from country code and currency.
 -   **Affiliate System**: Complete in-house affiliate tracking with referral cookies (fm_ref, httpOnly, 30-day), Stripe webhook integration for conversions (customer.subscription.created) and monthly commissions (invoice.payment_succeeded, 20% rate), affiliate dashboard (/affiliate/dashboard), affiliate apply page (/affiliate/apply), and admin management UI (/admin/affiliates).
 -   **AWS Marketplace**: ResolveCustomer, GetEntitlements, MeterUsage (hourly scheduler), SNS webhook with signature verification, unified entitlement check endpoint (/api/fulfillment/marketplace/entitlement) that works for both AWS Marketplace and direct subscribers.
 
@@ -78,6 +80,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Google Maps API**: Used for geocoding, routing, fleet tracking, and providing authentic geographical data for route analysis (including Places API for autocomplete).
 -   **PostgreSQL**: The primary relational database for all platform data, managed via Drizzle ORM.
 -   **Anthropic API**: Integrated for AI-powered logistics optimization and generation of smart recommendations.
+-   **EIA API** (optional): US Energy Information Administration API for live diesel fuel prices. Free registration at eia.gov. Key stored as `EIA_API_KEY` env variable. Falls back to hardcoded prices if not configured.
 -   **Stripe**: Payment gateway for credit card processing and subscription management.
 -   **PayPal**: Alternative payment gateway for secure transactions and subscriptions.
 -   **AWS SES**: Used for email notifications (optional).

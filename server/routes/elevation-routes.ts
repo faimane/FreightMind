@@ -93,8 +93,11 @@ interface ElevationAnalysis {
   totalDistance: number;
   totalElevationGain: number;
   totalElevationLoss: number;
+  maxElevation?: number;
+  minElevation?: number;
   fuelEfficiencyMessage: string;
   routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+  terrainMultiplier: number;
 }
 
 /**
@@ -251,6 +254,45 @@ function analyzeSlopeAndElevation(points: CoordinatePoint[]): CoordinatePoint[] 
   }
 
   return points;
+}
+
+/**
+ * Calculates a distance-weighted terrain fuel multiplier from route points.
+ * Multipliers: flat ×1.0, mild 1-3% ×1.10, moderate 3-6% ×1.22, steep >6% ×1.40
+ */
+function calculateWeightedTerrainMultiplier(points: CoordinatePoint[]): number {
+  let weightedSum = 0;
+  let totalDist = 0;
+
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    if (prev.elevation === undefined || curr.elevation === undefined) continue;
+
+    const segDistKm = calculateDistance(prev.lat, prev.lng, curr.lat, curr.lng);
+    if (segDistKm <= 0) continue;
+
+    const segDistM = segDistKm * 1000;
+    const elevDiff = Math.abs(curr.elevation - prev.elevation);
+    const gradePercent = (elevDiff / segDistM) * 100;
+
+    let multiplier: number;
+    if (gradePercent < 1) {
+      multiplier = 1.0;
+    } else if (gradePercent < 3) {
+      multiplier = 1.10;
+    } else if (gradePercent < 6) {
+      multiplier = 1.22;
+    } else {
+      multiplier = 1.40;
+    }
+
+    weightedSum += multiplier * segDistKm;
+    totalDist += segDistKm;
+  }
+
+  if (totalDist === 0) return 1.0;
+  return Math.round((weightedSum / totalDist) * 1000) / 1000;
 }
 
 /**
@@ -516,6 +558,8 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     routeProfile = 'balanced';
   }
 
+  const terrainMultiplier = calculateWeightedTerrainMultiplier(analyzedPoints);
+
   const analysis = {
     route: analyzedPoints,
     totalDistance: Math.round(totalDistance * 10) / 10,
@@ -524,7 +568,8 @@ async function analyzeElevationWithCoords(coords: {startLat: number, startLng: n
     maxElevation,
     minElevation,
     fuelEfficiencyMessage: '',
-    routeProfile
+    routeProfile,
+    terrainMultiplier
   };
 
   analysis.fuelEfficiencyMessage = generateFuelEfficiencyMessage(analysis);

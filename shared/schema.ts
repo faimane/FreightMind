@@ -69,6 +69,7 @@ export const users = pgTable("users", {
   preferredLanguage: text("preferred_language").default("en"),
   timeZone: text("time_zone").default("UTC"),
   currencyPreference: text("currency_preference").default("USD"),
+  unitSystem: text("unit_system").default("metric"), // metric | imperial
   profileImageUrl: text("profile_image_url"), // User profile image URL
   
   // Notification preferences

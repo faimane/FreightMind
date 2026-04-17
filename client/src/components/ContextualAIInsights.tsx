@@ -36,7 +36,10 @@ import {
   Plane,
   Ship,
   Car,
-  CalendarDays
+  CalendarDays,
+  Gauge,
+  Fuel,
+  Settings2
 } from 'lucide-react';
 
 interface WeatherData {
@@ -146,8 +149,20 @@ interface ElevationAnalysis {
   totalDistance: number;
   totalElevationGain: number;
   totalElevationLoss: number;
+  maxElevation?: number;
+  minElevation?: number;
   fuelEfficiencyMessage: string;
   routeProfile: 'uphill-dominant' | 'downhill-dominant' | 'balanced';
+  terrainMultiplier?: number;
+}
+
+interface FuelPrices {
+  us_diesel_per_gallon: number;
+  eu_diesel_per_liter: number;
+  uk_diesel_per_liter: number;
+  au_diesel_per_liter: number;
+  last_updated: string;
+  source: 'EIA' | 'fallback';
 }
 
 // Helper functions for route details
@@ -347,6 +362,58 @@ export function ContextualAIInsights() {
   const [plannedDate, setPlannedDate] = useState<string>(''); // Optional future date for planning
   const [selectedInsight, setSelectedInsight] = useState<ContextualInsight | null>(null);
   const [cargoWeight, setCargoWeight] = useState<string>(''); // Optional cargo weight in kg
+
+  // Fuel cost calculator state
+  const [vehicleType, setVehicleType] = useState<'light_truck' | 'medium_truck' | 'heavy_truck' | 'van'>('heavy_truck');
+  const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('metric');
+  const [customFuelPrice, setCustomFuelPrice] = useState<string>('');
+  const [useCustomPrice, setUseCustomPrice] = useState(false);
+
+  // Vehicle efficiency profiles
+  const VEHICLE_PROFILES = {
+    light_truck:  { label: 'Light Truck (<3.5t)',  liters_per_100km: 12,  mpg: 19.6 },
+    medium_truck: { label: 'Medium Truck (3.5-7.5t)', liters_per_100km: 18, mpg: 13.1 },
+    heavy_truck:  { label: 'Heavy Truck (>7.5t)',  liters_per_100km: 28,  mpg: 8.4  },
+    van:          { label: 'Van / Small Vehicle',  liters_per_100km: 9,   mpg: 26.1 },
+  };
+
+  // Fetch fuel prices
+  const { data: fuelPrices, isLoading: fuelPricesLoading } = useQuery<FuelPrices>({
+    queryKey: ['/api/fuel-prices'],
+    queryFn: async () => {
+      const response = await fetch('/api/fuel-prices', { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch fuel prices');
+      return response.json();
+    },
+    staleTime: 6 * 60 * 60 * 1000, // 6 hours
+  });
+
+  // Fetch user preferences for unit system and country
+  const { data: userData } = useQuery<{ unitSystem?: string; countryCode?: string; currencyPreference?: string }>({
+    queryKey: ['/api/user'],
+    queryFn: async () => {
+      const response = await fetch('/api/user', { credentials: 'include' });
+      if (!response.ok) return {};
+      return response.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Derive effective unit system from user preferences + country
+  React.useEffect(() => {
+    if (userData) {
+      if (userData.unitSystem === 'imperial') {
+        setUnitSystem('imperial');
+      } else if (userData.unitSystem === 'metric') {
+        setUnitSystem('metric');
+      } else {
+        const cc = userData.countryCode || '';
+        const currency = userData.currencyPreference || 'USD';
+        const isUS = cc === '+1' || currency === 'USD';
+        setUnitSystem(isUS ? 'imperial' : 'metric');
+      }
+    }
+  }, [userData]);
 
   // Check subscription status
   const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
@@ -1934,6 +2001,213 @@ export function ContextualAIInsights() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Fuel Cost Estimate — ground/auto transport only, needs elevation data */}
+      {(transportMode === 'ground' || transportMode === 'auto') && elevationAnalysis && elevationAnalysis.totalDistance > 0 && (
+        <Card className="border-2 border-teal-200">
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2">
+                <Fuel className="w-5 h-5 text-teal-600" />
+                Fuel Cost Estimate
+              </CardTitle>
+              {/* Unit system toggle */}
+              <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1 self-start sm:self-auto">
+                <button
+                  onClick={() => setUnitSystem('metric')}
+                  className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${unitSystem === 'metric' ? 'bg-white shadow text-teal-700' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Metric (km/L)
+                </button>
+                <button
+                  onClick={() => setUnitSystem('imperial')}
+                  className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${unitSystem === 'imperial' ? 'bg-white shadow text-teal-700' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  Imperial (MPG)
+                </button>
+              </div>
+            </div>
+            <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const terrainMult = elevationAnalysis.terrainMultiplier ?? 1.0;
+              const distKm = elevationAnalysis.totalDistance;
+              const profile = VEHICLE_PROFILES[vehicleType];
+
+              let fuelNeeded: number, baseEfficiency: number, adjEfficiency: number, efficiencyUnit: string, distanceDisplay: string, fuelUnit: string;
+
+              if (unitSystem === 'imperial') {
+                const distMiles = distKm / 1.60934;
+                baseEfficiency = profile.mpg;
+                adjEfficiency = Math.round((profile.mpg / terrainMult) * 10) / 10;
+                fuelNeeded = Math.round((distMiles / adjEfficiency) * 10) / 10;
+                fuelUnit = 'gallons';
+                efficiencyUnit = 'MPG';
+                distanceDisplay = `${Math.round(distMiles)} mi (${distKm} km)`;
+              } else {
+                baseEfficiency = profile.liters_per_100km;
+                adjEfficiency = Math.round(profile.liters_per_100km * terrainMult * 10) / 10;
+                fuelNeeded = Math.round((distKm / 100) * adjEfficiency * 10) / 10;
+                fuelUnit = 'liters';
+                efficiencyUnit = 'L/100km';
+                distanceDisplay = `${distKm} km`;
+              }
+
+              const cc = userData?.countryCode || '';
+              const currency = userData?.currencyPreference || 'USD';
+              let livePricePerUnit: number, currencySymbol: string, priceLabel: string;
+
+              if (unitSystem === 'imperial') {
+                livePricePerUnit = fuelPrices?.us_diesel_per_gallon ?? 5.40;
+                currencySymbol = '$';
+                priceLabel = '/gal (US avg)';
+              } else if (cc === '+44' || currency === 'GBP') {
+                livePricePerUnit = fuelPrices?.uk_diesel_per_liter ?? 1.55;
+                currencySymbol = '£';
+                priceLabel = '/L (UK avg)';
+              } else if (cc === '+61' || currency === 'AUD') {
+                livePricePerUnit = fuelPrices?.au_diesel_per_liter ?? 2.10;
+                currencySymbol = 'A$';
+                priceLabel = '/L (AU avg)';
+              } else if (currency === 'EUR' || ['+33','+49','+34','+39','+31','+32','+351','+353'].includes(cc)) {
+                livePricePerUnit = fuelPrices?.eu_diesel_per_liter ?? 1.65;
+                currencySymbol = '€';
+                priceLabel = '/L (EU avg)';
+              } else {
+                livePricePerUnit = Math.round(((fuelPrices?.us_diesel_per_gallon ?? 5.40) / 3.78541) * 100) / 100;
+                currencySymbol = '$';
+                priceLabel = '/L (US avg)';
+              }
+
+              const activePricePerUnit = useCustomPrice && customFuelPrice ? (parseFloat(customFuelPrice) || livePricePerUnit) : livePricePerUnit;
+              const totalCost = Math.round(fuelNeeded * activePricePerUnit * 100) / 100;
+              const terrainPenaltyPct = Math.round((terrainMult - 1) * 100);
+              const penaltyColor = terrainPenaltyPct < 10 ? 'text-green-700' : terrainPenaltyPct < 20 ? 'text-orange-600' : 'text-red-600';
+              const penaltyBorderColor = terrainPenaltyPct < 10 ? 'border-green-300 bg-green-50' : terrainPenaltyPct < 20 ? 'border-orange-300 bg-orange-50' : 'border-red-300 bg-red-50';
+
+              return (
+                <div className="space-y-4">
+                  {/* Vehicle type selector */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">Vehicle Type</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => (
+                        <button
+                          key={key}
+                          onClick={() => setVehicleType(key)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors text-left ${
+                            vehicleType === key
+                              ? 'bg-teal-50 border-teal-400 text-teal-800'
+                              : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
+                          }`}
+                        >
+                          {vp.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Fuel price row */}
+                  <div className="flex items-center justify-between text-sm flex-wrap gap-2">
+                    <span className="text-gray-600">
+                      {fuelPricesLoading ? (
+                        <span className="text-gray-400 italic">Loading prices…</span>
+                      ) : (
+                        <>
+                          Current diesel: <strong>{currencySymbol}{activePricePerUnit.toFixed(2)}</strong>{priceLabel}
+                          {!useCustomPrice && fuelPrices && (
+                            <span className="ml-1 text-xs text-gray-400">
+                              · {fuelPrices.source === 'EIA' ? 'Live (EIA)' : 'Estimate'}
+                              · {new Date(fuelPrices.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </span>
+                    <button
+                      onClick={() => setUseCustomPrice(!useCustomPrice)}
+                      className="text-xs text-teal-600 hover:text-teal-800 underline flex items-center gap-1"
+                    >
+                      <Settings2 className="w-3 h-3" />
+                      {useCustomPrice ? 'Use live price' : 'Edit manually'}
+                    </button>
+                  </div>
+
+                  {useCustomPrice && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-600">{currencySymbol}</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={customFuelPrice}
+                        onChange={(e) => setCustomFuelPrice(e.target.value)}
+                        placeholder={livePricePerUnit.toFixed(2)}
+                        className="w-28 h-8 text-sm border border-gray-300 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-teal-400"
+                      />
+                      <span className="text-sm text-gray-500">per {fuelUnit === 'gallons' ? 'gallon' : 'liter'}</span>
+                    </div>
+                  )}
+
+                  {/* Summary card */}
+                  <div className="border rounded-lg overflow-hidden text-sm">
+                    <div className="bg-[#0B1629] text-white px-4 py-2 text-sm font-semibold tracking-wider flex items-center gap-2">
+                      <Gauge className="w-4 h-4 text-[#00C9B1]" />
+                      FUEL COST BREAKDOWN
+                    </div>
+                    <div className="p-4 space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Distance</span>
+                        <span className="font-medium text-gray-800">{distanceDisplay}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Vehicle</span>
+                        <span className="font-medium text-gray-800">{profile.label}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Base efficiency</span>
+                        <span className="font-medium text-gray-800">{baseEfficiency} {efficiencyUnit}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-500">Terrain-adjusted</span>
+                        <span className={`font-medium flex items-center gap-1 ${terrainPenaltyPct >= 10 ? 'text-orange-600' : 'text-gray-800'}`}>
+                          {adjEfficiency} {efficiencyUnit}
+                          {terrainPenaltyPct >= 5 && <span>⚠️</span>}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Fuel needed</span>
+                        <span className="font-medium text-gray-800">{fuelNeeded} {fuelUnit}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Price</span>
+                        <span className="font-medium text-gray-800">
+                          {currencySymbol}{activePricePerUnit.toFixed(2)}/{fuelUnit === 'gallons' ? 'gal' : 'L'}
+                          <span className="text-xs text-gray-400 ml-1">{useCustomPrice ? '(custom)' : '(live)'}</span>
+                        </span>
+                      </div>
+                      <div className="border-t pt-3 mt-1 flex justify-between items-center">
+                        <span className="font-bold text-gray-900 text-base">ESTIMATED COST</span>
+                        <span className="font-bold text-2xl text-[#00C9B1]">{currencySymbol}{totalCost.toFixed(2)}</span>
+                      </div>
+                      {terrainPenaltyPct > 0 && (
+                        <div className={`border rounded-md px-3 py-2 text-sm font-medium mt-1 ${penaltyBorderColor} ${penaltyColor}`}>
+                          Terrain penalty: +{terrainPenaltyPct}% fuel usage
+                          {terrainPenaltyPct >= 20 && ' — steep mountain route'}
+                          {terrainPenaltyPct >= 10 && terrainPenaltyPct < 20 && ' — hilly route'}
+                          {terrainPenaltyPct > 0 && terrainPenaltyPct < 10 && ' — mild hills'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Contextual AI Insights */}
       <Card>
         <CardHeader>

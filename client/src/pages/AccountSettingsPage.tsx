@@ -62,6 +62,7 @@ export default function AccountSettingsPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [unitSystemPref, setUnitSystemPref] = useState<string>('metric');
 
   // Fetch user profile
   const { data: userProfile, isLoading: profileLoading } = useQuery({
@@ -204,6 +205,21 @@ export default function AccountSettingsPage() {
     },
   });
 
+  // Save unit system preference
+  const saveUnitSystem = useMutation({
+    mutationFn: async (system: string) => {
+      return await apiRequest('PUT', '/api/user/profile', { unitSystem: system });
+    },
+    onSuccess: () => {
+      toast({ title: "Preference Saved", description: "Unit system preference updated." });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/profile'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+    },
+    onError: () => {
+      toast({ title: "Save Failed", description: "Unable to save preference.", variant: "destructive" });
+    },
+  });
+
   // Cancel subscription mutation
   const cancelSubscription = useMutation({
     mutationFn: async (data: { cancelImmediately?: boolean; reason?: string }) => {
@@ -251,6 +267,7 @@ export default function AccountSettingsPage() {
   React.useEffect(() => {
     if (userProfile) {
       resetProfile(userProfile);
+      if (userProfile.unitSystem) setUnitSystemPref(userProfile.unitSystem);
     }
   }, [userProfile, resetProfile]);
 
@@ -615,6 +632,45 @@ export default function AccountSettingsPage() {
                   {updatePassword.isPending ? 'Updating...' : 'Update Password'}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          {/* Preferences Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="w-5 h-5" />
+                Preferences
+              </CardTitle>
+              <CardDescription>
+                Customize display units and regional settings
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="unitSystem">Unit System</Label>
+                  <p className="text-xs text-gray-500">Affects distance, fuel consumption, and route calculations throughout the app</p>
+                  <Select
+                    value={unitSystemPref}
+                    onValueChange={(val) => {
+                      setUnitSystemPref(val);
+                      saveUnitSystem.mutate(val);
+                    }}
+                  >
+                    <SelectTrigger id="unitSystem" className="w-full sm:w-64">
+                      <SelectValue placeholder="Select unit system" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="metric">Metric (km, L/100km)</SelectItem>
+                      <SelectItem value="imperial">Imperial (miles, MPG)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {saveUnitSystem.isPending && (
+                    <p className="text-xs text-gray-400">Saving…</p>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
 

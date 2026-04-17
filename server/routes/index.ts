@@ -31,6 +31,7 @@ import elevationRouter, { analyzeElevationWithCoords } from "./elevation-routes"
 import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
 import publicFeedRouter from "./public-feed";
+import fuelRouter from "./fuel-routes";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -528,6 +529,9 @@ export function registerRoutes(app: Express): Server {
           emailVerified: true,
           createdAt: true,
           acquisitionSource: true,
+          countryCode: true,
+          currencyPreference: true,
+          unitSystem: true,
         }
       });
 
@@ -554,6 +558,9 @@ export function registerRoutes(app: Express): Server {
         isVerified: freshUser.emailVerified || false,
         createdAt: freshUser.createdAt.toISOString(),
         acquisitionSource: freshUser.acquisitionSource || 'organic',
+        countryCode: freshUser.countryCode || '+1',
+        currencyPreference: freshUser.currencyPreference || 'USD',
+        unitSystem: freshUser.unitSystem || 'metric',
       };
 
       req.session.user = updatedUser;
@@ -5915,7 +5922,8 @@ export function registerRoutes(app: Express): Server {
         position: updateData.position,
         bio: updateData.bio,
         timezone: updateData.timezone,
-        language: updateData.language
+        language: updateData.language,
+        unitSystem: updateData.unitSystem ?? undefined
       });
 
       res.json({
@@ -7815,6 +7823,9 @@ export function registerRoutes(app: Express): Server {
 
   // Elevation Analysis Routes
   app.use("/api/elevation", elevationRouter);
+
+  // Fuel Prices Route
+  app.use("/api/fuel-prices", fuelRouter);
   
   // Port Analysis Routes
   registerPortAnalysisRoutes(app);
