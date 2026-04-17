@@ -1,0 +1,66 @@
+You are working on FreightMind (freightmind.co).
+
+The FuelCostEstimate component exists in the bundle but 
+does not appear in production on the route results page.
+
+TASK: Debug and fix why the Fuel Cost Estimate card 
+is not rendering in production.
+
+STEP 1 - Find where FuelCostEstimate is rendered:
+Search for the component usage:
+grep -r "FuelCostEstimate" client/src --include="*.tsx" --include="*.ts"
+
+Show me the exact file and line where it is rendered.
+
+STEP 2 - Check the render condition:
+The component likely has a condition like:
+- transportMode === 'ground'
+- elevationData !== null
+- routeResult !== null
+- some feature flag check
+
+Show me the exact condition that controls visibility.
+
+STEP 3 - Check what data is available in production:
+Add a temporary console.log just before the 
+FuelCostEstimate render:
+
+console.log('FUEL DEBUG:', {
+  transportMode,
+  hasElevationData: !!elevationData,
+  hasRouteResult: !!routeResult,
+  unitSystem,
+})
+
+STEP 4 - Common production issues to check:
+1. Is the component inside a feature gate 
+   (requireFeature) that the admin account 
+   doesn't have access to?
+2. Is it only shown for specific subscription plans?
+3. Is the elevation API call failing silently 
+   in production, causing elevationData to be null?
+4. Is there a different API base URL in production 
+   vs development?
+
+STEP 5 - Quick fix if condition is too strict:
+Temporarily render the component unconditionally 
+to confirm it works:
+
+// TEMPORARY - remove after testing
+<FuelCostEstimate 
+  routeData={routeResult} 
+  elevationData={elevationData}
+/>
+
+// Remove any wrapping condition for now
+
+STEP 6 - After identifying the issue:
+Fix the condition so it works in production.
+Then rebuild and redeploy:
+- On Replit: git add -A && git commit -m "fix: fuel card render condition" && git push
+- On EC2: git pull && npm run build && pm2 restart freightmind
+
+Show me:
+- The file where FuelCostEstimate is rendered
+- The exact condition controlling visibility
+- The console.log output when running a US route
