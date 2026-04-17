@@ -1,0 +1,53 @@
+You are working on FreightMind (freightmind.co), Node.js/TypeScript backend on AWS EC2.
+
+TASK: Debug why the fuel price calculator is not appearing in the local version.
+
+STEP 1 — Verify the endpoint exists and responds:
+Run this in the terminal:
+```
+curl http://localhost:3000/api/fuel-prices
+```
+Expected response:
+{
+  "us_diesel_per_gallon": 5.40,
+  "eu_diesel_per_liter": 1.65,
+  "source": "fallback" or "EIA",
+  "last_updated": "..."
+}
+
+If 404 → the route was not registered. Check server.ts or routes/index.ts and add:
+import fuelPricesRouter from './routes/fuelPrices';
+app.use('/api', fuelPricesRouter);
+
+STEP 2 — Verify EIA_API_KEY in .env:
+Open .env and confirm:
+EIA_API_KEY=your_key_here
+
+If missing → add it. If not yet received from EIA, leave blank — fallback prices will be used automatically.
+
+STEP 3 — Verify the frontend is calling the endpoint:
+Search the codebase for:
+grep -r "fuel-prices" client/src
+
+If no results → the frontend component is not importing or rendering the FuelCostEstimate card. Check the route results component and confirm FuelCostEstimate is imported and rendered after elevation analysis completes.
+
+STEP 4 — Verify the component renders:
+In the route results page, add a temporary console.log:
+console.log('fuel data:', fuelData)
+
+Open browser DevTools → Console tab → run a route → confirm fuelData is not null/undefined.
+
+STEP 5 — If component exists but doesn't show:
+Check the condition that controls visibility. It likely has:
+if (transportMode === 'ground' || transportMode === 'auto')
+
+Make sure the route you are testing uses ground or auto transport mode, not air or sea.
+
+STEP 6 — Force show the component temporarily for testing:
+Comment out the transport mode condition and render the FuelCostEstimate card unconditionally to confirm it works, then restore the condition.
+
+Show me:
+- Output of curl /api/fuel-prices
+- Which step fails
+- Full error message if any
+- The relevant code sections
