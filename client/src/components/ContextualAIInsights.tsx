@@ -162,7 +162,13 @@ interface FuelPrices {
   uk_diesel_per_liter: number;
   au_diesel_per_liter: number;
   last_updated: string;
-  source: 'EIA' | 'fallback';
+  source: 'live' | 'partial' | 'fallback';
+  sources_detail?: {
+    us: string;
+    eu: string;
+    uk: string;
+    au: string;
+  };
 }
 
 // Helper functions for route details
@@ -2118,7 +2124,7 @@ export function ContextualAIInsights() {
                           Current diesel: <strong>{currencySymbol}{activePricePerUnit.toFixed(2)}</strong>{priceLabel}
                           {!useCustomPrice && fuelPrices && (
                             <span className="ml-1 text-xs text-gray-400">
-                              · {fuelPrices.source === 'EIA' ? 'Live (EIA)' : 'Estimate'}
+                              · {fuelPrices.source === 'live' ? 'Live' : fuelPrices.source === 'partial' ? 'Partial' : 'Estimate'}
                               · {new Date(fuelPrices.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           )}
