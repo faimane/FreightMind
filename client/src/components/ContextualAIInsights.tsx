@@ -2009,7 +2009,7 @@ export function ContextualAIInsights() {
       </div>
 
       {/* Fuel Cost Estimate — ground/auto transport only, needs elevation data */}
-      {(transportMode === 'ground' || transportMode === 'auto' || transportMode === 'driving' || !transportMode) && elevationAnalysis && elevationAnalysis.totalDistance > 0 && (
+      {elevationAnalysis && elevationAnalysis.totalDistance > 0 && (
         <Card className="border-2 border-teal-200">
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
