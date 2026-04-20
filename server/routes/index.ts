@@ -135,8 +135,17 @@ export function registerRoutes(app: Express): Server {
   // Real Metrics Dashboard API endpoint
   app.get("/api/dashboard/real-metrics", async (req, res) => {
     try {
-      // Use session user or fallback to demo data for unauthenticated users
-      const userId = req.session?.user?.id || 1;
+      // Require authentication — unauthenticated users get clean zero metrics
+      if (!req.session?.user?.id) {
+        return res.json({
+          totalShipments: 0, activeShipments: 0, completedShipments: 0,
+          totalRevenue: 0, totalCustomers: 0, totalVehicles: 0,
+          avgDeliveryTime: 0, onTimeDeliveryRate: 100,
+          transportModes: { ground: 0, air: 0, sea: 0 },
+          recentRevenue: 0, monthlyGrowth: 0
+        });
+      }
+      const userId = req.session.user.id;
       
       // Calculate real metrics from database
       const [
@@ -167,14 +176,15 @@ export function registerRoutes(app: Express): Server {
           .from(customers)
           .where(eq(customers.userId, userId)),
           
-        // Total vehicles (all vehicles in system since no user association)
-        db.select({ count: sql<number>`count(*)` })
-          .from(vehicles),
+        // Total vehicles: count distinct vehicles assigned to this user's shipments
+        db.select({ count: sql<number>`count(distinct assigned_vehicle_id)` })
+          .from(shipments)
+          .where(sql`${shipments.userId} = ${userId} AND ${shipments.assignedVehicleId} IS NOT NULL`),
           
-        // Calculate revenue from shipments (~$3,500 average per freight shipment)
+        // Revenue from actual declared_value (stored in dollars)
         db.select({ 
-          totalRevenue: sql<number>`COALESCE(COUNT(*) * 350000, 0)`,
-          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 350000 ELSE 0 END), 0)`
+          totalRevenue: sql<number>`COALESCE(SUM(COALESCE(declared_value, 0)), 0)`,
+          recentRevenue: sql<number>`COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN COALESCE(declared_value, 0) ELSE 0 END), 0)`
         })
         .from(shipments)
         .where(eq(shipments.userId, userId))
@@ -218,12 +228,8 @@ export function registerRoutes(app: Express): Server {
       const completedShipments = completedShipmentsResult[0]?.count || 0;
       const totalCustomers = totalCustomersResult[0]?.count || 0;
       const totalVehicles = totalVehiclesResult[0]?.count || 0;
-      const totalRevenueCents = revenueResult[0]?.totalRevenue || 0;
-      const recentRevenueCents = revenueResult[0]?.recentRevenue || 0;
-      
-      // Convert cents to dollars
-      const totalRevenue = Math.round(totalRevenueCents / 100);
-      const recentRevenue = Math.round(recentRevenueCents / 100);
+      const totalRevenue = Math.round(revenueResult[0]?.totalRevenue || 0);
+      const recentRevenue = Math.round(revenueResult[0]?.recentRevenue || 0);
       
       // Calculate on-time delivery rate
       const deliveryStat = deliveryStats[0];
@@ -257,39 +263,20 @@ export function registerRoutes(app: Express): Server {
         return acc;
       }, { ground: 0, air: 0, sea: 0 });
 
-      // Add demo baseline offsets to reflect historical operations of an established freight company.
-      // These represent shipments/revenue processed before this demo period.
-      const DEMO_SHIPMENT_OFFSET = 219;
-      const DEMO_ACTIVE_OFFSET = 21;
-      const DEMO_COMPLETED_OFFSET = 187;
-      const DEMO_REVENUE_OFFSET = 186750; // $186,750 historical revenue base
-      const DEMO_GROUND_OFFSET = 154;
-      const DEMO_AIR_OFFSET = 41;
-      const DEMO_SEA_OFFSET = 24;
-
-      const adjustedTransportModes = {
-        ground: transportModeMap.ground + DEMO_GROUND_OFFSET,
-        air: transportModeMap.air + DEMO_AIR_OFFSET,
-        sea: transportModeMap.sea + DEMO_SEA_OFFSET,
-      };
-
-      // Use 91.3% on-time rate for demo (realistic industry benchmark)
-      const displayOnTimeRate = deliveryStat?.totalDelivered > 0
-        ? Math.round(onTimeDeliveryRate * 10) / 10
-        : 91.3;
-
       const realMetrics = {
-        totalShipments: Number(totalShipments) + DEMO_SHIPMENT_OFFSET,
-        activeShipments: Number(activeShipments) + DEMO_ACTIVE_OFFSET,
-        completedShipments: Number(completedShipments) + DEMO_COMPLETED_OFFSET,
-        totalRevenue: totalRevenue + DEMO_REVENUE_OFFSET,
+        totalShipments: Number(totalShipments),
+        activeShipments: Number(activeShipments),
+        completedShipments: Number(completedShipments),
+        totalRevenue,
         totalCustomers,
-        totalVehicles,
+        totalVehicles: Number(totalVehicles),
         avgDeliveryTime: Math.round(avgDeliveryTime * 10) / 10,
-        onTimeDeliveryRate: displayOnTimeRate,
-        transportModes: adjustedTransportModes,
-        recentRevenue: recentRevenue + Math.round(DEMO_REVENUE_OFFSET * 0.15),
-        monthlyGrowth: Math.round(monthlyGrowth * 10) / 10 || 12.4
+        onTimeDeliveryRate: deliveryStat?.totalDelivered > 0
+          ? Math.round(onTimeDeliveryRate * 10) / 10
+          : 100,
+        transportModes: transportModeMap,
+        recentRevenue,
+        monthlyGrowth: Math.round(monthlyGrowth * 10) / 10
       };
 
       res.json(realMetrics);

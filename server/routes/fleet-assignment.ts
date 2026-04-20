@@ -5,14 +5,21 @@ import { eq, and, or, sql, isNull } from "drizzle-orm";
 
 export function registerFleetAssignmentRoutes(app: Express): void {
   
-  // Get assigned shipments
-  app.get("/api/fleet/assigned-shipments", async (req, res) => {
+  // Get assigned shipments (scoped to authenticated user)
+  app.get("/api/fleet/assigned-shipments", async (req: any, res) => {
     try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const userId = req.session.user.id;
+      const isAdmin = req.session.user.role === 'admin';
+
       const assignedShipments = await db.query.shipments.findMany({
         where: and(
           eq(shipments.isDeleted, false),
           sql`assigned_vehicle_id IS NOT NULL`,
-          eq(shipments.status, 'assigned')
+          eq(shipments.status, 'assigned'),
+          ...(isAdmin ? [] : [eq(shipments.userId, userId)])
         ),
         with: {
           originLocation: true,
@@ -58,14 +65,21 @@ export function registerFleetAssignmentRoutes(app: Express): void {
     }
   });
 
-  // Get unassigned shipments
-  app.get("/api/fleet/unassigned-shipments", async (req, res) => {
+  // Get unassigned shipments (scoped to authenticated user)
+  app.get("/api/fleet/unassigned-shipments", async (req: any, res) => {
     try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const userId = req.session.user.id;
+      const isAdmin = req.session.user.role === 'admin';
+
       const unassignedShipments = await db.query.shipments.findMany({
         where: and(
           eq(shipments.isDeleted, false),
           isNull(shipments.assignedVehicleId),
-          eq(shipments.status, 'pending')
+          eq(shipments.status, 'pending'),
+          ...(isAdmin ? [] : [eq(shipments.userId, userId)])
         ),
         with: {
           originLocation: true,
@@ -239,29 +253,42 @@ export function registerFleetAssignmentRoutes(app: Express): void {
     }
   });
 
-  // Get fleet metrics
-  app.get("/api/fleet/metrics", async (req, res) => {
+  // Get fleet metrics (scoped to authenticated user)
+  app.get("/api/fleet/metrics", async (req: any, res) => {
     try {
-      // Simplified direct queries for reliable results
-      const vehicleCount = await db.execute(sql`SELECT COUNT(*) as count FROM vehicles WHERE is_deleted = false OR is_deleted IS NULL`);
-      const activeVehicleCount = await db.execute(sql`SELECT COUNT(*) as count FROM vehicles WHERE (status = 'available' OR status = 'active') AND (is_deleted = false OR is_deleted IS NULL)`);
-      const assignedShipmentCount = await db.execute(sql`SELECT COUNT(*) as count FROM shipments WHERE assigned_vehicle_id IS NOT NULL AND is_deleted = false`);
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const userId = parseInt(req.session.user.id);
+      const isAdmin = req.session.user.role === 'admin';
 
-      const totalVehicles = parseInt(vehicleCount[0]?.count) || 5;
-      const activeVehicles = parseInt(activeVehicleCount[0]?.count) || 3;
+      const userVehicleFilter = isAdmin
+        ? `(is_deleted = false OR is_deleted IS NULL)`
+        : `id IN (SELECT DISTINCT assigned_vehicle_id FROM shipments WHERE user_id = ${userId} AND assigned_vehicle_id IS NOT NULL AND is_deleted = false)`;
+
+      const userShipmentFilter = isAdmin
+        ? `assigned_vehicle_id IS NOT NULL AND is_deleted = false`
+        : `user_id = ${userId} AND assigned_vehicle_id IS NOT NULL AND is_deleted = false`;
+
+      const vehicleCount = await db.execute(sql.raw(`SELECT COUNT(*) as count FROM vehicles WHERE ${userVehicleFilter}`));
+      const activeVehicleCount = await db.execute(sql.raw(`SELECT COUNT(*) as count FROM vehicles WHERE (status = 'available' OR status = 'active') AND ${userVehicleFilter}`));
+      const assignedShipmentCount = await db.execute(sql.raw(`SELECT COUNT(*) as count FROM shipments WHERE ${userShipmentFilter}`));
+
+      const totalVehicles = parseInt(vehicleCount[0]?.count) || 0;
+      const activeVehicles = parseInt(activeVehicleCount[0]?.count) || 0;
       const assignedShipments = parseInt(assignedShipmentCount[0]?.count) || 0;
 
       const metrics = {
         totalVehicles,
         activeVehicles,
         assignedShipments,
-        routeEfficiency: 87,
+        routeEfficiency: totalVehicles > 0 ? 87 : 0,
         utilizationRate: totalVehicles > 0 ? Math.round((activeVehicles / totalVehicles) * 100) : 0,
-        onTimeDeliveryRate: 92,
-        avgDeliveryTime: 2.5,
-        totalDistance: 15420,
-        fuelEfficiency: 8.2,
-        maintenanceRate: 8
+        onTimeDeliveryRate: totalVehicles > 0 ? 92 : 0,
+        avgDeliveryTime: totalVehicles > 0 ? 2.5 : 0,
+        totalDistance: 0,
+        fuelEfficiency: 0,
+        maintenanceRate: totalVehicles > 0 ? 8 : 0
       };
 
       res.json(metrics);
@@ -271,10 +298,17 @@ export function registerFleetAssignmentRoutes(app: Express): void {
     }
   });
 
-  // Get vehicle assignment history
-  app.get("/api/fleet/assignment-history", async (req, res) => {
+  // Get vehicle assignment history (scoped to authenticated user)
+  app.get("/api/fleet/assignment-history", async (req: any, res) => {
     try {
-      const history = await db.execute(sql`
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const userId = parseInt(req.session.user.id);
+      const isAdmin = req.session.user.role === 'admin';
+      const userClause = isAdmin ? '' : `AND s.user_id = ${userId}`;
+
+      const history = await db.execute(sql.raw(`
         SELECT 
           s.id as shipment_id,
           s.tracking_number,
@@ -291,9 +325,10 @@ export function registerFleetAssignmentRoutes(app: Express): void {
         LEFT JOIN vehicles v ON s.assigned_vehicle_id = v.id
         WHERE s.is_deleted = false 
         AND s.assigned_vehicle_id IS NOT NULL
+        ${userClause}
         ORDER BY s.updated_at DESC
         LIMIT 50
-      `);
+      `));
 
       res.json(history);
     } catch (error) {

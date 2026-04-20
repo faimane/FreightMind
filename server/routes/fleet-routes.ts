@@ -3,12 +3,19 @@ import { storage } from "../storage";
 import { pool } from "../../db/index";
 
 export function registerFleetRoutes(app: Express): void {
-  // Get all vehicles — direct SQL, no user_id filter, exact production column names
-  app.get("/api/fleet/vehicles", async (req, res) => {
+  // Get vehicles scoped to the authenticated user's shipments
+  app.get("/api/fleet/vehicles", async (req: any, res) => {
     try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      const sessionUser = req.session.user;
+      const isAdmin = sessionUser.role === 'admin';
+      const userId = sessionUser.id;
+
       const { status, trackingEnabled } = req.query;
 
-      let query = `
+      const baseSelect = `
         SELECT 
           id, license_plate AS "licensePlate", make, model, year, type, status,
           capacity, current_location AS "currentLocation",
@@ -21,8 +28,14 @@ export function registerFleetRoutes(app: Express): void {
         FROM vehicles
       `;
       const params: any[] = [];
-
       const conditions: string[] = [];
+
+      // Non-admin users only see vehicles linked to their own shipments
+      if (!isAdmin) {
+        params.push(userId);
+        conditions.push(`id IN (SELECT DISTINCT assigned_vehicle_id FROM shipments WHERE user_id = $${params.length} AND assigned_vehicle_id IS NOT NULL AND is_deleted = false)`);
+      }
+
       if (status) {
         params.push(status);
         conditions.push(`status = $${params.length}`);
@@ -33,6 +46,7 @@ export function registerFleetRoutes(app: Express): void {
         conditions.push(`tracking_enabled = false`);
       }
 
+      let query = baseSelect;
       if (conditions.length > 0) {
         query += ' WHERE ' + conditions.join(' AND ');
       }
@@ -58,15 +72,26 @@ export function registerFleetRoutes(app: Express): void {
     }
   });
 
-  // Get fleet analytics — direct SQL
-  app.get("/api/fleet/analytics", async (req, res) => {
+  // Get fleet analytics scoped to authenticated user's vehicles
+  app.get("/api/fleet/analytics", async (req: any, res) => {
     try {
+      if (!req.session?.user?.id) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      const sessionUser = req.session.user;
+      const isAdmin = sessionUser.role === 'admin';
+      const userId = sessionUser.id;
+
+      const userFilter = isAdmin
+        ? ''
+        : `WHERE id IN (SELECT DISTINCT assigned_vehicle_id FROM shipments WHERE user_id = ${parseInt(userId)} AND assigned_vehicle_id IS NOT NULL AND is_deleted = false)`;
+
       const result = await pool.query(`
         SELECT 
           id, status, type, mileage,
           next_maintenance_date AS "nextMaintenanceDate",
           driver_name AS "driverName"
-        FROM vehicles ORDER BY created_at DESC
+        FROM vehicles ${userFilter} ORDER BY created_at DESC
       `);
       const vehicleRows = result.rows;
       
