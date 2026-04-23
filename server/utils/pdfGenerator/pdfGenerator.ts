@@ -532,6 +532,14 @@ export class PDFGenerator {
    * Create comprehensive terms and conditions section
    */
   private createTermsSection(doc: PDFKit.PDFDocument, data: DocumentData, translations: any): void {
+    // Guard: if less than 200 px remain, start a fresh page to avoid blank overflow pages
+    const margins = doc.page.margins as any;
+    const bottomMargin = typeof margins?.bottom === 'number' ? margins.bottom : 50;
+    const pageBottom = doc.page.height - bottomMargin;
+    if (doc.y + 200 > pageBottom) {
+      doc.addPage();
+    }
+
     doc.fontSize(12).text(translations.terms || 'Terms and Conditions', 50, doc.y, { underline: true });
     
     let currentY = doc.y + 20;

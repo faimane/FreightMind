@@ -7301,18 +7301,11 @@ export function registerRoutes(app: Express): Server {
         }
       } catch (_e) { /* use session fallback */ }
 
-      // ── Build document ────────────────────────────────────────────────────
+      // ── Build document — Buffer mode so errors can still return JSON ─────
       const doc = new PDFDocument({ margins: { top: 40, bottom: 50, left: 40, right: 40 }, size: 'A4' });
       const filename = `FreightMind_${documentType || 'document'}_${trackingNumber}.pdf`;
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
-      doc.pipe(res);
+      const pdfChunks: Buffer[] = [];
+      doc.on('data', (chunk: Buffer) => pdfChunks.push(chunk));
 
       // ── Constants & helpers ───────────────────────────────────────────────
       const NAVY  = '#0B1629';
@@ -7643,7 +7636,7 @@ export function registerRoutes(app: Express): Server {
       doc.text('Authorized Signature: _________________________________', 40, curY, { width: PAGE_W / 2 - 10 });
       doc.text('Date: _________________________________', COL_MID, curY, { width: PAGE_W / 2 - 10 });
 
-      // ── FOOTER — FIX 5: absolute positioning at bottom of page (pageHeight - 40) ──
+      // ── FOOTER — absolute positioning at bottom of page ──────────────────
       const PAGE_H = doc.page.height;
       const footerY = PAGE_H - 40;
       doc.rect(0, footerY, 595, 40).fill(LIGHT);
@@ -7652,15 +7645,35 @@ export function registerRoutes(app: Express): Server {
       doc.fontSize(8).fillColor(GRAY).font('Helvetica').text(footerLeft, 40, footerY + 14, { width: PAGE_W * 0.6, lineBreak: false });
       doc.fontSize(8).fillColor(GRAY).font('Helvetica-Oblique').text('Powered by FreightMind · freightmind.co', 40, footerY + 14, { width: PAGE_W, align: 'right', lineBreak: false });
 
-      // Finalize the PDF
-      doc.end();
+      // ── FIX 3 — clamp doc.y so pdfkit doesn't add a trailing blank page ──
+      doc.y = footerY - 1;
 
-      log(`Generated ${documentType || 'bill_of_lading'} document for tracking ${trackingNumber}`);
+      // ── FIX 2 — finalize into buffer, then send, so errors can still return JSON ──
+      const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
+        doc.on('end', () => resolve(Buffer.concat(pdfChunks)));
+        doc.on('error', reject);
+        doc.end();
+      });
+
+      log(`Generated ${documentType || 'bill_of_lading'} document for tracking ${trackingNumber} (${pdfBuffer.length} bytes)`);
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      res.setHeader('Content-Length', String(pdfBuffer.length));
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      res.send(pdfBuffer);
 
     } catch (error: any) {
       log(`Document generation error: ${error.message}`);
       console.error('Full error details:', error);
-      res.status(500).json({ message: "Failed to generate document", error: error.message });
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to generate document", error: error.message });
+      }
     }
   });
 

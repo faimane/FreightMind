@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { DriverStatusBadge } from '@/components/shared/DriverStatusBadge';
 import { ActionMenu } from '@/components/shared/ActionMenu';
+import { ProofViewer } from '@/components/shared/ProofViewer';
 import { downloadFile } from '@/lib/mobileDownload';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box, Link2, Copy, MessageCircle, X, Send, FileCheck } from 'lucide-react';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box, Link2, Copy, MessageCircle, X, Send, FileCheck, Receipt } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
@@ -568,8 +569,8 @@ export default function ShipmentManagementPage() {
       'Air Waybill': 'air_waybill',
       'CMR Document': 'road_transport_cmr',
     };
-    const apiDocumentType = typeMap[documentType] || 'bill_of_lading';
-    toast({ title: 'Generating Document', description: `Preparing ${documentType}...` });
+    const apiDocumentType = typeMap[documentType] || documentType;
+    toast({ title: 'Generating Document', description: `Preparing ${documentType}…` });
     try {
       const response = await fetch('/api/documents/generate', {
         method: 'POST',
@@ -577,16 +578,21 @@ export default function ShipmentManagementPage() {
         credentials: 'include',
         body: JSON.stringify({ shipmentId, documentType: apiDocumentType }),
       });
-      if (!response.ok) throw new Error('Generation failed');
-      const blob = await response.blob();
-      if (blob && blob.size > 0) {
-        await downloadFile(blob, `FreightMind_${apiDocumentType}_${Date.now()}.pdf`);
-        toast({ title: 'Downloaded', description: `${documentType} has been downloaded.` });
-      } else {
-        throw new Error('Empty response');
+      if (!response.ok) {
+        let errMsg = `Server error ${response.status}`;
+        try {
+          const errBody = await response.json();
+          errMsg = errBody.message || errBody.error || errMsg;
+        } catch { /* response body was not JSON */ }
+        throw new Error(errMsg);
       }
-    } catch {
-      toast({ title: 'Error', description: 'Failed to generate document. Please try again.', variant: 'destructive' });
+      const blob = await response.blob();
+      if (!blob || blob.size === 0) throw new Error('Server returned an empty document');
+      await downloadFile(blob, `FreightMind_${apiDocumentType}_${Date.now()}.pdf`);
+      toast({ title: 'Downloaded', description: `${documentType} has been downloaded.` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      toast({ title: 'Document Error', description: msg, variant: 'destructive' });
     }
   };
 
@@ -1227,40 +1233,26 @@ export default function ShipmentManagementPage() {
                       </div>
                     </div>
 
-                    {/* Pickup / Delivery proof strip — visible to dispatcher/admin */}
+                    {/* Pickup / Delivery proof strip — lightbox via ProofViewer */}
                     {(shipment.pickupProofUrl || shipment.deliveryProofUrl) && (
-                      <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-4">
-                        {shipment.pickupProofUrl && (
-                          <div className="flex flex-col gap-1">
-                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Pickup Proof</p>
-                            <a href={shipment.pickupProofUrl} target="_blank" rel="noopener noreferrer">
-                              <img src={shipment.pickupProofUrl} alt="Pickup proof" className="h-20 w-28 object-cover rounded border border-gray-200 dark:border-gray-600 hover:opacity-80 transition-opacity" />
-                            </a>
-                            {shipment.pickupConfirmedAt && (
-                              <p className="text-xs text-gray-400">{new Date(shipment.pickupConfirmedAt).toLocaleString()}</p>
-                            )}
-                            {shipment.pickupNotes && (
-                              <p className="text-xs text-gray-600 dark:text-gray-300 italic max-w-[180px]">{shipment.pickupNotes}</p>
-                            )}
-                          </div>
-                        )}
-                        {shipment.deliveryProofUrl && (
-                          <div className="flex flex-col gap-1">
-                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Delivery Proof</p>
-                            <a href={shipment.deliveryProofUrl} target="_blank" rel="noopener noreferrer">
-                              <img src={shipment.deliveryProofUrl} alt="Delivery proof" className="h-20 w-28 object-cover rounded border border-gray-200 dark:border-gray-600 hover:opacity-80 transition-opacity" />
-                            </a>
-                            {shipment.deliveryConfirmedAt && (
-                              <p className="text-xs text-gray-400">{new Date(shipment.deliveryConfirmedAt).toLocaleString()}</p>
-                            )}
-                            {shipment.deliveryRecipientName && (
-                              <p className="text-xs text-gray-600 dark:text-gray-300 font-medium">Signed by: {shipment.deliveryRecipientName}</p>
-                            )}
-                            {shipment.deliveryNotes && (
-                              <p className="text-xs text-gray-600 dark:text-gray-300 italic max-w-[180px]">{shipment.deliveryNotes}</p>
-                            )}
-                          </div>
-                        )}
+                      <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <ProofViewer
+                          images={[
+                            ...(shipment.pickupProofUrl ? [{
+                              url: shipment.pickupProofUrl,
+                              label: 'Pickup Proof',
+                              timestamp: shipment.pickupConfirmedAt,
+                              notes: shipment.pickupNotes,
+                            }] : []),
+                            ...(shipment.deliveryProofUrl ? [{
+                              url: shipment.deliveryProofUrl,
+                              label: 'Delivery Proof',
+                              timestamp: shipment.deliveryConfirmedAt,
+                              signedBy: shipment.deliveryRecipientName,
+                              notes: shipment.deliveryNotes,
+                            }] : []),
+                          ]}
+                        />
                       </div>
                     )}
 
@@ -1291,8 +1283,11 @@ export default function ShipmentManagementPage() {
                           <ActionMenu
                             align="end"
                             items={[
-                              ...(shipment.deliveryProofUrl ? [{ label: t('shipments.documents', 'Documents'), icon: FileText, onClick: () => setActiveDocumentShipmentId(shipment.id) }] : []),
-                              { label: t('shipments.edit', 'Edit'), icon: Edit, onClick: () => handleEditShipment(shipment) },
+                              { label: 'Bill of Lading', icon: FileText, onClick: () => handleDownloadDocument(shipment.id, 'Bill of Lading') },
+                              { label: 'Commercial Invoice', icon: Receipt, onClick: () => handleDownloadDocument(shipment.id, 'Commercial Invoice') },
+                              { label: 'Packing List', icon: Package, onClick: () => handleDownloadDocument(shipment.id, 'Packing List') },
+                              ...(shipment.deliveryProofUrl ? [{ label: 'POD Certificate', icon: FileCheck, onClick: () => handleDownloadDocument(shipment.id, 'Proof of Delivery') }] : []),
+                              { label: t('shipments.edit', 'Edit'), icon: Edit, onClick: () => handleEditShipment(shipment), separator: true },
                             ]}
                           />
                         </>
@@ -1341,11 +1336,6 @@ export default function ShipmentManagementPage() {
                                 onClick: () => handleOptimizeRoute(shipment),
                               },
                               {
-                                label: t('shipments.documents', 'Documents'),
-                                icon: FileText,
-                                onClick: () => setActiveDocumentShipmentId(shipment.id),
-                              },
-                              {
                                 label: t('shipments.edit', 'Edit'),
                                 icon: Edit,
                                 onClick: () => handleEditShipment(shipment),
@@ -1355,6 +1345,9 @@ export default function ShipmentManagementPage() {
                                 icon: Send,
                                 onClick: () => generateDriverLinkMutation.mutate(shipment.id),
                               }] : []),
+                              { label: 'Bill of Lading', icon: FileText, onClick: () => handleDownloadDocument(shipment.id, 'Bill of Lading'), separator: true },
+                              { label: 'Packing List', icon: Package, onClick: () => handleDownloadDocument(shipment.id, 'Packing List') },
+                              { label: 'Commercial Invoice', icon: Receipt, onClick: () => handleDownloadDocument(shipment.id, 'Commercial Invoice') },
                             ]}
                           />
                         </>

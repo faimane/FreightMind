@@ -1,0 +1,543 @@
+Context
+The Shipments page has three broken features that collectively break the post-delivery workflow:
+Bug 1: Proof of Delivery (POD) viewer doesn't open
+Clicking on the pickup/delivery proof images in the shipment card does nothing, or opens broken. Per Image 4 earlier, the thumbnails render (pickup + delivery proof both show images), but clicking them doesn't display the full-size image in a modal/lightbox.
+Bug 2: Document generation fails from shipment page
+From the shipment context, clicking "Generate Document" (Bill of Lading / Packing List / Commercial Invoice / POD certificate) either:
+
+Fails silently
+Returns an error
+Generates an empty/broken PDF
+
+Bug 3: Generated PDFs have 2 blank pages
+Per session notes (and createSignatureSection fix mentioned in context_last5_conversations.md), this is a recurring bug that was patched before but has regressed. PDFs contain 2 unexpected blank pages, typically:
+
+Between sections (forced page break when content still fits)
+At the end (trailing blank page from doc.addPage() called after last content)
+
+Phase 1 — Diagnose (MANDATORY before writing fixes)
+Before patching, produce a diagnostic report DOCUMENT_BUGS_DIAGNOSIS.md at repo root with:
+1.1 POD viewer
+Search for:
+bashgrep -rn "pickup_proof\|delivery_proof\|PICKUP PROOF\|DELIVERY PROOF" client/src/
+Report:
+
+Which component renders the proof thumbnails
+What happens on click (is there an onClick handler?)
+Is there a modal component? If yes, is it wired up?
+Are the image URLs absolute (CloudFront) or relative?
+Are CORS headers set for these images?
+
+1.2 Document generation
+Search for:
+bashgrep -rn "generateDocument\|docx\|pdfkit\|reportlab\|createSignatureSection" server/
+grep -rn "Generate Document\|generate-document" client/src/
+Report:
+
+Which backend route handles /api/documents/generate
+Which PDF library is in use (pdfkit, docx, reportlab via Python, jspdf)
+Is there an error response being swallowed in the frontend?
+Check browser Network tab: what HTTP status does the generate call return?
+
+1.3 Blank pages
+Search for:
+bashgrep -rn "addPage\|doc.addPage\|\.addPage()" server/
+grep -rn "pageBreak\|page-break" server/
+Report:
+
+Every addPage() call location
+Any conditional page breaks that might fire when they shouldn't
+Check createSignatureSection — per session notes, it was supposed to check remaining page height
+
+Write findings to DOCUMENT_BUGS_DIAGNOSIS.md. Do not proceed to fixes until this file exists.
+Phase 2 — Fixes
+Fix 1: POD Viewer — Click to open lightbox
+File: client/src/components/shared/ProofViewer.tsx (create)
+tsximport { useState } from 'react';
+import { X, Download, Calendar, PenLine } from 'lucide-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+
+interface ProofImage {
+  url: string;
+  label: string; // "Pickup Proof" or "Delivery Proof"
+  timestamp: string;
+  signedBy?: string;
+  notes?: string;
+}
+
+interface ProofViewerProps {
+  images: ProofImage[];
+}
+
+export function ProofViewer({ images }: ProofViewerProps) {
+  const [selected, setSelected] = useState<ProofImage | null>(null);
+  
+  if (!images || images.length === 0) return null;
+  
+  return (
+    <>
+      <div className="flex flex-wrap gap-4">
+        {images.map((img, idx) => (
+          <button
+            key={idx}
+            onClick={() => setSelected(img)}
+            className="group flex flex-col gap-2 focus:outline-none"
+          >
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {img.label}
+            </span>
+            <div className="relative w-32 h-32 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-teal-500 transition-colors cursor-pointer">
+              <img
+                src={img.url}
+                alt={img.label}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                loading="lazy"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/placeholder-proof.png';
+                }}
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+            </div>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {img.timestamp}
+            </span>
+            {img.signedBy && (
+              <span className="text-xs text-slate-700 dark:text-slate-300">
+                Signed by: {img.signedBy}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent className="max-w-4xl w-[95vw] max-h-[90vh] p-0 overflow-hidden">
+          {selected && (
+            <div className="flex flex-col bg-white dark:bg-[#0B1629]">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+                <div>
+                  <h3 className="font-bold font-['Syne'] text-[#0B1629] dark:text-white">
+                    {selected.label}
+                  </h3>
+                  <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {selected.timestamp}
+                    </span>
+                    {selected.signedBy && (
+                      <span className="flex items-center gap-1">
+                        <PenLine className="w-3 h-3" />
+                        {selected.signedBy}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  
+                    href={selected.url}
+                    download
+                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    title="Download"
+                  >
+                    <Download className="w-4 h-4" />
+                  </a>
+                  <button
+                    onClick={() => setSelected(null)}
+                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    title="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-auto bg-slate-50 dark:bg-slate-900 p-4">
+                <img
+                  src={selected.url}
+                  alt={selected.label}
+                  className="max-w-full mx-auto rounded-lg shadow-lg"
+                />
+              </div>
+              {selected.notes && (
+                <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                  <p className="text-sm text-slate-700 dark:text-slate-300">
+                    {selected.notes}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+Wire it up in the shipment card:
+tsximport { ProofViewer } from '@/components/shared/ProofViewer';
+
+<ProofViewer
+  images={[
+    ...(shipment.pickup_proof_url ? [{
+      url: shipment.pickup_proof_url,
+      label: 'Pickup Proof',
+      timestamp: shipment.pickup_confirmed_at,
+      signedBy: shipment.pickup_signed_by,
+      notes: shipment.pickup_notes,
+    }] : []),
+    ...(shipment.delivery_proof_url ? [{
+      url: shipment.delivery_proof_url,
+      label: 'Delivery Proof',
+      timestamp: shipment.delivered_at,
+      signedBy: shipment.delivery_signed_by,
+      notes: shipment.delivery_notes,
+    }] : []),
+  ]}
+/>
+Fix 2: Document Generation — Wire up from shipment context
+Backend: server/routes/documents.ts (verify exists, if not create)
+typescriptimport { Router } from 'express';
+import { generateDocumentPDF } from '../services/documents/generator';
+
+const router = Router();
+
+// Generate a document for a specific shipment
+router.post('/api/documents/generate-for-shipment', async (req, res) => {
+  try {
+    const { shipmentId, documentType } = req.body;
+    // documentType: 'bill_of_lading' | 'packing_list' | 'commercial_invoice' | 'pod_certificate' | 'delivery_order' | 'air_waybill'
+    
+    if (!shipmentId || !documentType) {
+      return res.status(400).json({ error: 'shipmentId and documentType required' });
+    }
+    
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthenticated' });
+    
+    // Fetch shipment with all related data
+    const shipment = await db.query(
+      `SELECT s.*, c.name as customer_name, c.address as customer_address, 
+              c.email as customer_email, c.phone as customer_phone,
+              u.full_name as user_name, u.company_name
+       FROM shipments s
+       LEFT JOIN customers c ON s.customer_id = c.id
+       LEFT JOIN users u ON s.user_id = u.id
+       WHERE s.id = $1 AND s.user_id = $2`,
+      [shipmentId, userId]
+    );
+    
+    if (!shipment.rows[0]) {
+      return res.status(404).json({ error: 'Shipment not found' });
+    }
+    
+    const pdfBuffer = await generateDocumentPDF({
+      type: documentType,
+      shipment: shipment.rows[0],
+      user: req.user,
+    });
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${documentType}-${shipment.rows[0].tracking_number || shipmentId}.pdf"`);
+    res.send(pdfBuffer);
+    
+  } catch (err) {
+    console.error('[DocumentGenerator] Error:', err);
+    res.status(500).json({ 
+      error: 'Document generation failed', 
+      details: err instanceof Error ? err.message : 'Unknown error' 
+    });
+  }
+});
+
+export default router;
+Frontend: Add "Generate Document" to the shipment ⋯ menu:
+tsximport { ActionMenu } from '@/components/shared/ActionMenu';
+import { FileText, FileCheck, Receipt, Package, FileSpreadsheet } from 'lucide-react';
+
+async function handleGenerateDocument(shipmentId: string, documentType: string) {
+  try {
+    const response = await fetch('/api/documents/generate-for-shipment', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shipmentId, documentType }),
+    });
+    
+    if (!response.ok) {
+      const err = await response.json();
+      toast.error(err.error || 'Document generation failed');
+      return;
+    }
+    
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${documentType}-${shipmentId}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Document generated');
+  } catch (err) {
+    console.error(err);
+    toast.error('Network error — please try again');
+  }
+}
+
+// In the menu items:
+<ActionMenu
+  items={[
+    { label: 'Bill of Lading', icon: FileText, onClick: () => handleGenerateDocument(shipment.id, 'bill_of_lading') },
+    { label: 'Packing List', icon: Package, onClick: () => handleGenerateDocument(shipment.id, 'packing_list') },
+    { label: 'Commercial Invoice', icon: Receipt, onClick: () => handleGenerateDocument(shipment.id, 'commercial_invoice') },
+    { label: 'POD Certificate', icon: FileCheck, onClick: () => handleGenerateDocument(shipment.id, 'pod_certificate') },
+    { label: 'Delivery Order', icon: FileSpreadsheet, onClick: () => handleGenerateDocument(shipment.id, 'delivery_order') },
+    // ... other non-document actions
+  ]}
+/>
+Fix 3: Blank pages in PDFs — The definitive fix
+File: server/services/documents/generator.ts
+The blank-page bug comes from one of three root causes. Fix all three:
+typescriptimport PDFDocument from 'pdfkit'; // or whatever library you use
+
+export async function generateDocumentPDF(params: {
+  type: string;
+  shipment: any;
+  user: any;
+}): Promise<Buffer> {
+  const doc = new PDFDocument({
+    size: 'A4',
+    margins: { top: 50, bottom: 50, left: 50, right: 50 },
+    bufferPages: true, // CRITICAL: lets us inspect pages at end
+  });
+  
+  const buffers: Buffer[] = [];
+  doc.on('data', (chunk) => buffers.push(chunk));
+  
+  // ===== Render all sections =====
+  renderHeader(doc, params);
+  renderShipmentDetails(doc, params);
+  renderItemsTable(doc, params);
+  renderSignatureSection(doc, params);
+  renderFooter(doc, params);
+  
+  // ===== ROOT CAUSE 1: Trailing blank page =====
+  // Remove any empty trailing pages (pages with no drawn content)
+  const pageCount = doc.bufferedPageRange().count;
+  for (let i = pageCount - 1; i >= 0; i--) {
+    doc.switchToPage(i);
+    // pdfkit doesn't have a clean "isEmpty" — we track manually
+    if (isEmptyPage(doc, i)) {
+      // Can't remove pages in pdfkit after creation — prevent by not calling addPage() speculatively
+      console.warn(`[PDF] Empty page detected at index ${i} — check generator logic`);
+    }
+  }
+  
+  doc.end();
+  
+  return new Promise((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(buffers)));
+    doc.on('error', reject);
+  });
+}
+
+// ===== ROOT CAUSE 2: Unconditional addPage() before sections =====
+// WRONG:
+// function renderItemsTable(doc) { doc.addPage(); /* ... */ }
+// 
+// RIGHT: only add page if we're running out of space
+function renderSectionWithSmartPaging(doc: PDFKit.PDFDocument, minHeightNeeded: number, render: () => void) {
+  const remainingSpace = doc.page.height - doc.y - doc.page.margins.bottom;
+  if (remainingSpace < minHeightNeeded) {
+    doc.addPage();
+  }
+  render();
+}
+
+// ===== ROOT CAUSE 3: createSignatureSection — per session notes =====
+function renderSignatureSection(doc: PDFKit.PDFDocument, params: any) {
+  const SIGNATURE_BLOCK_HEIGHT = 180; // measured: title + 2 signature lines + padding
+  
+  // Only add a new page if signatures truly won't fit
+  const remainingSpace = doc.page.height - doc.y - doc.page.margins.bottom;
+  if (remainingSpace < SIGNATURE_BLOCK_HEIGHT) {
+    doc.addPage();
+  }
+  
+  // Render signatures
+  doc.fontSize(12).font('Helvetica-Bold').text('Signatures', { align: 'left' });
+  doc.moveDown(2);
+  
+  // Shipper signature
+  doc.fontSize(10).font('Helvetica')
+    .text('Shipper:', 50, doc.y)
+    .moveTo(120, doc.y + 10).lineTo(300, doc.y + 10).stroke();
+  
+  doc.moveDown(3);
+  
+  // Consignee signature
+  doc.fontSize(10).font('Helvetica')
+    .text('Consignee:', 50, doc.y)
+    .moveTo(120, doc.y + 10).lineTo(300, doc.y + 10).stroke();
+  
+  // NO addPage() call after this — the document ends here
+}
+
+// ===== Helper: Track drawn content =====
+let contentDrawnOnCurrentPage = false;
+// Hook into doc events to track if content was drawn after the last addPage()
+
+function isEmptyPage(doc: PDFKit.PDFDocument, pageIndex: number): boolean {
+  // Use pdfkit's internal page tracking
+  // In practice: if the last addPage() was followed by no draw calls, the page is empty
+  return false; // placeholder — implement based on your PDF lib
+}
+The 3 golden rules for PDF generation (add as code comments)
+typescript/**
+ * PDF GENERATION RULES — DO NOT VIOLATE
+ * 
+ * 1. NEVER call doc.addPage() unconditionally before a section.
+ *    Always check remaining space first.
+ * 
+ * 2. NEVER call doc.addPage() after the last section's content.
+ *    The PDF ends where the last draw call ends.
+ * 
+ * 3. ALWAYS estimate section height BEFORE rendering.
+ *    If section fits on current page, don't add a new one.
+ */
+Fix alternative: if using docx library (Word docs)
+typescript// In docx, blank pages come from empty Paragraph or unnecessary PageBreak
+const doc = new Document({
+  sections: [{
+    children: [
+      ...renderHeader(params),
+      ...renderShipmentDetails(params),
+      ...renderItemsTable(params),
+      // DO NOT add new Paragraph({ children: [new PageBreak()] }) at end
+      ...renderSignatureSection(params),
+    ],
+  }],
+});
+
+// Filter out empty paragraphs before returning
+function cleanChildren(children: any[]): any[] {
+  return children.filter(child => {
+    if (child instanceof Paragraph) {
+      const runs = child.options?.children || [];
+      return runs.length > 0 && runs.some(r => r.text?.trim().length > 0);
+    }
+    return true;
+  });
+}
+Phase 3 — Testing & Verification
+Create a test script
+File: scripts/test-pdf-generation.js
+javascriptconst fs = require('fs');
+const PDFParser = require('pdf-parse');
+
+async function testAllDocumentTypes() {
+  const types = ['bill_of_lading', 'packing_list', 'commercial_invoice', 'pod_certificate'];
+  const testShipmentId = 'YOUR_TEST_SHIPMENT_ID';
+  
+  for (const type of types) {
+    const response = await fetch('http://localhost:8000/api/documents/generate-for-shipment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Cookie': 'your-auth-cookie' },
+      body: JSON.stringify({ shipmentId: testShipmentId, documentType: type }),
+    });
+    
+    const buffer = Buffer.from(await response.arrayBuffer());
+    fs.writeFileSync(`/tmp/test-${type}.pdf`, buffer);
+    
+    const parsed = await PDFParser(buffer);
+    const pages = parsed.numpages;
+    const text = parsed.text;
+    
+    console.log(`✓ ${type}: ${pages} pages, ${text.length} chars`);
+    
+    // Check for blank pages: compare expected vs actual
+    const expectedPages = {
+      'bill_of_lading': 2,
+      'packing_list': 1,
+      'commercial_invoice': 2,
+      'pod_certificate': 1,
+    };
+    
+    if (pages > expectedPages[type]) {
+      console.error(`✗ ${type} has ${pages} pages, expected ${expectedPages[type]} — BLANK PAGE BUG`);
+    }
+  }
+}
+
+testAllDocumentTypes();
+Run after deploy:
+bashnode scripts/test-pdf-generation.js
+Acceptance Criteria
+POD Viewer
+
+ Clicking pickup proof thumbnail opens full-size image in modal
+ Clicking delivery proof thumbnail opens full-size image in modal
+ Modal shows timestamp, signed-by, notes if present
+ Download button works
+ Close button and click-outside-to-close work
+ Works on mobile (full-screen modal at 375px)
+ RTL support for Arabic locale
+
+Document generation
+
+ All 4+ document types generate successfully from shipment context
+ Downloaded PDF opens without errors
+ PDF contains all shipment data (origin, destination, customer, items)
+ Error message displayed clearly if generation fails
+ Works for shipments in any status
+
+Blank pages
+
+ Bill of Lading: exactly 2 pages (or 1 if short), no blanks
+ Packing List: exactly 1 page for small shipments
+ Commercial Invoice: 1-2 pages, no trailing blank
+ POD Certificate: 1 page, no trailing blank
+ Signature section never forces a page break when it fits on current page
+ Test script passes for all document types
+
+Code quality
+
+ DOCUMENT_BUGS_DIAGNOSIS.md exists with findings
+ Golden PDF rules added as code comments
+ No doc.addPage() call without a preceding space check
+ No doc.addPage() at end of document
+
+Files to Create
+
+client/src/components/shared/ProofViewer.tsx
+DOCUMENT_BUGS_DIAGNOSIS.md
+scripts/test-pdf-generation.js
+
+Files to Modify
+
+client/src/components/ShipmentCard.tsx (wire ProofViewer + document menu)
+server/routes/documents.ts (generate-for-shipment endpoint)
+server/services/documents/generator.ts (blank page fixes)
+server/services/documents/templates/*.ts (per-document-type renderers — apply golden rules)
+
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  for i in {1..20}; do \
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/health | grep -q 200; then \
+      echo "Backend ready after ${i}s"; break; \
+    fi; \
+    sleep 1; \
+  done && \
+  curl -s -o /dev/null -w "Final HTTP: %{http_code}\n" https://freightmind.co/api/health && \
+  node scripts/test-pdf-generation.js
+CloudFront invalidation: E236BKD426PNKF → /*
+Smoke test
+
+Visit /shipments → find FM-2026-036274 (has pickup + delivery proof)
+Click pickup proof thumbnail → full-size modal opens
+Close modal → click delivery proof → full-size modal opens
+Open shipment ⋯ menu → click "Bill of Lading" → PDF downloads
+Open PDF → verify no blank pages, all data present
+Repeat for Packing List, Commercial Invoice, POD Certificate
+Run node scripts/test-pdf-generation.js → all 4 types pass with expected page counts
