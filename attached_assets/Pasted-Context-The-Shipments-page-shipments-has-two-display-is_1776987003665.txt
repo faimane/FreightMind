@@ -1,0 +1,371 @@
+Context
+The Shipments page (/shipments) has two display issues:
+Issue 1: Driver Active badge shows stale/meaningless data
+Current output shows things like:
+
+Driver Active · 31521m ago (22 days ago — driver is clearly NOT active)
+Driver Active · 13231m ago (9 days ago — not active)
+
+The app displays a green "Active" pill regardless of how long ago the last ping was. This is misleading. A driver who hasn't pinged in 22 days should not be shown as active.
+Issue 2: 4 buttons in one row on the second card
+Optimiser l'itinéraire | Documents | Edit | Send to Driver — this violates the 2-button rule established in the UI refactor. Must consolidate into primary + ⋯ More menu.
+The Driver Activity Logic
+Per session notes, GPS polling is every 30 seconds and driver_last_seen is updated on the shipments table. The display should follow this logic:
+Time since driver_last_seenBadgeColorIcon< 2 minutesActiveGreen (pulsing dot)●2–60 minutesRecently ActiveAmber◐> 60 minutesOfflineSlate/gray○Never (no ping ever)Not ConnectedSlate○Shipment status = DeliveredCompleted (hide live status)——
+Key rules:
+
+If shipment is already Delivered, don't show a live driver badge at all — the trip is over, driver activity is irrelevant
+The minute counter (31521m ago) should NOT be displayed for > 60 minutes — replace with a human-readable timestamp ("2 days ago" or "Apr 14, 19:51")
+Only show the live ping counter when the driver is actually Active or Recently Active
+
+Required Implementation
+1. Create shared <DriverStatusBadge /> component
+File: client/src/components/shared/DriverStatusBadge.tsx
+tsximport { formatDistanceToNow, differenceInMinutes } from 'date-fns';
+import { fr, ar, de, es, it, nl, pl, pt, enUS } from 'date-fns/locale';
+
+type ShipmentStatus = 'pending' | 'in_transit' | 'delivered' | 'cancelled' | string;
+
+interface DriverStatusBadgeProps {
+  driverLastSeen: string | Date | null;
+  shipmentStatus: ShipmentStatus;
+  locale?: string; // 'en', 'fr', 'ar', etc.
+}
+
+const LOCALE_MAP: Record<string, Locale> = {
+  en: enUS, fr, ar, de, es, it, nl, pl, pt,
+};
+
+export function DriverStatusBadge({ driverLastSeen, shipmentStatus, locale = 'en' }: DriverStatusBadgeProps) {
+  // Rule 1: If shipment is delivered, don't show a driver status badge
+  if (shipmentStatus === 'delivered' || shipmentStatus === 'cancelled') {
+    return null;
+  }
+  
+  // Rule 2: No ping ever
+  if (!driverLastSeen) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+        {t('driver.notConnected', locale)}
+      </span>
+    );
+  }
+  
+  const lastSeen = new Date(driverLastSeen);
+  const minutesAgo = differenceInMinutes(new Date(), lastSeen);
+  const dateLocale = LOCALE_MAP[locale] || enUS;
+  
+  // Rule 3: Active (< 2 minutes)
+  if (minutesAgo < 2) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+        </span>
+        {t('driver.active', locale)}
+      </span>
+    );
+  }
+  
+  // Rule 4: Recently Active (2-60 min)
+  if (minutesAgo < 60) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        {t('driver.recentlyActive', locale)} · {minutesAgo}{t('driver.minAgo', locale)}
+      </span>
+    );
+  }
+  
+  // Rule 5: Offline (> 60 min) — show human-readable timestamp, NOT minute count
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+      <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+      {t('driver.offline', locale)} · {formatDistanceToNow(lastSeen, { addSuffix: true, locale: dateLocale })}
+    </span>
+  );
+}
+
+// Translations
+const TRANSLATIONS: Record<string, Record<string, string>> = {
+  en: {
+    'driver.active': 'Driver Active',
+    'driver.recentlyActive': 'Recently Active',
+    'driver.offline': 'Driver Offline',
+    'driver.notConnected': 'Not Connected',
+    'driver.minAgo': 'm ago',
+  },
+  fr: {
+    'driver.active': 'Chauffeur actif',
+    'driver.recentlyActive': 'Récemment actif',
+    'driver.offline': 'Chauffeur hors ligne',
+    'driver.notConnected': 'Non connecté',
+    'driver.minAgo': 'min',
+  },
+  ar: {
+    'driver.active': 'السائق متصل',
+    'driver.recentlyActive': 'نشط مؤخرًا',
+    'driver.offline': 'السائق غير متصل',
+    'driver.notConnected': 'غير متصل',
+    'driver.minAgo': 'د',
+  },
+  de: {
+    'driver.active': 'Fahrer aktiv',
+    'driver.recentlyActive': 'Kürzlich aktiv',
+    'driver.offline': 'Fahrer offline',
+    'driver.notConnected': 'Nicht verbunden',
+    'driver.minAgo': 'Min',
+  },
+  es: {
+    'driver.active': 'Conductor activo',
+    'driver.recentlyActive': 'Recientemente activo',
+    'driver.offline': 'Conductor desconectado',
+    'driver.notConnected': 'No conectado',
+    'driver.minAgo': 'min',
+  },
+  it: {
+    'driver.active': 'Autista attivo',
+    'driver.recentlyActive': 'Recentemente attivo',
+    'driver.offline': 'Autista offline',
+    'driver.notConnected': 'Non connesso',
+    'driver.minAgo': 'min',
+  },
+  nl: {
+    'driver.active': 'Chauffeur actief',
+    'driver.recentlyActive': 'Recent actief',
+    'driver.offline': 'Chauffeur offline',
+    'driver.notConnected': 'Niet verbonden',
+    'driver.minAgo': 'min',
+  },
+  pl: {
+    'driver.active': 'Kierowca aktywny',
+    'driver.recentlyActive': 'Niedawno aktywny',
+    'driver.offline': 'Kierowca offline',
+    'driver.notConnected': 'Niepołączony',
+    'driver.minAgo': 'min',
+  },
+  pt: {
+    'driver.active': 'Motorista ativo',
+    'driver.recentlyActive': 'Recentemente ativo',
+    'driver.offline': 'Motorista offline',
+    'driver.notConnected': 'Não conectado',
+    'driver.minAgo': 'min',
+  },
+};
+
+function t(key: string, locale: string): string {
+  return TRANSLATIONS[locale]?.[key] || TRANSLATIONS['en'][key];
+}
+2. Apply to the Shipment card
+File: client/src/components/ShipmentCard.tsx (or wherever shipment rows render)
+Replace the current driver badge with:
+tsximport { DriverStatusBadge } from '@/components/shared/DriverStatusBadge';
+import { useUserPreferences } from '@/hooks/useUserPreferences';
+
+// inside the component
+const { language } = useUserPreferences();
+
+<DriverStatusBadge
+  driverLastSeen={shipment.driver_last_seen}
+  shipmentStatus={shipment.status}
+  locale={language}
+/>
+3. Consolidate action buttons (2-button rule)
+Current row on second card: Optimiser l'itinéraire | Documents | Edit | Send to Driver (4 buttons)
+After consolidation:
+For in_transit shipments:
+
+Primary: Send to Driver (if not yet sent) OR Track Live (if sent)
+⋯ More: Optimize Route, View Documents, Edit, Duplicate, Cancel (destructive)
+
+For delivered shipments:
+
+Primary: View POD (Proof of Delivery)
+⋯ More: View Documents, Generate Invoice, Duplicate
+
+tsximport { ActionMenu } from '@/components/shared/ActionMenu';
+import { Route, FileText, Edit, Send, Copy, XCircle, Eye, FileCheck, Receipt } from 'lucide-react';
+
+function ShipmentActions({ shipment }: { shipment: Shipment }) {
+  const isDelivered = shipment.status === 'delivered';
+  const isInTransit = shipment.status === 'in_transit';
+  const hasDriverToken = !!shipment.driver_token;
+  
+  if (isDelivered) {
+    return (
+      <div className="flex items-center gap-2">
+        <Button 
+          className="h-10 bg-teal-500 hover:bg-teal-600"
+          onClick={() => handleViewPOD(shipment.id)}
+        >
+          <FileCheck className="w-4 h-4 mr-1" />
+          {t('actions.viewPOD', locale)}
+        </Button>
+        <ActionMenu
+          items={[
+            { label: t('actions.viewDocuments', locale), icon: FileText, onClick: () => handleDocs(shipment.id) },
+            { label: t('actions.generateInvoice', locale), icon: Receipt, onClick: () => handleInvoice(shipment.id) },
+            { label: t('actions.duplicate', locale), icon: Copy, onClick: () => handleDuplicate(shipment.id) },
+          ]}
+        />
+      </div>
+    );
+  }
+  
+  return (
+    <div className="flex items-center gap-2">
+      {hasDriverToken ? (
+        <Button 
+          className="h-10 bg-teal-500 hover:bg-teal-600"
+          onClick={() => handleTrackLive(shipment.id)}
+        >
+          <Eye className="w-4 h-4 mr-1" />
+          {t('actions.trackLive', locale)}
+        </Button>
+      ) : (
+        <Button 
+          className="h-10 bg-teal-500 hover:bg-teal-600"
+          onClick={() => handleSendToDriver(shipment.id)}
+        >
+          <Send className="w-4 h-4 mr-1" />
+          {t('actions.sendToDriver', locale)}
+        </Button>
+      )}
+      <ActionMenu
+        items={[
+          { label: t('actions.optimizeRoute', locale), icon: Route, onClick: () => handleOptimize(shipment.id) },
+          { label: t('actions.viewDocuments', locale), icon: FileText, onClick: () => handleDocs(shipment.id) },
+          { label: t('actions.edit', locale), icon: Edit, onClick: () => handleEdit(shipment.id) },
+          { label: t('actions.duplicate', locale), icon: Copy, onClick: () => handleDuplicate(shipment.id) },
+          { 
+            label: t('actions.cancelShipment', locale), 
+            icon: XCircle, 
+            onClick: () => handleCancel(shipment.id),
+            variant: 'destructive',
+            separator: true,
+          },
+        ]}
+      />
+    </div>
+  );
+}
+4. Auto-refresh the badge (live updates)
+The DriverStatusBadge must re-evaluate freshness as time passes without a new API call. Use a lightweight interval:
+tsximport { useEffect, useState } from 'react';
+
+export function DriverStatusBadge({ driverLastSeen, shipmentStatus, locale }: DriverStatusBadgeProps) {
+  const [, forceUpdate] = useState(0);
+  
+  useEffect(() => {
+    // Refresh the badge every 30s so "1m ago" → "2m ago" updates without a server call
+    if (shipmentStatus === 'delivered' || shipmentStatus === 'cancelled' || !driverLastSeen) return;
+    const interval = setInterval(() => forceUpdate(n => n + 1), 30_000);
+    return () => clearInterval(interval);
+  }, [driverLastSeen, shipmentStatus]);
+  
+  // ... rest of component
+}
+5. Backend: filter stale GPS data
+File: server/routes/shipments.ts
+When returning shipments, don't expose driver_last_seen values that are older than 24 hours — they're meaningless. Return null instead so the frontend renders "Offline" cleanly:
+typescript// In your shipment serializer
+function serializeShipment(shipment: any) {
+  const lastSeen = shipment.driver_last_seen;
+  const isStale = lastSeen && (Date.now() - new Date(lastSeen).getTime()) > 24 * 60 * 60 * 1000;
+  
+  return {
+    ...shipment,
+    driver_last_seen: isStale ? null : lastSeen,
+    driver_lat: isStale ? null : shipment.driver_lat,
+    driver_lng: isStale ? null : shipment.driver_lng,
+  };
+}
+This also prevents stale GPS pins from appearing on the tracking map.
+6. Handle the "31521m ago" edge case
+The current bug is likely from minute-based subtraction showing raw minutes. With the new component:
+
+minutesAgo = 31521 → falls through to the "Offline" branch
+Displays "Driver Offline · 22 days ago" (or localized equivalent)
+Clean, honest, useful
+
+⚠ DO NOT
+
+Display raw minute counts above 60 minutes (use formatDistanceToNow)
+Show "Active" badge for any driver with last_seen > 2 minutes
+Show driver badges on delivered/cancelled shipments (clutter)
+Keep the 4-button row — must be 2 max
+Forget RTL support for Arabic — badge text should flow RTL when locale === 'ar'
+Hardcode English strings — use the translation table
+
+Acceptance Criteria
+Badge behavior
+
+ Driver pinged < 2 min ago → green "Active" with pulsing dot
+ Driver pinged 2-60 min ago → amber "Recently Active · Xm ago"
+ Driver pinged > 60 min ago → slate "Offline · {relative timestamp}"
+ No driver ping ever → slate "Not Connected"
+ Shipment delivered → no driver badge at all
+ Shipment cancelled → no driver badge
+ Badge auto-refreshes every 30s (no server call needed)
+ Badge renders correctly in all 9 supported languages
+
+Button consolidation
+
+ Every shipment card has max 2 visible buttons
+ In-transit: Send to Driver / Track Live primary + ⋯ menu
+ Delivered: View POD primary + ⋯ menu
+ Destructive actions (Cancel) in menu, red, with separator
+ Works at 375px / 768px / 1440px viewports
+
+Backend
+
+ GPS data older than 24h returned as null (not exposed)
+ driver_last_seen timezone is UTC consistent
+
+i18n
+
+ Badge text translates to user's preferred_language
+ Relative time ("22 days ago") uses date-fns locale
+ Arabic badge flows RTL correctly
+
+Files to Create
+
+client/src/components/shared/DriverStatusBadge.tsx
+
+Files to Modify
+
+client/src/components/ShipmentCard.tsx (or equivalent)
+client/src/pages/Shipments.tsx
+server/routes/shipments.ts (stale GPS filter)
+client/src/lib/i18n.ts (add action translations if not present)
+
+Dependencies
+Ensure date-fns is installed (for formatDistanceToNow + locale imports):
+bashnpm install date-fns
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  for i in {1..20}; do \
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/health | grep -q 200; then \
+      echo "Backend ready after ${i}s"; break; \
+    fi; \
+    sleep 1; \
+  done && \
+  curl -s -o /dev/null -w "Final HTTP: %{http_code}\n" https://freightmind.co/api/health
+CloudFront invalidation: E236BKD426PNKF → /*
+Smoke test
+
+Visit /shipments in incognito
+Verify FM-2026-036274 (delivered): no driver badge visible, "View POD" primary button
+Verify FM-2026-433981 (delivered, 22 days ago ping): no driver badge visible
+Create a test shipment with driver_last_seen = NOW() - INTERVAL '30 seconds' → verify green "Active" with pulsing dot
+Set one to NOW() - INTERVAL '15 minutes' → verify amber "Recently Active · 15m ago"
+Set one to NOW() - INTERVAL '3 hours' → verify slate "Offline · 3 hours ago"
+Switch language to French → verify badge reads "Chauffeur actif" / "Chauffeur hors ligne"
+Switch to Arabic → verify RTL flow
+Verify max 2 buttons per card at every viewport

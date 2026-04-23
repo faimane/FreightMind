@@ -1330,8 +1330,19 @@ export function registerRoutes(app: Express): Server {
         return res.json({ shipments: [] });
       }
       
+      // Nullify stale GPS data (>24h old) — prevents "31521m ago" display and stale map pins
+      const STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const serialized = shipmentsData.map((s) => {
+        const lastSeen = s.driverLastSeen ? new Date(s.driverLastSeen).getTime() : null;
+        const isStale = lastSeen !== null && (now - lastSeen) > STALE_THRESHOLD_MS;
+        return isStale
+          ? { ...s, driverLastSeen: null, driverLat: null, driverLng: null }
+          : s;
+      });
+      
       // Return user's shipments
-      res.json({ shipments: shipmentsData });
+      res.json({ shipments: serialized });
     } catch (error) {
       console.error("[SHIPMENTS] Error fetching user shipments:", error);
       res.status(500).json({ message: "Failed to fetch shipments" });

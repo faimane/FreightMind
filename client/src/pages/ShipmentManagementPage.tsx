@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { DriverStatusBadge } from '@/components/shared/DriverStatusBadge';
+import { ActionMenu } from '@/components/shared/ActionMenu';
 import { downloadFile } from '@/lib/mobileDownload';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box, Link2, Copy, MessageCircle, X } from 'lucide-react';
+import { Package, FileText, CheckCircle, Clock, AlertTriangle, Eye, Download, Edit, MapPin, Crosshair, Route, Navigation, Fuel, Leaf, ArrowRight, Map, Plus, Truck, User, Calendar, Scale, Box, Link2, Copy, MessageCircle, X, Send, FileCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
@@ -56,6 +58,7 @@ interface Shipment {
   driverLat?: string | number | null;
   driverLng?: string | number | null;
   driverLastSeen?: string | null;
+  driverToken?: string | null;
   pickupProofUrl?: string | null;
   pickupConfirmedAt?: string | null;
   pickupNotes?: string | null;
@@ -92,7 +95,8 @@ const getStatusColor = (status: string) => {
 };
 
 export default function ShipmentManagementPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const currentLocale = i18n.language?.split('-')[0] ?? 'en';
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -1187,22 +1191,13 @@ export default function ShipmentManagementPage() {
                           {shipment.status.replace('_', ' ')}
                         </Badge>
 
-                        {shipment.driverLat && shipment.driverLng && (
-                          <span
-                            className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold"
-                            style={{ background: '#00C9B1', color: '#0B1629' }}
-                            title={shipment.driverLastSeen
-                              ? `Last seen: ${Math.round((Date.now() - new Date(shipment.driverLastSeen).getTime()) / 60000)} min ago`
-                              : 'Driver location active'}
-                          >
-                            🟢 Driver Active
-                            {shipment.driverLastSeen && (
-                              <span className="font-normal opacity-80">
-                                · {Math.round((Date.now() - new Date(shipment.driverLastSeen).getTime()) / 60000)}m ago
-                              </span>
-                            )}
-                          </span>
-                        )}
+                        <span className="ml-2">
+                          <DriverStatusBadge
+                            driverLastSeen={shipment.driverLastSeen}
+                            shipmentStatus={shipment.status}
+                            locale={currentLocale}
+                          />
+                        </span>
                       </div>
                       
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-4">
@@ -1269,86 +1264,101 @@ export default function ShipmentManagementPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 mt-4 lg:mt-0 flex-wrap">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleOptimizeRoute(shipment)}
-                        disabled={isOptimizing || !driverLocation}
-                        className="bg-green-600 hover:bg-green-700"
-                        title={!driverLocation ? t('shipments.shareLocationFirst', 'Share your location first') : ''}
-                      >
-                        {isOptimizing && selectedShipmentForRoute?.id === shipment.id ? (
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                        ) : (
-                          <Route className="w-4 h-4 mr-2" />
-                        )}
-                        {t('shipments.optimizeRoute', 'Optimize Route')}
-                      </Button>
-                      
-                      {/* Mark as Picked button - visible for pending shipments */}
-                      {shipment.status === 'pending' && !pickedShipments.has(shipment.id) && (
-                        <Button
-                          variant="default"
-                          size="sm"
-                          onClick={() => markAsPickedMutation.mutate(shipment.id)}
-                          disabled={markAsPickedMutation.isPending}
-                          className="bg-amber-500 hover:bg-amber-600"
-                        >
-                          <CheckCircle className="w-4 h-4 mr-2" />
-                          {t('shipments.markAsPicked', 'Picked Up')}
-                        </Button>
+                    {/* Action buttons: max 2 visible — Primary + ⋯ More */}
+                    <div className="flex items-center gap-2 mt-4 lg:mt-0 flex-shrink-0">
+                      {shipment.status === 'delivered' ? (
+                        <>
+                          {shipment.deliveryProofUrl ? (
+                            <Button
+                              size="sm"
+                              className="h-9 bg-[#00C9B1] hover:bg-[#00B09C] text-white"
+                              onClick={() => window.open(shipment.deliveryProofUrl!, '_blank')}
+                            >
+                              <FileCheck className="w-4 h-4 mr-1.5" />
+                              {t('shipments.viewPOD', 'View POD')}
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-9"
+                              onClick={() => setActiveDocumentShipmentId(shipment.id)}
+                            >
+                              <FileText className="w-4 h-4 mr-1.5" />
+                              {t('shipments.documents', 'Documents')}
+                            </Button>
+                          )}
+                          <ActionMenu
+                            align="end"
+                            items={[
+                              ...(shipment.deliveryProofUrl ? [{ label: t('shipments.documents', 'Documents'), icon: FileText, onClick: () => setActiveDocumentShipmentId(shipment.id) }] : []),
+                              { label: t('shipments.edit', 'Edit'), icon: Edit, onClick: () => handleEditShipment(shipment) },
+                            ]}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          {shipment.driverLastSeen ? (
+                            <Button
+                              size="sm"
+                              className="h-9 bg-[#00C9B1] hover:bg-[#00B09C] text-white"
+                              onClick={() => setSelectedShipmentForRoute(shipment)}
+                            >
+                              <Eye className="w-4 h-4 mr-1.5" />
+                              {t('shipments.trackLive', 'Track Live')}
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              className="h-9 bg-[#00C9B1] hover:bg-[#00B09C] text-white"
+                              onClick={() => generateDriverLinkMutation.mutate(shipment.id)}
+                              disabled={generateDriverLinkMutation.isPending}
+                            >
+                              {generateDriverLinkMutation.isPending ? (
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-1.5" />
+                              ) : (
+                                <Send className="w-4 h-4 mr-1.5" />
+                              )}
+                              {generateDriverLinkMutation.isPending ? t('shipments.generating', 'Generating…') : t('shipments.sendToDriver', 'Send to Driver')}
+                            </Button>
+                          )}
+                          <ActionMenu
+                            align="end"
+                            items={[
+                              ...(shipment.status === 'pending' && !pickedShipments.has(shipment.id) ? [{
+                                label: t('shipments.markAsPicked', 'Mark as Picked Up'),
+                                icon: CheckCircle,
+                                onClick: () => markAsPickedMutation.mutate(shipment.id),
+                              }] : []),
+                              ...((shipment.status === 'in_transit' || pickedShipments.has(shipment.id)) ? [{
+                                label: t('shipments.markDelivered', 'Mark as Delivered'),
+                                icon: CheckCircle,
+                                onClick: () => markAsDeliveredMutation.mutate(shipment.id),
+                              }] : []),
+                              {
+                                label: t('shipments.optimizeRoute', 'Optimize Route'),
+                                icon: Route,
+                                onClick: () => handleOptimizeRoute(shipment),
+                              },
+                              {
+                                label: t('shipments.documents', 'Documents'),
+                                icon: FileText,
+                                onClick: () => setActiveDocumentShipmentId(shipment.id),
+                              },
+                              {
+                                label: t('shipments.edit', 'Edit'),
+                                icon: Edit,
+                                onClick: () => handleEditShipment(shipment),
+                              },
+                              ...(shipment.driverLastSeen ? [{
+                                label: t('shipments.sendToDriver', 'Resend to Driver'),
+                                icon: Send,
+                                onClick: () => generateDriverLinkMutation.mutate(shipment.id),
+                              }] : []),
+                            ]}
+                          />
+                        </>
                       )}
-                      
-                      {(pickedShipments.has(shipment.id) || shipment.status === 'in_transit') && shipment.status !== 'delivered' && (
-                        <Badge variant="default" className="bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          {t('shipments.inTransit', 'In Transit')}
-                        </Badge>
-                      )}
-                      
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setActiveDocumentShipmentId(shipment.id)}
-                      >
-                        <FileText className="w-4 h-4 mr-2" />
-                        Documents
-                      </Button>
-                      
-                      {shipment.status !== 'delivered' && (
-                        <Button 
-                          variant="default"
-                          size="sm"
-                          className={`${(shipment.status === 'in_transit' || pickedShipments.has(shipment.id)) ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-400 cursor-not-allowed'}`}
-                          onClick={() => markAsDeliveredMutation.mutate(shipment.id)}
-                          disabled={markAsDeliveredMutation.isPending || (shipment.status !== 'in_transit' && !pickedShipments.has(shipment.id))}
-                          title={shipment.status !== 'in_transit' && !pickedShipments.has(shipment.id) ? t('shipments.pickupFirst', 'Pick up shipment first') : ''}
-                        >
-                          <CheckCircle className="w-4 h-4 mr-2" />
-                          {t('shipments.markDelivered', 'Delivered')}
-                        </Button>
-                      )}
-                      
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => handleEditShipment(shipment)}
-                      >
-                        <Edit className="w-4 h-4 mr-2" />
-                        Edit
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => generateDriverLinkMutation.mutate(shipment.id)}
-                        disabled={generateDriverLinkMutation.isPending}
-                        className="border-[#00C9B1] text-[#00C9B1] hover:bg-[#00C9B1] hover:text-white"
-                      >
-                        <Link2 className="w-4 h-4 mr-2" />
-                        {generateDriverLinkMutation.isPending ? 'Generating…' : 'Send to Driver'}
-                      </Button>
                     </div>
                   </div>
                 </CardContent>
