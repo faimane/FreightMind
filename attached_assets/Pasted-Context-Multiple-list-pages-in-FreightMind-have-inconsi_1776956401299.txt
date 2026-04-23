@@ -1,0 +1,442 @@
+Context
+Multiple list pages in FreightMind have inconsistent headers, broken filter dropdowns, and too many action buttons crowded side-by-side (Customer Management has 4 buttons: Download Template, Export, Import, Add Customer — this breaks on mobile and looks cluttered on desktop).
+The Booking Feed / Freight Exchange page is the reference for clean, professional header + filter design. All other pages must match its pattern, AND secondary actions must be consolidated into dropdown menus following modern SaaS UX patterns.
+Bugs & Issues to Fix
+Bug 1: Empty dropdown filters on Shipment Proposals (Image 2)
+Two filter dropdowns render as blank rounded rectangles — no label, no placeholder, no chevron. Broken UI.
+Bug 2: Inconsistent page headers
+Customer Management (Image 1): header, action buttons, search, and filters are in separate sections with inconsistent styling — heavy bordered card around search, different border/height on filters vs Booking Feed.
+Booking Feed (Image 3): ✅ clean reference — title+stats inline, single search+filters row, consistent dropdown styling.
+Bug 3: Button overload on action bars
+Pages have 3–5 buttons side-by-side in the header. This is the "button soup" anti-pattern:
+
+Breaks on mobile (buttons wrap ugly or overflow)
+Visually noisy
+Makes the primary CTA less obvious
+Customer Management: Download Template | Export | Import | Add Customer → the primary action (Add Customer) gets lost
+Documents page likely has similar bloat
+Proposal cards: Send to Customer | Accept Proposal | Reject → 3 buttons when only 1 is primary
+
+Rule: Max 2 visible buttons per action bar — one primary (CTA), optionally one secondary. Everything else goes into a ⋯ More dropdown.
+Reference Pattern (from Booking Feed)
+┌─────────────────────────────────────────────────────────────────────┐
+│  🚚  Freight Exchange                    [Primary CTA]  [⋯ More ▼]   │
+│      28 shipments · 9 urgent                                         │
+│                                                                       │
+│  ┌──────────────────────────────────────┐  ┌──────────┐ ┌──────────┐│
+│  │ 🔍 Search routes, cargo, keywords... │  │All status▼│ │All types▼││
+│  └──────────────────────────────────────┘  └──────────┘ └──────────┘│
+└─────────────────────────────────────────────────────────────────────┘
+Characteristics:
+
+Title + subtitle + inline stats (28 shipments · 9 urgent)
+Max 2 buttons right of title (primary + overflow menu)
+Single row for search + filters
+Consistent dropdown styling (h-10, subtle border, chevron icon, visible placeholder)
+Light background, no heavy cards
+
+Required Fixes
+1. Create shared <PageHeader /> component
+File: client/src/components/shared/PageHeader.tsx
+tsximport { LucideIcon } from 'lucide-react';
+import { ReactNode } from 'react';
+
+interface PageHeaderProps {
+  icon?: LucideIcon;
+  title: string;
+  subtitle?: string;
+  stats?: { label: string; value: string | number; highlight?: boolean }[];
+  primaryAction?: ReactNode;   // 1 main CTA button
+  moreMenu?: ReactNode;         // <ActionMenu /> for secondary actions
+}
+
+export function PageHeader({ icon: Icon, title, subtitle, stats, primaryAction, moreMenu }: PageHeaderProps) {
+  return (
+    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+      <div className="flex items-start gap-3 min-w-0">
+        {Icon && (
+          <div className="mt-1 text-teal-500 flex-shrink-0">
+            <Icon className="w-6 h-6" />
+          </div>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-2xl md:text-3xl font-bold font-['Syne'] text-[#0B1629] dark:text-white truncate">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 font-['DM_Sans']">
+              {subtitle}
+            </p>
+          )}
+          {stats && stats.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-sm">
+              {stats.map((s, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  {i > 0 && <span className="text-slate-400">·</span>}
+                  <span className={s.highlight ? 'text-orange-500 font-medium' : 'text-slate-500'}>
+                    {s.value} {s.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {(primaryAction || moreMenu) && (
+        <div className="flex gap-2 flex-shrink-0">
+          {primaryAction}
+          {moreMenu}
+        </div>
+      )}
+    </div>
+  );
+}
+2. Create shared <ActionMenu /> component (for overflow button consolidation)
+File: client/src/components/shared/ActionMenu.tsx
+Uses shadcn/ui DropdownMenu. Replaces horizontal button overflow.
+tsximport { MoreHorizontal, LucideIcon } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+
+export interface ActionMenuItem {
+  label: string;
+  icon?: LucideIcon;
+  onClick: () => void;
+  variant?: 'default' | 'destructive';
+  separator?: boolean; // renders a separator BEFORE this item
+}
+
+interface ActionMenuProps {
+  items: ActionMenuItem[];
+  label?: string; // optional label next to the ⋯ icon (e.g. "More")
+  align?: 'start' | 'end';
+}
+
+export function ActionMenu({ items, label, align = 'end' }: ActionMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="h-10 gap-1">
+          <MoreHorizontal className="w-4 h-4" />
+          {label && <span className="hidden sm:inline">{label}</span>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-56">
+        {items.map((item, idx) => (
+          <div key={idx}>
+            {item.separator && <DropdownMenuSeparator />}
+            <DropdownMenuItem
+              onClick={item.onClick}
+              className={item.variant === 'destructive' ? 'text-red-600 focus:text-red-600' : ''}
+            >
+              {item.icon && <item.icon className="w-4 h-4 mr-2" />}
+              {item.label}
+            </DropdownMenuItem>
+          </div>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+3. Create shared <FilterBar /> component
+File: client/src/components/shared/FilterBar.tsx
+tsximport { Search } from 'lucide-react';
+import { ReactNode } from 'react';
+
+interface FilterBarProps {
+  searchValue: string;
+  onSearchChange: (v: string) => void;
+  searchPlaceholder?: string;
+  filters?: ReactNode;
+  rightSlot?: ReactNode;
+}
+
+export function FilterBar({ searchValue, onSearchChange, searchPlaceholder = 'Search...', filters, rightSlot }: FilterBarProps) {
+  return (
+    <div className="flex flex-col lg:flex-row gap-3 mb-6">
+      <div className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <input
+          type="text"
+          value={searchValue}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={searchPlaceholder}
+          className="w-full h-10 pl-10 pr-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1a2332] text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+        />
+      </div>
+      {filters && <div className="flex flex-wrap gap-2">{filters}</div>}
+      {rightSlot && <div className="flex gap-2">{rightSlot}</div>}
+    </div>
+  );
+}
+4. Create shared <FilterSelect /> component (fixes empty dropdown bug)
+File: client/src/components/shared/FilterSelect.tsx
+tsximport { ChevronDown } from 'lucide-react';
+
+interface FilterSelectProps {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  placeholder: string; // REQUIRED — prevents empty dropdown bug
+  minWidth?: string;
+}
+
+export function FilterSelect({ value, onChange, options, placeholder, minWidth = 'min-w-[140px]' }: FilterSelectProps) {
+  return (
+    <div className={`relative ${minWidth}`}>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full h-10 pl-3 pr-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1a2332] text-sm text-slate-900 dark:text-white appearance-none focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 cursor-pointer"
+      >
+        <option value="">{placeholder}</option>
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+    </div>
+  );
+}
+5. Button Consolidation Rules
+Max 2 visible buttons per action bar. Apply these rules everywhere:
+Rule A: List page headers
+
+1 primary button (the main CTA, filled teal): e.g. "Add Customer", "Create Document", "Post Shipment"
+1 overflow menu (⋯ More dropdown): everything else — Export, Import, Download Template, Archive, Bulk Actions
+
+Rule B: Card-level actions (inside list items)
+
+1 primary button (the expected next step): e.g. "Accept Proposal", "Send Quote"
+1 overflow menu: secondary actions — Reject, Send to Customer, Duplicate, Archive, Delete
+
+Rule C: Destructive actions ALWAYS go in the menu
+
+Never put "Delete", "Reject", "Archive" as a standalone visible button — always inside ⋯ menu
+Use variant: 'destructive' so it renders in red
+Add a separator: true before destructive items to visually distance them
+
+6. Apply to Customer Management page
+Before: 4 buttons side-by-side (Download Template | Export | Import | Add Customer)
+After:
+tsx<PageHeader
+  icon={Users}
+  title="Customer Management"
+  subtitle="Manage your customer relationships and contact information"
+  stats={[
+    { label: 'total customers', value: customers.length },
+    { label: 'active', value: activeCustomers },
+  ]}
+  primaryAction={
+    <Button className="h-10 bg-teal-500 hover:bg-teal-600">
+      <Plus className="w-4 h-4 mr-1" /> Add Customer
+    </Button>
+  }
+  moreMenu={
+    <ActionMenu
+      label="More"
+      items={[
+        { label: 'Import Customers', icon: Upload, onClick: handleImport },
+        { label: 'Export Customers', icon: FileSpreadsheet, onClick: handleExport },
+        { label: 'Download Template', icon: Download, onClick: handleTemplate },
+      ]}
+    />
+  }
+/>
+
+<FilterBar
+  searchValue={search}
+  onSearchChange={setSearch}
+  searchPlaceholder="Search customers..."
+  filters={
+    <>
+      <FilterSelect
+        value={customerFilter}
+        onChange={setCustomerFilter}
+        placeholder="All Customers"
+        options={[
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ]}
+      />
+      <FilterSelect
+        value={cityFilter}
+        onChange={setCityFilter}
+        placeholder="Filter by City"
+        options={cityOptions}
+      />
+    </>
+  }
+  rightSlot={<GridListToggle view={view} onChange={setView} />}
+/>
+Empty state buttons at bottom ("Add Customer" + "Import Customers") — keep both visible since it's a guided empty state.
+7. Apply to Shipment Proposals page (fix Image 2 bug + card buttons)
+Header:
+tsx<PageHeader
+  title="Shipment Proposals"
+  subtitle="Review and manage proposals from carriers"
+  stats={[{ label: 'proposals found', value: proposals.length }]}
+/>
+
+<FilterBar
+  searchValue={search}
+  onSearchChange={setSearch}
+  searchPlaceholder="Search proposals..."
+  filters={
+    <>
+      <FilterSelect
+        value={statusFilter}
+        onChange={setStatusFilter}
+        placeholder="All statuses"
+        options={[
+          { value: 'pending', label: 'Pending' },
+          { value: 'accepted', label: 'Accepted' },
+          { value: 'rejected', label: 'Rejected' },
+        ]}
+      />
+      <FilterSelect
+        value={serviceFilter}
+        onChange={setServiceFilter}
+        placeholder="All service types"
+        options={[
+          { value: 'standard', label: 'Standard' },
+          { value: 'express', label: 'Express' },
+          { value: 'ftl', label: 'FTL' },
+          { value: 'ltl', label: 'LTL' },
+        ]}
+      />
+    </>
+  }
+/>
+Proposal card actions — consolidate:
+Before: Send to Customer | Accept Proposal | Reject (3 buttons)
+After:
+tsx<div className="flex items-center gap-2 mt-4">
+  <Button className="bg-teal-500 hover:bg-teal-600" onClick={handleAccept}>
+    <Check className="w-4 h-4 mr-1" /> Accept Proposal
+  </Button>
+  <ActionMenu
+    items={[
+      { label: 'Send to Customer', icon: Send, onClick: handleSend },
+      { label: 'View Details', icon: Eye, onClick: handleView },
+      { label: 'Reject Proposal', icon: X, onClick: handleReject, variant: 'destructive', separator: true },
+    ]}
+  />
+</div>
+8. Apply to remaining list pages
+Go through each page and apply the same 2-button-max rule:
+PagePrimaryMove to ⋯ MoreShipmentsCreate ShipmentExport, Import, Bulk ArchiveBookingsNew BookingExport, Filter PresetsFleet ManagementAdd VehicleExport Fleet, Import CSV, Bulk Update StatusWarehousesAdd WarehouseExport, ImportDocumentsCreate DocumentDownload Templates, Bulk Export, Archive OldProposals(none — list only)Export
+9. Apply to card/row-level actions everywhere
+For each list item with multiple buttons:
+
+Keep 1 primary button visible
+Move everything else into a ⋯ icon-only menu (no label on cards to save space)
+
+Example — shipment card:
+
+Visible: Track Shipment (primary)
+Menu: View Details, Edit, Duplicate, Send Update, Archive, Delete
+
+⚠ DO NOT
+
+Touch the Booking Feed / Freight Exchange page — it's the reference
+Render more than 2 buttons side-by-side in any action bar
+Put destructive actions (Delete, Reject, Archive) as standalone visible buttons
+Leave any <select> without a visible placeholder option
+Hardcode pixel widths that break mobile (min-w-[Xpx] above 140px without testing 375px)
+Remove the md: / lg: responsive prefixes
+Use heavy bordered cards around the search bar
+Forget to import DropdownMenu components from shadcn/ui (already available per session notes)
+
+Responsive Behavior
+
+Mobile (<768px): Title stacks above actions. Primary button + ⋯ menu remain inline (saves space vs 4 stacked buttons). Filters wrap below search.
+Tablet (768–1024px): Actions inline with title. Filters inline below search.
+Desktop (≥1024px): Everything one row — title+actions top, search+filters one line.
+
+Brand Tokens
+
+Navy #0B1629 for primary text
+Teal #00C9B1 for primary buttons, focus rings, accents
+Slate 200/700 for borders
+Orange for urgent/highlight stats
+Red red-600 for destructive menu items
+Fonts: Syne headings, DM Sans body
+Dark mode: bg-[#0B1629] page, bg-[#1a2332] inputs, bg-[#1a2332] dropdown menus
+
+Acceptance Criteria
+Visual consistency
+
+ Every list page uses <PageHeader /> and <FilterBar /> — no one-off headers
+ Every header has at most 2 visible buttons (primary + ⋯ More)
+ No empty/blank dropdowns — every <select> shows a placeholder
+ Shipment Proposals filters now show "All statuses" and "All service types"
+ Customer Management header matches Booking Feed layout
+ Booking Feed page unchanged
+
+Button consolidation
+
+ Customer Management: 4 buttons → 1 primary + ⋯ More with Import/Export/Template
+ Proposal cards: 3 buttons → 1 primary + ⋯ menu with Send to Customer + Reject (destructive)
+ All destructive actions (Delete, Reject, Archive) are inside menus, rendered in red
+ All list-item cards have ≤ 2 visible buttons
+
+Responsive
+
+ 375px viewport: no horizontal scroll, primary button + ⋯ fit on one row
+ 768px viewport: filters inline, actions inline with title
+ 1440px viewport: modal/header centered, comfortable spacing
+
+Dark mode
+
+ All components tested in light AND dark mode
+ Dropdown menus: bg-white dark:bg-[#1a2332], border preserved
+ Destructive items readable in both modes
+
+Files to Create
+
+client/src/components/shared/PageHeader.tsx
+client/src/components/shared/FilterBar.tsx
+client/src/components/shared/FilterSelect.tsx
+client/src/components/shared/ActionMenu.tsx
+
+Files to Modify
+
+client/src/pages/Customers.tsx
+client/src/pages/Proposals.tsx
+client/src/pages/Shipments.tsx
+client/src/pages/Bookings.tsx
+client/src/pages/Fleet.tsx (or FleetManagement.tsx)
+client/src/pages/Warehouses.tsx
+client/src/pages/Documents.tsx
+Any card components with 3+ buttons: ProposalCard.tsx, ShipmentCard.tsx, CustomerCard.tsx, VehicleCard.tsx, WarehouseCard.tsx, DocumentCard.tsx
+
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  sleep 3 && \
+  curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+Verify bundle reached users
+bashls ~/FreightMindProduction/dist/public/assets/index-*.js
+curl -s https://freightmind.co/ | grep -oE 'index-[A-Za-z0-9_]+\.js'
+# Hashes MUST match
+CloudFront invalidation
+AWS Console → CloudFront → E236BKD426PNKF → Invalidations → Path /* → wait for Completed.
+Smoke test (incognito)
+
+/proposals — verify dropdowns show "All statuses" / "All service types"; proposal card shows 1 button + ⋯ menu with Reject in red
+/customers — verify header has only "Add Customer" + ⋯ More; menu contains Import/Export/Template
+/booking-feed — verify untouched
+Each list page — verify ≤ 2 buttons in header
+Resize to 375px — no horizontal scroll, buttons fit
+Dark mode toggle — all pages coherent, menus readable
+

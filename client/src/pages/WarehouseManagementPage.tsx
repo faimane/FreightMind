@@ -47,6 +47,8 @@ import {
   Target,
   Activity
 } from 'lucide-react';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ActionMenu } from '@/components/shared/ActionMenu';
 
 interface InventoryItem {
   id: number;
@@ -832,70 +834,38 @@ export default function WarehouseManagementPage() {
   return (
     <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">
-            {t('warehouse.title')}
-          </h1>
-          <p className="text-sm lg:text-base text-gray-600 mt-1">
-            {t('warehouse.subtitle')}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
-            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
-              <Package className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{inventoryData?.items?.length || 0} {t('warehouse.totalItems').toLowerCase()}</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
-              <AlertTriangle className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{reorderAlerts?.alerts?.length || 0} {t('warehouse.alerts').toLowerCase()}</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <Button
-            variant="outline"
-            onClick={downloadTemplate}
-            className="flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('warehouse.downloadTemplate')}</span>
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2"
-            disabled={importMutation.isPending}
-          >
-            <Upload className="w-4 h-4" />
-            <span className="hidden sm:inline">
-              {importMutation.isPending ? t('warehouse.adding') : t('warehouse.importData')}
-            </span>
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={handleFileImport}
-            className="hidden"
-          />
-          <Button
-            onClick={() => setShowAddWarehouse(true)}
-            variant="outline"
-            className="flex items-center gap-2"
-          >
-            <Building className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('warehouse.addWarehouse')}</span>
-          </Button>
-          <Button
-            onClick={() => setShowAddItem(true)}
-            className="flex items-center gap-2"
-          >
+      <PageHeader
+        icon={Warehouse}
+        title={t('warehouse.title')}
+        subtitle={t('warehouse.subtitle')}
+        stats={[
+          { label: t('warehouse.totalItems').toLowerCase(), value: inventoryData?.items?.length || 0 },
+          { label: t('warehouse.alerts').toLowerCase(), value: reorderAlerts?.alerts?.length || 0, highlight: (reorderAlerts?.alerts?.length || 0) > 0 },
+        ]}
+        primaryAction={
+          <Button onClick={() => setShowAddItem(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('warehouse.addItem')}</span>
+            <span>{t('warehouse.addItem')}</span>
           </Button>
-        </div>
-      </div>
+        }
+        moreMenu={
+          <ActionMenu
+            label="More"
+            items={[
+              { label: t('warehouse.addWarehouse'), icon: Building, onClick: () => setShowAddWarehouse(true) },
+              { label: importMutation.isPending ? t('warehouse.adding') : t('warehouse.importData'), icon: Upload, onClick: () => fileInputRef.current?.click() },
+              { label: t('warehouse.downloadTemplate'), icon: Download, onClick: downloadTemplate },
+            ]}
+          />
+        }
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        onChange={handleFileImport}
+        className="hidden"
+      />
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">

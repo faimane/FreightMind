@@ -3,12 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import { Search, MapPin, Calendar, DollarSign, Truck, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { MapPin, Calendar, DollarSign, Truck, CheckCircle, XCircle, Clock, Send, X } from 'lucide-react';
 import { format } from 'date-fns';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { FilterBar } from '@/components/shared/FilterBar';
+import { FilterSelect } from '@/components/shared/FilterSelect';
+import { ActionMenu } from '@/components/shared/ActionMenu';
 
 interface Proposal {
   id: number;
@@ -34,8 +36,8 @@ export default function ProposalsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all_statuses');
-  const [carrierFilter, setCarrierFilter] = useState('all_carriers');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [carrierFilter, setCarrierFilter] = useState('');
 
   // Fetch all proposals
   const { data: proposalsData, isLoading } = useQuery({
@@ -130,8 +132,8 @@ export default function ProposalsPage() {
       proposal.booking?.destination?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       proposal.proposedShipmentType.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesStatus = statusFilter === 'all_statuses' || proposal.status === statusFilter;
-    const matchesCarrier = carrierFilter === 'all_carriers' || proposal.carrier === carrierFilter;
+    const matchesStatus = statusFilter === '' || proposal.status === statusFilter;
+    const matchesCarrier = carrierFilter === '' || proposal.carrier === carrierFilter;
     
     return matchesSearch && matchesStatus && matchesCarrier;
   });
@@ -167,51 +169,39 @@ export default function ProposalsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Shipment Proposals</h1>
-        <p className="text-gray-600 dark:text-gray-300">Review and manage proposals from carriers</p>
-      </div>
+      <PageHeader
+        icon={Truck}
+        title="Shipment Proposals"
+        subtitle="Review and manage proposals from carriers"
+        stats={[{ label: 'proposals found', value: filteredProposals.length }]}
+      />
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-4 h-4" />
-          <Input
-            placeholder="Search proposals..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all_statuses">All Statuses</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="accepted">Accepted</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select value={carrierFilter} onValueChange={setCarrierFilter}>
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by carrier" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all_carriers">All Carriers</SelectItem>
-            {uniqueCarriers.map((carrier) => (
-              <SelectItem key={carrier} value={carrier}>{carrier}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center">
-          {filteredProposals.length} proposals found
-        </div>
-      </div>
+      <FilterBar
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        searchPlaceholder="Search proposals..."
+        filters={
+          <>
+            <FilterSelect
+              value={statusFilter}
+              onChange={setStatusFilter}
+              placeholder="All statuses"
+              options={[
+                { value: 'pending', label: 'Pending' },
+                { value: 'accepted', label: 'Accepted' },
+                { value: 'rejected', label: 'Rejected' },
+              ]}
+            />
+            <FilterSelect
+              value={carrierFilter}
+              onChange={setCarrierFilter}
+              placeholder="All carriers"
+              options={uniqueCarriers.map((carrier) => ({ value: carrier, label: carrier }))}
+              minWidth="min-w-[160px]"
+            />
+          </>
+        }
+      />
 
       {/* Proposals Grid */}
       <div className="grid gap-6">
@@ -298,38 +288,32 @@ export default function ProposalsPage() {
                 </div>
 
                 {proposal.status === 'pending' && (
-                  <div className="flex flex-col lg:flex-row gap-2 lg:gap-3">
-                    <Button
-                      onClick={() => sendProposalMutation.mutate(proposal.id)}
-                      disabled={sendProposalMutation.isPending}
-                      className="bg-blue-600 hover:bg-blue-700 text-white w-full lg:w-auto"
-                      size="sm"
-                    >
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Send to Customer</span>
-                      <span className="lg:hidden">Send</span>
-                    </Button>
+                  <div className="flex items-center gap-2 mt-4">
                     <Button
                       onClick={() => acceptProposalMutation.mutate(proposal.id)}
                       disabled={acceptProposalMutation.isPending}
-                      className="bg-green-600 hover:bg-green-700 text-white w-full lg:w-auto"
+                      className="bg-teal-500 hover:bg-teal-600 text-white"
                       size="sm"
                     >
                       <CheckCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Accept Proposal</span>
-                      <span className="lg:hidden">Accept</span>
+                      Accept Proposal
                     </Button>
-                    <Button
-                      onClick={() => rejectProposalMutation.mutate(proposal.id)}
-                      disabled={rejectProposalMutation.isPending}
-                      variant="outline"
-                      className="border-red-600 text-red-600 hover:bg-red-50 w-full lg:w-auto"
-                      size="sm"
-                    >
-                      <XCircle className="w-4 h-4 mr-2" />
-                      <span className="hidden lg:inline">Reject</span>
-                      <span className="lg:hidden">Reject</span>
-                    </Button>
+                    <ActionMenu
+                      items={[
+                        {
+                          label: 'Send to Customer',
+                          icon: Send,
+                          onClick: () => sendProposalMutation.mutate(proposal.id),
+                        },
+                        {
+                          label: 'Reject Proposal',
+                          icon: X,
+                          onClick: () => rejectProposalMutation.mutate(proposal.id),
+                          variant: 'destructive',
+                          separator: true,
+                        },
+                      ]}
+                    />
                   </div>
                 )}
               </CardContent>

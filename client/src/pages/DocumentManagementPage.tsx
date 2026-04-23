@@ -32,6 +32,8 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PremiumFeatureLock } from '@/components/PremiumFeatureLock';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ActionMenu } from '@/components/shared/ActionMenu';
 
 interface DocumentTemplate {
   id: string;
@@ -581,20 +583,27 @@ export default function DocumentManagementPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white dark:bg-gradient-to-br dark:from-gray-900 dark:to-gray-800 p-4 sm:p-6">
       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white truncate">Document Management</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1 text-sm sm:text-base">Create, manage, and generate shipping documents</p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-            <Dialog open={showGenerateDocument} onOpenChange={setShowGenerateDocument}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2 w-full sm:w-auto justify-center">
-                  <Download className="h-4 w-4" />
-                  <span className="hidden xs:inline">Generate Document</span>
-                  <span className="xs:hidden">Generate</span>
-                </Button>
-              </DialogTrigger>
+        <PageHeader
+          icon={FileText}
+          title="Document Management"
+          subtitle="Create, manage, and generate shipping documents"
+          primaryAction={
+            <Button onClick={() => setShowCreateDocument(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
+              <Plus className="h-4 w-4" />
+              Create Document
+            </Button>
+          }
+          moreMenu={
+            <ActionMenu
+              label="More"
+              items={[
+                { label: 'Generate from Shipment', icon: Download, onClick: () => setShowGenerateDocument(true) },
+              ]}
+            />
+          }
+        />
+
+        <Dialog open={showGenerateDocument} onOpenChange={setShowGenerateDocument}>
               <DialogContent className="max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Generate Document</DialogTitle>
@@ -770,15 +779,7 @@ export default function DocumentManagementPage() {
               </DialogContent>
             </Dialog>
             
-            <Dialog open={showCreateDocument} onOpenChange={setShowCreateDocument}>
-              <DialogTrigger asChild>
-                <Button className="flex items-center gap-2 w-full sm:w-auto justify-center">
-                  <Plus className="h-4 w-4" />
-                  <span className="hidden xs:inline">Create Document</span>
-                  <span className="xs:hidden">Create</span>
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DialogTrigger>
+        <Dialog open={showCreateDocument} onOpenChange={setShowCreateDocument}>
             <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Document</DialogTitle>
@@ -1331,8 +1332,6 @@ export default function DocumentManagementPage() {
               </form>
             </DialogContent>
           </Dialog>
-          </div>
-        </div>
 
         <Tabs defaultValue="documents" className="space-y-4 sm:space-y-6">
           <TabsList className="grid w-full grid-cols-2 h-auto">

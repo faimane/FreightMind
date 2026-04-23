@@ -38,6 +38,8 @@ import {
   Package,
   ExternalLink
 } from 'lucide-react';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ActionMenu } from '@/components/shared/ActionMenu';
 import { useLocation } from 'wouter';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -435,30 +437,22 @@ export default function FleetManagementPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white p-4 sm:p-6 overflow-x-hidden">
       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{t('fleet.title')}</h1>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">{t('fleet.subtitle', 'Manage your vehicle fleet and maintenance schedules')}</p>
-          </div>
-          <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
-            <div className="flex-1 sm:flex-none w-72">
-              <AddressAutocomplete
-                placeholder={t('fleet.placeholders.searchVehicleLocations')}
-                onAddressSelect={(address: any) => {
-                  console.log('Selected address:', address);
-                  // Note: Live tracking features temporarily disabled
-                }}
-                className="w-full"
-              />
-            </div>
-            <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
-              <DialogTrigger asChild>
-                <Button className="flex items-center gap-2 flex-1 sm:flex-none" size="sm">
-                  <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t('fleet.addVehicle')}</span>
-                  <span className="sm:hidden">{t('common.add')}</span>
-                </Button>
-              </DialogTrigger>
+        <PageHeader
+          icon={Package}
+          title={t('fleet.title')}
+          subtitle={t('fleet.subtitle', 'Manage your vehicle fleet and maintenance schedules')}
+          stats={[
+            { label: 'vehicles', value: vehicles.length },
+            { label: 'active', value: vehicles.filter((v: any) => v.status === 'active').length },
+          ]}
+          primaryAction={
+            <Button onClick={() => setShowAddVehicle(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
+              <Plus className="w-4 h-4" />
+              <span>{t('fleet.addVehicle')}</span>
+            </Button>
+          }
+        />
+        <Dialog open={showAddVehicle} onOpenChange={setShowAddVehicle}>
               <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto mx-auto">
                 <DialogHeader>
                   <DialogTitle>{t('fleet.addVehicle')}</DialogTitle>

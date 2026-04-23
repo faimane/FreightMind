@@ -15,6 +15,9 @@ import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationMap } from '@/components/ShipmentMap';
 import { apiRequest } from '@/lib/queryClient';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { FilterBar } from '@/components/shared/FilterBar';
+import { FilterSelect } from '@/components/shared/FilterSelect';
 
 interface RouteDirection {
   instruction: string;
@@ -625,27 +628,30 @@ export default function ShipmentManagementPage() {
     );
   }
 
+  const docShipment = filteredShipments?.find((s: any) => s.id === activeDocumentShipmentId);
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <div className="mx-auto max-w-7xl px-4 py-8">
         {/* Header */}
-        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
-              Shipment Management
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400">
-              Track and manage all your shipments from one central location.
-            </p>
-          </div>
-          
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <DialogTrigger asChild>
-              <Button size="lg" className="bg-blue-600 hover:bg-blue-700">
-                <Plus className="w-5 h-5 mr-2" />
-                {t('shipments.createNew', 'Create Shipment')}
-              </Button>
-            </DialogTrigger>
+        <PageHeader
+          icon={Package}
+          title="Shipment Management"
+          subtitle="Track and manage all your shipments from one central location."
+          stats={[
+            { label: 'total', value: shipments.length },
+            { label: 'in transit', value: shipments.filter((s: any) => s.status === 'in_transit').length },
+            { label: 'delayed', value: shipments.filter((s: any) => s.status === 'delayed').length, highlight: shipments.filter((s: any) => s.status === 'delayed').length > 0 },
+          ]}
+          primaryAction={
+            <Button onClick={() => setShowCreateDialog(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
+              <Plus className="w-4 h-4" />
+              {t('shipments.createNew', 'Create Shipment')}
+            </Button>
+          }
+        />
+
+        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -784,7 +790,6 @@ export default function ShipmentManagementPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 md:gap-6 mb-6 sm:mb-8">
@@ -850,20 +855,24 @@ export default function ShipmentManagementPage() {
         </div>
 
         {/* Filters */}
-        <div className="mb-6 flex flex-col sm:flex-row gap-4">
-          <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-            <SelectTrigger className="w-full sm:w-[200px]">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Shipments</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="in_transit">In Transit</SelectItem>
-              <SelectItem value="delivered">Delivered</SelectItem>
-              <SelectItem value="delayed">Delayed</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <FilterBar
+          searchValue=""
+          onSearchChange={() => {}}
+          searchPlaceholder="Search shipments..."
+          filters={
+            <FilterSelect
+              value={selectedStatus === 'all' ? '' : selectedStatus}
+              onChange={(v) => setSelectedStatus(v || 'all')}
+              placeholder="All Shipments"
+              options={[
+                { value: 'pending', label: 'Pending' },
+                { value: 'in_transit', label: 'In Transit' },
+                { value: 'delivered', label: 'Delivered' },
+                { value: 'delayed', label: 'Delayed' },
+              ]}
+            />
+          }
+        />
 
         {/* GPS Location Sharing & Route Optimization */}
         <div className="mb-8">
@@ -1350,47 +1359,42 @@ export default function ShipmentManagementPage() {
       </div>
 
       {/* Documents Dialog — single controlled instance, prevents overlapping modals */}
-      {(() => {
-        const docShipment = filteredShipments?.find((s: any) => s.id === activeDocumentShipmentId);
-        return (
-          <Dialog open={activeDocumentShipmentId !== null} onOpenChange={(open) => { if (!open) setActiveDocumentShipmentId(null); }}>
-            <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-              <DialogHeader>
-                <DialogTitle>Shipment Documents</DialogTitle>
-                <DialogDescription>
-                  {docShipment ? `Download documents for shipment ${docShipment.trackingNumber}` : 'Download shipment documents'}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3 py-2">
-                <Button
-                  variant="outline"
-                  className="w-full justify-start min-h-[44px]"
-                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Bill of Lading'); }}
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Bill of Lading
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start min-h-[44px]"
-                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Commercial Invoice'); }}
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Commercial Invoice
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start min-h-[44px]"
-                  onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Packing List'); }}
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Packing List
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        );
-      })()}
+      <Dialog open={activeDocumentShipmentId !== null} onOpenChange={(open) => { if (!open) setActiveDocumentShipmentId(null); }}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>Shipment Documents</DialogTitle>
+            <DialogDescription>
+              {docShipment ? `Download documents for shipment ${docShipment.trackingNumber}` : 'Download shipment documents'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <Button
+              variant="outline"
+              className="w-full justify-start min-h-[44px]"
+              onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Bill of Lading'); }}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Bill of Lading
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start min-h-[44px]"
+              onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Commercial Invoice'); }}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Commercial Invoice
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start min-h-[44px]"
+              onClick={() => { if (activeDocumentShipmentId) handleDownloadDocument(activeDocumentShipmentId, 'Packing List'); }}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Packing List
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Shipment Dialog */}
       <Dialog open={!!editingShipment} onOpenChange={(open) => !open && setEditingShipment(null)}>

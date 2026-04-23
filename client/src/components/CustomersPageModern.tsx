@@ -33,6 +33,10 @@ import {
   Package,
   DollarSign
 } from 'lucide-react';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ActionMenu } from '@/components/shared/ActionMenu';
+import { FilterBar } from '@/components/shared/FilterBar';
+import { FilterSelect } from '@/components/shared/FilterSelect';
 import * as ExcelJS from 'exceljs';
 
 interface Customer {
@@ -586,45 +590,34 @@ export function CustomersPageModern() {
   return (
     <div className="space-y-4 lg:space-y-6 p-4 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 truncate">{t('customers.title')}</h1>
-          <p className="text-sm lg:text-base text-gray-600 mt-1">{t('customers.subtitle')}</p>
-          <div className="flex flex-wrap items-center gap-2 lg:gap-4 mt-2">
-            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
-              <Users className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{customers.length} {t('customers.stats.totalCustomers').toLowerCase()}</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs lg:text-sm text-gray-500">
-              <CheckCircle className="w-3 h-3 lg:w-4 lg:h-4" />
-              <span>{customers.filter((c: Customer) => c.status === 'active').length} {t('customers.status.active').toLowerCase()}</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <Button
-            variant="outline"
-            onClick={downloadTemplate}
-            className="flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            {t('customers.actions.downloadTemplate')}
+      <PageHeader
+        icon={Users}
+        title={t('customers.title')}
+        subtitle={t('customers.subtitle')}
+        stats={[
+          { label: t('customers.stats.totalCustomers').toLowerCase(), value: customers.length },
+          { label: t('customers.status.active').toLowerCase(), value: customers.filter((c: Customer) => c.status === 'active').length },
+        ]}
+        primaryAction={
+          <Button onClick={() => setShowCreateForm(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
+            <Plus className="w-4 h-4" />
+            <span>{t('customers.addNew')}</span>
           </Button>
-          <Button
-            variant="outline"
-            onClick={exportCustomers}
-            className="flex items-center gap-2"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            {t('customers.actions.export')}
-          </Button>
-          <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
-            <DialogTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2">
-                <Upload className="w-4 h-4" />
-                {t('customers.actions.import')}
-              </Button>
-            </DialogTrigger>
+        }
+        moreMenu={
+          <ActionMenu
+            label="More"
+            items={[
+              { label: t('customers.actions.import'), icon: Upload, onClick: () => setShowImportDialog(true) },
+              { label: t('customers.actions.export'), icon: FileSpreadsheet, onClick: exportCustomers },
+              { label: t('customers.actions.downloadTemplate'), icon: Download, onClick: downloadTemplate },
+            ]}
+          />
+        }
+      />
+
+      {/* Import Dialog (controlled) */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -771,71 +764,53 @@ export function CustomersPageModern() {
               </div>
             </DialogContent>
           </Dialog>
-          <Button onClick={() => setShowCreateForm(true)} className="flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            {t('customers.addNew')}
-          </Button>
-        </div>
-      </div>
 
       {/* Search and Filters */}
-      <Card>
-        <CardContent className="p-4 lg:p-6">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <Input
-                  placeholder={t('customers.search')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 text-sm lg:text-base"
-                />
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
-              >
-                <option value="all">{t('customers.filters.all')}</option>
-                <option value="active">{t('customers.status.active')}</option>
-                <option value="inactive">{t('customers.status.inactive')}</option>
-              </select>
-              <select
-                value={cityFilter}
-                onChange={(e) => setCityFilter(e.target.value)}
-                className="w-full sm:w-[140px] px-3 py-2 border border-gray-300 rounded-md text-sm bg-white"
-              >
-                <option value="all">{t('customers.filters.byCity')}</option>
-                {uniqueCities.map((city) => (
-                  <option key={String(city)} value={String(city)}>{String(city)}</option>
-                ))}
-              </select>
-              <div className="flex border border-gray-300 rounded-md">
-                <Button
-                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('grid')}
-                  className="rounded-r-none px-2 lg:px-3"
-                >
-                  <Grid className="w-3 h-3 lg:w-4 lg:h-4" />
-                  <span className="ml-1 hidden sm:inline">{t('common.grid', 'Grid')}</span>
-                </Button>
-                <Button
-                  variant={viewMode === 'table' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('table')}
-                  className="rounded-l-none"
-                >
-                  <List className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
+      <FilterBar
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={t('customers.search')}
+        filters={
+          <>
+            <FilterSelect
+              value={statusFilter === 'all' ? '' : statusFilter}
+              onChange={(v) => setStatusFilter(v || 'all')}
+              placeholder={t('customers.filters.all')}
+              options={[
+                { value: 'active', label: t('customers.status.active') },
+                { value: 'inactive', label: t('customers.status.inactive') },
+              ]}
+            />
+            <FilterSelect
+              value={cityFilter === 'all' ? '' : cityFilter}
+              onChange={(v) => setCityFilter(v || 'all')}
+              placeholder={t('customers.filters.byCity')}
+              options={uniqueCities.map((city) => ({ value: String(city), label: String(city) }))}
+            />
+          </>
+        }
+        rightSlot={
+          <div className="flex border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+              className="rounded-none h-10 px-3"
+            >
+              <Grid className="w-4 h-4" />
+              <span className="ml-1 hidden sm:inline">{t('common.grid', 'Grid')}</span>
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              className="rounded-none h-10 px-3 border-l border-slate-200 dark:border-slate-700"
+            >
+              <List className="w-4 h-4" />
+            </Button>
           </div>
-        </CardContent>
-      </Card>
+        }
+      />
 
       {/* Customer List */}
       {isLoading ? (
