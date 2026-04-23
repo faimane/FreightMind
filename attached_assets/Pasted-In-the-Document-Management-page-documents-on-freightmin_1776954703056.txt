@@ -1,0 +1,194 @@
+In the Document Management page (/documents) on freightmind.co, clicking "Create Document" or "Use Template" (Bill of Lading, Packing List, Commercial Invoice, Delivery Order, Air Waybill) opens a modal with an Items section for line items. The current implementation has severe layout bugs in production. This prompt fixes them without breaking the existing responsive behavior of the app.
+Bugs to Fix
+Bug 1: Items grid columns are too narrow and truncate content
+
+Unit field shows "bo..." (truncated from "boxes", "pallets")
+Description field shows "Item descrip..." — too narrow for real product names
+Weight (kg) and Value (USD) labels wrap to 2 lines
+Current 5-column grid (Description | Qty | Unit | Weight | Value) does not fit the modal width
+
+Bug 2: Validation warning breaks layout
+
+When Value (USD) = 0, the helper text "Value is 0 — confirm if correct" renders as a vertical stack of 1-2 words per line under the Value column
+The warning must be a subtle single-line inline hint, NOT a layout-breaking message
+
+Bug 3: Modal is too narrow on desktop, not properly responsive on mobile
+
+Modal appears ~400-500px wide on desktop but needs ~672px for the form
+On mobile (<768px), the form must stack vertically — all fields full width
+No horizontal scroll at any viewport
+
+Responsive Requirements (NON-NEGOTIABLE)
+The fix must preserve FreightMind's mobile-first responsive behavior used elsewhere in the app (warehouse dialogs, driver dialogs, booking feed):
+
+Mobile (<768px): every field is 100% width, stacked vertically
+Tablet/Desktop (≥768px): grid activates, fields share rows
+Modal: max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto pattern (already used in warehouse/driver dialogs)
+
+⚠ Do NOT
+
+Add min-w-[Xpx] to any grid cell — it forces horizontal scroll on mobile
+Replace max-w-2xl with a fixed w-[672px] — that breaks mobile
+Remove the md: prefix from grid classes — that keeps desktop layout on mobile and causes the exact bug we're fixing
+Add whitespace-nowrap to labels, inputs, or the modal container — only the warning text needs it
+Hardcode pixel widths on inputs — always use w-full
+Use overflow-x-scroll as a "fix" — the layout must genuinely fit, not scroll
+
+Required Fixes
+1. Locate the component
+Likely files:
+
+client/src/components/DocumentCreateModal.tsx
+client/src/pages/Documents.tsx
+client/src/components/documents/ItemsSection.tsx
+
+Search for the strings Description *, Qty *, HS Code, or Value is 0 to find the exact file.
+2. Fix the modal container width
+tsx<DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
+
+max-w-2xl (672px) caps desktop width
+w-[95vw] ensures 5% margin on mobile, no edge-to-edge crushing
+max-h-[90vh] overflow-y-auto handles short viewports (landscape phones)
+
+3. Restructure the Items grid — responsive 2-row layout
+tsx{/* ROW 1: Description | Qty | Unit */}
+<div className="grid grid-cols-1 md:grid-cols-6 gap-3">
+  <div className="md:col-span-3">
+    <Label>Description *</Label>
+    <Input 
+      placeholder="e.g. Electronic components — model XYZ-123"
+      className="w-full"
+    />
+  </div>
+  <div className="md:col-span-1">
+    <Label>Qty *</Label>
+    <Input type="number" min="1" className="w-full" />
+  </div>
+  <div className="md:col-span-2">
+    <Label>Unit *</Label>
+    <Select>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select unit" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="boxes">Boxes</SelectItem>
+        <SelectItem value="pallets">Pallets</SelectItem>
+        <SelectItem value="pieces">Pieces</SelectItem>
+        <SelectItem value="kg">Kilograms</SelectItem>
+        <SelectItem value="cartons">Cartons</SelectItem>
+        <SelectItem value="containers">Containers</SelectItem>
+      </SelectContent>
+    </Select>
+  </div>
+</div>
+
+{/* ROW 2: Weight | Value | HS Code */}
+<div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+  <div>
+    <Label>Weight (kg) *</Label>
+    <Input type="number" step="0.01" min="0" className="w-full" />
+  </div>
+  <div>
+    <Label>Value (USD)</Label>
+    <Input 
+      type="number" 
+      step="0.01" 
+      min="0" 
+      className="w-full"
+      onBlur={() => setValueTouched(true)}
+      onChange={(e) => setValue(parseFloat(e.target.value) || 0)}
+    />
+    {valueTouched && value === 0 && (
+      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 whitespace-nowrap">
+        ⚠ Value is 0 — confirm if correct
+      </p>
+    )}
+  </div>
+  <div>
+    <Label>HS Code</Label>
+    <Input placeholder="Optional (e.g. 8471.30)" className="w-full" />
+  </div>
+</div>
+4. Fix the validation warning (Bug 2)
+
+Use whitespace-nowrap ONLY on the warning <p> tag
+Use amber (not red) — it's a confirmation nudge, not an error
+Only show after the user has blurred the field (valueTouched state)
+Never show on initial form render
+
+tsxconst [valueTouched, setValueTouched] = useState(false);
+On mobile the warning fits easily because Value (USD) is full-width (~340px at 375px viewport). On desktop inside a 672px modal, the Value column is ~220px — still plenty for "⚠ Value is 0 — confirm if correct" on a single line.
+5. Unit dropdown must use proper Select component
+Do NOT use a narrow text input. Use shadcn/ui <Select> with SelectTrigger className="w-full" so it fills its grid cell at every breakpoint.
+6. Visual polish (FreightMind brand tokens)
+
+Section headers (Items, Shipper Info, etc.): navy #0B1629, font Syne
+Body text: font DM Sans
+Primary button "Add Item": teal #00C9B1 (already correct)
+Input borders: border-slate-300 focus:border-teal-500 focus:ring-teal-500
+Dark mode: modal bg-white dark:bg-[#0B1629], inputs bg-white dark:bg-[#1a2332]
+Keep the 📦 icon before "Items"
+
+7. "+ Add Item" button behavior
+Adds a new row below without breaking layout. Each item row should be wrapped in a border border-slate-200 rounded-lg p-4 mb-3 container with a small trash icon (top-right) to remove it. On mobile the trash icon stays clickable (min 44x44 touch target).
+Responsive Breakpoint Behavior (reference)
+ViewportDescriptionQtyUnitWeightValueHS CodeMobile (<768px)100%100%100%100%100%100%Tablet/Desktop (≥768px)3/6 cols1/6 col2/6 cols1/3 col1/3 col1/3 col
+Acceptance Criteria
+Functional
+
+ Modal opens with max-w-2xl w-[95vw] sizing
+ Unit field shows full words ("Boxes", "Pallets", "Containers") — no truncation at any viewport
+ Description field accommodates 50+ character product names
+ Weight (kg) and Value (USD) labels display on ONE line
+ "Value is 0" warning is a single-line hint, only appears after field blur
+ HS Code field remains optional and visible
+ "+ Add Item" button adds a new row below without breaking layout
+ Each item row is removable via trash icon
+
+Responsive (CRITICAL — test at each viewport)
+
+ 375px viewport (iPhone SE): all fields stack vertically, no horizontal scroll, warning text fits on one line, trash icon ≥44x44px
+ 414px viewport (iPhone 14 Pro Max): same stacked behavior, comfortable spacing
+ 768px viewport (iPad portrait): grid activates, Unit shows full words, 2-row layout visible
+ 1024px viewport (iPad landscape): modal centered, form balanced
+ 1440px viewport (desktop): modal capped at 672px, centered, form breathing
+ No horizontal scroll at any viewport between 320px and 2560px
+
+Dark mode
+
+ Light mode: white modal, navy labels, teal accents
+ Dark mode: navy modal (#0B1629), white labels, teal accents preserved
+
+Files likely to touch
+
+client/src/components/documents/* (Items section + parent modal)
+client/src/pages/Documents.tsx (if modal is defined inline)
+Any validation hook for the items array (e.g. useDocumentForm.ts)
+
+Deploy Commands
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  sleep 3 && \
+  curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+Verify bundle reached users
+bash# What's in dist
+ls ~/FreightMindProduction/dist/public/assets/index-*.js
+
+# What Nginx serves
+curl -s https://freightmind.co/ | grep -oE 'index-[A-Za-z0-9_]+\.js'
+The two hashes MUST match.
+CloudFront invalidation
+AWS Console → CloudFront → Distribution E236BKD426PNKF → Invalidations → Create → Path: /* → wait for Completed.
+Smoke test (incognito)
+
+Visit https://freightmind.co/documents
+Click "Create Document" → select "Bill of Lading" template
+Scroll to Items section
+Verify at desktop width: 2-row grid, no truncation, no wrapping labels
+Open Chrome DevTools → toggle device toolbar → test iPhone SE (375px), iPad (768px)
+Type in Value (USD), blur field → verify single-line warning appears
+Click "+ Add Item" → verify new row renders cleanly
+Toggle dark mode → verify colors preserved

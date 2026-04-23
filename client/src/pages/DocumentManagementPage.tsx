@@ -170,6 +170,7 @@ export default function DocumentManagementPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [valueTouchedItems, setValueTouchedItems] = useState<Set<number>>(new Set());
   const [documentForm, setDocumentForm] = useState({
     templateId: '',
     shipper: {
@@ -488,6 +489,7 @@ export default function DocumentManagementPage() {
     });
     setSelectedTemplate('');
     setSelectedShipment('');
+    setValueTouchedItems(new Set());
   };
 
   const addItem = () => {
@@ -777,7 +779,7 @@ export default function DocumentManagementPage() {
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
-            <DialogContent className="max-w-6xl mx-4 max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Document</DialogTitle>
                 <DialogDescription className="sr-only">
@@ -1009,51 +1011,67 @@ export default function DocumentManagementPage() {
                       </CardHeader>
                       <CardContent>
                         {documentForm.items.map((item, index) => (
-                          <div key={index} className="mb-4 p-4 border rounded overflow-x-auto">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                              <div className="col-span-2">
+                          <div key={index} className="relative border border-slate-200 dark:border-slate-700 rounded-lg p-4 mb-3">
+                            {/* Trash icon — top-right, always visible */}
+                            <button
+                              type="button"
+                              onClick={() => removeItem(index)}
+                              className="absolute top-2 right-2 p-2 text-slate-400 hover:text-red-500 rounded-md min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+                              aria-label="Remove item"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+
+                            {/* ROW 1: Description | Qty | Unit */}
+                            <div className="grid grid-cols-1 md:grid-cols-6 gap-3 pr-10">
+                              <div className="md:col-span-3">
                                 <Label>Description <span className="text-red-500">*</span></Label>
                                 <Input
                                   value={item.description}
                                   onChange={(e) => updateItem(index, 'description', e.target.value)}
-                                  placeholder="Item description (min 3 chars)"
-                                  className={formErrors[`item_${index}_description`] ? 'border-red-500' : ''}
+                                  placeholder="e.g. Electronic components — model XYZ-123"
+                                  className={`w-full ${formErrors[`item_${index}_description`] ? 'border-red-500' : ''}`}
                                 />
                                 {formErrors[`item_${index}_description`] && (
                                   <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_description`]}</p>
                                 )}
                               </div>
-                              <div>
+                              <div className="md:col-span-1">
                                 <Label>Qty <span className="text-red-500">*</span></Label>
                                 <Input
                                   type="number"
                                   min={1}
                                   value={item.quantity}
                                   onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 1)}
-                                  className={formErrors[`item_${index}_quantity`] ? 'border-red-500' : ''}
+                                  className={`w-full ${formErrors[`item_${index}_quantity`] ? 'border-red-500' : ''}`}
                                 />
                                 {formErrors[`item_${index}_quantity`] && (
                                   <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_quantity`]}</p>
                                 )}
                               </div>
-                              <div>
+                              <div className="md:col-span-2">
                                 <Label>Unit <span className="text-red-500">*</span></Label>
                                 <Select
-                                  value={item.unit || 'pcs'}
+                                  value={item.unit || 'boxes'}
                                   onValueChange={(val) => updateItem(index, 'unit', val)}
                                 >
-                                  <SelectTrigger className="h-10">
-                                    <SelectValue placeholder="Unit" />
+                                  <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select unit" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="pcs">pcs</SelectItem>
-                                    <SelectItem value="kg">kg</SelectItem>
-                                    <SelectItem value="boxes">boxes</SelectItem>
-                                    <SelectItem value="pallets">pallets</SelectItem>
-                                    <SelectItem value="containers">containers</SelectItem>
+                                    <SelectItem value="boxes">Boxes</SelectItem>
+                                    <SelectItem value="pallets">Pallets</SelectItem>
+                                    <SelectItem value="pieces">Pieces</SelectItem>
+                                    <SelectItem value="kg">Kilograms</SelectItem>
+                                    <SelectItem value="cartons">Cartons</SelectItem>
+                                    <SelectItem value="containers">Containers</SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
+                            </div>
+
+                            {/* ROW 2: Weight | Value | HS Code */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
                               <div>
                                 <Label>Weight (kg) <span className="text-red-500">*</span></Label>
                                 <Input
@@ -1062,7 +1080,7 @@ export default function DocumentManagementPage() {
                                   min={0.1}
                                   value={item.weight}
                                   onChange={(e) => updateItem(index, 'weight', parseFloat(e.target.value) || 0)}
-                                  className={formErrors[`item_${index}_weight`] ? 'border-red-500' : ''}
+                                  className={`w-full ${formErrors[`item_${index}_weight`] ? 'border-red-500' : ''}`}
                                 />
                                 {formErrors[`item_${index}_weight`] && (
                                   <p className="text-red-500 text-xs mt-1">{formErrors[`item_${index}_weight`]}</p>
@@ -1076,38 +1094,33 @@ export default function DocumentManagementPage() {
                                   min={0}
                                   value={item.value}
                                   onChange={(e) => updateItem(index, 'value', parseFloat(e.target.value) || 0)}
-                                  placeholder="0"
+                                  onBlur={() => setValueTouchedItems(prev => new Set(prev).add(index))}
+                                  className="w-full"
                                 />
-                                {item.value === 0 && (
-                                  <p className="text-yellow-600 text-xs mt-1">Value is 0 — confirm if correct</p>
+                                {valueTouchedItems.has(index) && item.value === 0 && (
+                                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 whitespace-nowrap">
+                                    ⚠ Value is 0 — confirm if correct
+                                  </p>
                                 )}
                               </div>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                               <div>
                                 <Label>HS Code</Label>
                                 <Input
                                   value={item.hsCode}
                                   onChange={(e) => updateItem(index, 'hsCode', e.target.value)}
-                                  placeholder="Optional"
+                                  placeholder="Optional (e.g. 8471.30)"
+                                  className="w-full"
                                 />
                               </div>
-                              {documentForm.items.length > 1 && (
-                                <div className="flex items-end">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => removeItem(index)}
-                                  >
-                                    <Trash2 className="h-4 w-4 mr-1" /> Remove
-                                  </Button>
-                                </div>
-                              )}
                             </div>
                           </div>
                         ))}
-                        <Button type="button" variant="outline" onClick={addItem}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={addItem}
+                          className="border-teal-500 text-teal-600 hover:bg-teal-50 dark:border-teal-400 dark:text-teal-400 dark:hover:bg-teal-900/20"
+                        >
                           <Plus className="h-4 w-4 mr-2" />
                           Add Item
                         </Button>
