@@ -2459,3 +2459,22 @@ export const affiliatePayoutsRelations = relations(affiliatePayouts, ({ one }) =
   affiliate: one(affiliates, { fields: [affiliatePayouts.affiliateId], references: [affiliates.id] }),
 }));
 
+export const routeAnalysisCache = pgTable("route_analysis_cache", {
+  id: serial("id").primaryKey(),
+  cacheKey: text("cache_key").unique().notNull(),
+  origin: text("origin"),
+  destination: text("destination"),
+  vehicleType: text("vehicle_type"),
+  analysis: jsonb("analysis"),
+  fuelPrices: jsonb("fuel_prices"),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"),
+}, (table) => ({
+  cacheKeyIdx: index("idx_route_analysis_cache_key").on(table.cacheKey),
+  expiresIdx: index("idx_route_analysis_cache_expires").on(table.expiresAt),
+}));
+
+export const insertRouteAnalysisCacheSchema = createInsertSchema(routeAnalysisCache);
+export type RouteAnalysisCache = typeof routeAnalysisCache.$inferSelect;
+export type InsertRouteAnalysisCache = z.infer<typeof insertRouteAnalysisCacheSchema>;
+

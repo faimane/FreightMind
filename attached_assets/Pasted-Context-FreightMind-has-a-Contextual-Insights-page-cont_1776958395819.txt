@@ -1,0 +1,320 @@
+Context
+FreightMind has a Contextual Insights page (/contextual-insights) where users input an origin + destination and get AI-powered analysis. Currently the AI output is generic and templated — the same insights appear regardless of whether the route is "Denver → Las Vegas" (mountain/desert), "Hamburg → Rotterdam" (flat Euro port corridor), or "Casablanca → Marseille" (maritime + customs).
+Goal: Every route analysis must be surgical, route-specific, and actionable — not boilerplate. Claude should read the actual geography, traffic patterns, weather, infrastructure, regulations, and fuel economics of THAT specific A→B pair and produce recommendations only valid for that route.
+This applies across:
+
+/contextual-insights (primary)
+Route creation flow in /shipments
+Quote generation in /booking-feed
+Route optimization suggestions in /ai-recommendations
+
+The Problem Right Now
+Current AI output looks like this for any route:
+
+"Plan for traffic delays. Check weather. Consider fuel costs. Verify customs if crossing borders."
+
+This is worthless. A dispatcher already knows this. What they need per route:
+Denver → Las Vegas:
+
+"I-70 West through Eisenhower Tunnel (11,158 ft) closes to tandem trailers in winter storms — check CDOT chain law status. Elevation gain 2,855m adds ~18% fuel consumption vs flat-route equivalent. US-6 through Loveland Pass is the detour but prohibits hazmat. Expect 15-20% MPG penalty; budget $680-720 in diesel for a class-8 at current Colorado prices ($4.21/gal)."
+
+Hamburg → Rotterdam:
+
+"A1/A30 corridor. No elevation concern (max 45m). Primary risk is Dutch A15 congestion around Rotterdam port (peak 06:00-09:00, 16:00-19:00 CET). ECMT permit sufficient — no customs since intra-Schengen. Fuel: ~€180 for 485km at €1.72/L German diesel. Backhaul opportunity: 78% of trucks return empty on this corridor — check load boards for reverse freight."
+
+Casablanca → Marseille:
+
+"Maritime only — no direct road. Tangier Med → Marseille-Fos Ro-Ro ferry (38h). Customs: EUR.1 certificate required for Moroccan goods to qualify for EU-Morocco FTA (0% duty vs 12%). TIR carnet recommended if continuing beyond France. Peak season (June-Sept) ferry capacity tight — book 10+ days ahead. Alt: Tangier → Algeciras → road via Spain (total ~€2,400 incl. ferry + fuel)."
+
+Each is tailored to the specific geography, commerce, infrastructure, and regulations of THAT route.
+Required Implementation
+1. Backend: Route Analysis Service
+File: server/services/routeAnalysis.ts
+Create a service that takes { origin, destination, vehicleType, cargoType?, weight?, hazmat? } and returns structured route-specific analysis.
+The service must gather, per route:
+1.1 Geography & elevation (already partially built)
+
+Total distance (road network, not straight-line)
+Elevation profile: max altitude, total gain, total loss, steepest grade
+Mountain passes, tunnels, bridges with restrictions
+Terrain multiplier for fuel consumption
+
+1.2 Infrastructure specifics
+
+Major highways/motorways used
+Known bottlenecks + peak congestion times (local timezone)
+Tunnels with height/weight/hazmat restrictions
+Bridge toll costs per axle class
+Weigh stations / inspection points
+Truck parking availability on long segments
+
+1.3 Regulatory layer
+
+Border crossings (if international)
+Required documents (EUR.1, TIR, ATA carnet, ECMT, CMR)
+Customs clearance typical duration
+Applicable FTA / preferential tariff status
+Hazmat restrictions per country traversed
+Cabotage rules (EU rules, US rules)
+Driving hours regulations that apply (EU 561, FMCSA, Morocco)
+
+1.4 Fuel economics
+
+Diesel price per country/state traversed (live via existing EIA API + equivalents for EU/MENA)
+Total fuel cost estimate based on vehicle MPG + terrain multiplier + distance
+Best refuel stops (price arbitrage — e.g. fill up in Luxembourg before entering France)
+Toll costs (France: télépéage, Italy: Telepass, Spain: Via-T, etc.)
+
+1.5 Weather & seasonality
+
+Current weather along corridor
+Seasonal risks (winter chains on Alpine passes Oct-Apr, hurricane season for Gulf US routes, sandstorm season for MENA)
+Time-of-day recommendations (avoid Saharan crossings 11:00-16:00 in summer)
+
+1.6 Market intelligence
+
+Typical transit time (empty road vs realistic with stops + HOS)
+Backhaul probability (% of trucks returning empty)
+Competitive freight rates on this corridor ($/km or €/km benchmark)
+Seasonal demand patterns
+
+1.7 Risks
+
+Theft hotspots (e.g. certain French service areas, Italian A1 corridor)
+Strike risk (France ports, Italian truckers, Moroccan customs)
+Political/security advisories (cross-border routes)
+
+2. Claude API integration — per-route structured prompting
+File: server/services/routeAnalysis.ts (continued)
+Use the Anthropic API to synthesize the gathered data into narrative recommendations. The prompt must FORCE route-specificity:
+typescriptconst systemPrompt = `You are FreightMind's route analysis expert. You produce surgical, route-specific recommendations — NEVER generic advice.
+
+RULES:
+1. Every recommendation must cite specific road names, cities, regulations, or prices for THIS route.
+2. If you would say "check weather" or "plan for traffic" without specifics, DELETE that sentence.
+3. Cite distance, elevation, fuel cost, regulatory docs in numbers, not adjectives.
+4. If the origin/destination is cross-border, name the specific documents required.
+5. If there's a known bottleneck, name the road and time window.
+6. If terrain affects fuel economy, quantify the % penalty.
+7. Output must be 4-6 paragraphs max. Dense with facts, zero filler.
+
+FORBIDDEN PHRASES:
+- "Consider checking..."
+- "It may be wise to..."
+- "Plan accordingly..."
+- "Be aware of potential..."
+- Generic weather/traffic warnings without specifics`;
+
+const userPrompt = `Route: ${origin} → ${destination}
+Distance: ${distance} km
+Elevation gain: ${elevationGain}m, max altitude: ${maxAltitude}m
+Vehicle: ${vehicleType}, ${weight}kg, ${hazmat ? 'hazmat' : 'non-hazmat'}
+Countries traversed: ${countries.join(', ')}
+Current diesel prices: ${fuelPrices}
+Known bottlenecks on corridor: ${bottlenecks}
+Border crossings: ${borders}
+Weather forecast: ${weather}
+Seasonal context: ${season}
+
+Produce route-specific analysis covering:
+1. Critical infrastructure (passes, tunnels, bridges with restrictions ON THIS ROUTE)
+2. Regulatory requirements (documents, FTAs, cabotage, HOS) FOR THIS SPECIFIC CROSSING
+3. Fuel strategy (best refuel countries, expected cost, terrain penalty) WITH NUMBERS
+4. Timing (avoid specific roads at specific times) NAMING THE ROADS
+5. Backhaul / market intelligence FOR THIS LANE
+6. Risks specific to THIS corridor (theft hotspots, strikes, seasonality)
+
+No generic advice. If you can't be specific about something, skip it.`;
+Use claude-sonnet-4-5 model, 2000 max tokens.
+3. Frontend: Route Analysis Display
+File: client/src/components/ContextualAIInsights.tsx
+The page already has cards for Route / Traffic / Weather / Elevation / Optimizations / Fuel Cost. Enhance each card so its content is pulled from the route-specific analysis, not a generic template.
+Card-level changes
+Route Insights card — must show:
+
+Specific highways (e.g. "I-70 W → I-15 S")
+Border crossings by name
+Transit time range with HOS compliance calc
+
+Traffic card — must show:
+
+Named bottleneck roads + peak time windows in local timezone
+Alt routes if primary is congested
+Historical delay data if available
+
+Weather card — must show:
+
+Current conditions at origin, midpoint, destination
+Hazardous weather windows along corridor
+Seasonal warnings (e.g. "Chain law active on I-70 Oct 1 – May 15")
+
+Elevation Analysis card — already functional per session notes; ensure:
+
+Max altitude + total gain in numbers
+Named passes/tunnels with restrictions
+% fuel penalty vs flat-route equivalent
+
+Optimizations card — must show:
+
+THIS route's specific optimization (e.g. "Refuel in Luxembourg, not France — save €0.18/L")
+Backhaul lane suggestions
+Document pre-clearance recommendations
+
+Fuel Cost Estimate card — per elevation_debug.md, this was buggy. Must show:
+
+Total estimated cost with currency appropriate to route
+Breakdown by country traversed
+Terrain multiplier applied
+Confidence level (high if all data live, medium if some fallback)
+
+4. Quality enforcement: output validation
+File: server/services/routeAnalysis.ts
+Before returning Claude's response, validate:
+typescriptconst FORBIDDEN_PHRASES = [
+  'consider checking',
+  'it may be wise',
+  'plan accordingly',
+  'be aware of',
+  'keep in mind',
+  'don\'t forget to',
+  'make sure to check',
+];
+
+function validateRouteAnalysis(analysis: string, route: { origin: string, destination: string }): boolean {
+  const lower = analysis.toLowerCase();
+  
+  // Fail if generic phrases detected
+  for (const phrase of FORBIDDEN_PHRASES) {
+    if (lower.includes(phrase)) {
+      console.warn(`[RouteAnalysis] Generic phrase detected: "${phrase}" — regenerating`);
+      return false;
+    }
+  }
+  
+  // Fail if analysis doesn't mention at least one specific road/highway/city
+  const hasSpecifics = /\b(A\d+|I-\d+|E\d+|N\d+|M\d+|route|highway|autoroute|autobahn)\b/i.test(analysis);
+  if (!hasSpecifics) {
+    console.warn('[RouteAnalysis] No specific road references — regenerating');
+    return false;
+  }
+  
+  // Fail if no numbers (distance, fuel, cost, time)
+  const numberCount = (analysis.match(/\d+/g) || []).length;
+  if (numberCount < 5) {
+    console.warn(`[RouteAnalysis] Only ${numberCount} numbers — too generic — regenerating`);
+    return false;
+  }
+  
+  return true;
+}
+If validation fails, retry with an even stricter prompt explicitly citing the specifics missing. Max 2 retries, then fall back to cached analysis if available or show an honest "analysis not available for this route yet" message (not fake data).
+5. Caching per route
+Route analysis is expensive (multiple API calls + Claude). Cache results:
+typescript// Cache key: normalized origin + destination + vehicle type
+// TTL: 6 hours (weather/fuel change but geography doesn't)
+const cacheKey = `route:${normalizeLocation(origin)}:${normalizeLocation(destination)}:${vehicleType}`;
+Store in Neon route_analysis_cache table:
+sqlCREATE TABLE route_analysis_cache (
+  id SERIAL PRIMARY KEY,
+  cache_key VARCHAR(255) UNIQUE NOT NULL,
+  origin VARCHAR(255),
+  destination VARCHAR(255),
+  vehicle_type VARCHAR(50),
+  analysis JSONB,
+  fuel_prices JSONB,
+  created_at TIMESTAMP DEFAULT NOW(),
+  expires_at TIMESTAMP
+);
+CREATE INDEX idx_route_cache_key ON route_analysis_cache(cache_key);
+CREATE INDEX idx_route_cache_expires ON route_analysis_cache(expires_at);
+6. Route examples for testing
+Seed test cases that MUST produce specific, non-generic outputs:
+RouteMust mentionDenver, CO → Las Vegas, NVEisenhower Tunnel, Loveland Pass, I-70, chain law, elevation penaltyHamburg, DE → Rotterdam, NLA1/A30, Port of Rotterdam, A15 congestion, intra-SchengenCasablanca, MA → Marseille, FRTangier Med, ferry, EUR.1 certificate, EU-Morocco FTALos Angeles, CA → Phoenix, AZI-10, Mojave Desert, summer heat, no elevation concernParis, FR → Milan, ITMont Blanc Tunnel OR Fréjus Tunnel, hazmat restrictions, télépéageLondon, UK → Warsaw, PLDover-Calais ferry/Channel Tunnel, post-Brexit customs, EU entryDubai, AE → Riyadh, SAGCC transit, King Fahd Causeway alt, Saudi borderNew York, NY → Miami, FLI-95, hurricane season Jun-Nov, Georgia/Florida weigh stations
+Build a Jest test suite that runs each example and validates:
+
+Output passes validateRouteAnalysis
+Output contains at least 2 of the "must mention" items for that route
+
+⚠ DO NOT
+
+Return generic "check weather, plan ahead" advice
+Use vague terms without numbers
+Apply the same template to every route
+Skip the output validation step
+Cache for too long (weather/fuel are fresh dimensions — 6h max)
+Hallucinate specifics (if tunnel name unknown, don't invent one — skip the point)
+
+Integration Points
+This analysis feeds into multiple surfaces:
+
+Contextual Insights page — full display
+Shipment creation flow — condensed "Route Brief" card
+Proposal generation — AI uses analysis to justify pricing
+Customer-facing quote PDF — include 3-bullet route summary
+Driver PWA — collapsed warnings surfaced pre-departure
+Affiliate / partner emails — route intel as selling point
+
+Acceptance Criteria
+Backend
+
+ routeAnalysis.ts service exists and aggregates geography + regulations + fuel + weather + market
+ Claude prompt explicitly forbids generic phrases
+ validateRouteAnalysis rejects generic output
+ Retry logic (max 2) before fallback
+ route_analysis_cache table exists with 6h TTL
+ Cache invalidation when fuel prices shift >5%
+
+AI output quality
+
+ Denver→Vegas test: mentions Eisenhower Tunnel + chain law + elevation penalty
+ Hamburg→Rotterdam test: mentions A15 + Schengen + specific toll cost
+ Casablanca→Marseille test: mentions Tangier Med + EUR.1 + FTA
+ All 8 seed routes produce specific, non-generic output
+ Validation rejects outputs with < 5 numbers or no road references
+
+Frontend
+
+ Each insight card pulls from route-specific analysis
+ Fuel Cost Estimate card renders with real breakdown
+ No placeholder / lorem-ipsum advice anywhere
+ Loading state clearly says "Analyzing Denver → Las Vegas" (show the actual route)
+ Error state is honest if route data unavailable — no fake fallback
+
+Performance
+
+ First analysis for new route: < 8s
+ Cached analysis: < 200ms
+ Cache hit rate visible in admin dashboard
+
+Files to Create/Modify
+Create
+
+server/services/routeAnalysis.ts
+server/services/routeDataGatherers/geography.ts
+server/services/routeDataGatherers/regulations.ts
+server/services/routeDataGatherers/fuelEconomics.ts
+server/services/routeDataGatherers/marketIntel.ts
+server/services/routeAnalysisCache.ts
+server/routes/routeAnalysis.ts (API endpoint)
+tests/routeAnalysis.test.ts
+
+Modify
+
+client/src/components/ContextualAIInsights.tsx (consume new analysis)
+server/db/migrations/ add route_analysis_cache table
+.env add any new API keys needed (e.g. EU fuel data sources)
+
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  sleep 3 && \
+  curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+Run migration:
+bashcd ~/FreightMindProduction && \
+  node -e "const { Pool } = require('pg'); const pool = new Pool({ connectionString: process.env.DATABASE_URL }); pool.query(\`CREATE TABLE IF NOT EXISTS route_analysis_cache (id SERIAL PRIMARY KEY, cache_key VARCHAR(255) UNIQUE NOT NULL, origin VARCHAR(255), destination VARCHAR(255), vehicle_type VARCHAR(50), analysis JSONB, fuel_prices JSONB, created_at TIMESTAMP DEFAULT NOW(), expires_at TIMESTAMP);\`).then(() => pool.query('CREATE INDEX IF NOT EXISTS idx_route_cache_key ON route_analysis_cache(cache_key)')).then(() => pool.query('CREATE INDEX IF NOT EXISTS idx_route_cache_expires ON route_analysis_cache(expires_at)')).then(() => { console.log('Migration complete'); process.exit(0); })"
+Then invalidate CloudFront E236BKD426PNKF and smoke-test with the 8 seed routes.
+
+End of prompt.

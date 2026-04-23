@@ -32,6 +32,7 @@ import { optimizationRoutes as optimizationRouter } from "./optimization";
 import { registerPortAnalysisRoutes } from "./port-analysis";
 import publicFeedRouter from "./public-feed";
 import fuelRouter from "./fuel-routes";
+import routeAnalysisRouter from "./routeAnalysis";
 
 // AWS SES Email configuration
 const SES_REGION = process.env.AWS_SES_REGION || process.env.AWS_REGION || 'us-east-1';
@@ -7823,6 +7824,9 @@ export function registerRoutes(app: Express): Server {
 
   // Public Feed Routes (no authentication required)
   app.use("/api/public", publicFeedRouter);
+
+  // Route-specific AI Analysis (surgical Claude-powered corridor analysis)
+  app.use(routeAnalysisRouter);
 
   app.use('/api/*', (req, res) => {
     res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });

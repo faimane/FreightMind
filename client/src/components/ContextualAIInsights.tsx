@@ -615,6 +615,42 @@ export function ContextualAIInsights() {
     staleTime: 10 * 60 * 1000, // Cache for 10 minutes
   });
 
+  const { data: routeAnalysis, isLoading: routeAnalysisLoading } = useQuery({
+    queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode],
+    queryFn: async () => {
+      if (!routeData.origin || !routeData.destination) return null;
+      if (routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) return null;
+      const response = await fetch('/api/ai/route-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          origin: routeData.origin,
+          destination: routeData.destination,
+          vehicleType,
+          weight: cargoWeight ? parseFloat(cargoWeight) : undefined,
+          hazmat: false,
+          elevationData: elevationAnalysis ?? null,
+          weatherOrigin: weatherData ?? null,
+          weatherDest: null,
+          fuelPrices: fuelPrices ?? null,
+          distanceKm: elevationAnalysis?.totalDistance ?? undefined,
+          transportMode,
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || `Route analysis failed: ${response.status}`);
+      }
+      return response.json();
+    },
+    enabled: !!(routeData.origin && routeData.destination &&
+      routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3),
+    staleTime: 6 * 60 * 60 * 1000,
+    retry: 1,
+    retryDelay: 2000,
+  });
+
   const { data: contextualInsights, isLoading: insightsLoading } = useQuery({
     queryKey: ['/api/ai/contextual-insights', routeData.origin, routeData.destination, routeType, transportMode, i18n.language, plannedDate, cargoWeight],
     queryFn: async () => {
@@ -1550,11 +1586,12 @@ export function ContextualAIInsights() {
                 </Button>
                 <Button 
                   onClick={() => {
-                    // Refresh all data including elevation analysis
+                    // Refresh all data including elevation analysis and route analysis
                     queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
                     queryClient.invalidateQueries({ queryKey: ['/api/context/air-quality'] });
                     queryClient.invalidateQueries({ queryKey: ['/api/context/traffic'] });
                     queryClient.invalidateQueries({ queryKey: ['/api/elevation/analyze'] });
+                    queryClient.invalidateQueries({ queryKey: ['/api/ai/route-analysis'] });
                     refreshInsights.mutate();
                   }}
                   disabled={refreshInsights.isPending}
@@ -1570,6 +1607,85 @@ export function ContextualAIInsights() {
           </div>
         </CardContent>
       </Card>
+
+      {/* AI Route Brief — surgical route-specific corridor analysis */}
+      {(routeData.origin && routeData.destination && routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3) && (
+        <Card className="border-2 border-teal-200 shadow-md bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/40 dark:to-cyan-950/40">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-teal-800 dark:text-teal-200">
+              <Brain className="w-5 h-5 text-teal-600" />
+              AI Route Brief
+              <span className="text-sm font-normal text-teal-600 dark:text-teal-400 ml-1">
+                {routeData.origin} → {routeData.destination}
+              </span>
+              {routeAnalysis?.cached && (
+                <span className="ml-auto text-xs font-normal bg-teal-100 dark:bg-teal-900 text-teal-600 dark:text-teal-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <CheckCircle className="w-3 h-3" /> cached
+                </span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {routeAnalysisLoading ? (
+              <div className="space-y-3 animate-pulse">
+                <div className="flex items-center gap-2 text-teal-700 dark:text-teal-300 text-sm mb-2">
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>Analyzing {routeData.origin} → {routeData.destination}…</span>
+                </div>
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="h-4 bg-teal-100 dark:bg-teal-900/50 rounded" style={{ width: `${75 + i * 5}%` }} />
+                ))}
+              </div>
+            ) : routeAnalysis?.validationFailed ? (
+              <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-amber-800 dark:text-amber-200">Analysis not available for this route</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">{routeAnalysis.error || 'Insufficient corridor-specific data to generate surgical recommendations.'}</p>
+                </div>
+              </div>
+            ) : routeAnalysis?.analysis ? (
+              <div className="space-y-4">
+                {routeAnalysis.analysis.split('\n\n').filter((p: string) => p.trim()).map((paragraph: string, idx: number) => {
+                  const icons = [Route, Truck, Fuel, Clock, TrendingUp, AlertTriangle];
+                  const Icon = icons[idx % icons.length];
+                  const isCritical = /hazmat|prohibit|forbidden|danger|closure|strike|theft/i.test(paragraph);
+                  const isWarning = /caution|delay|congest|peak|avoid|restriction/i.test(paragraph);
+                  return (
+                    <div key={idx} className={`flex gap-3 p-3 rounded-lg border ${
+                      isCritical ? 'bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-800' :
+                      isWarning  ? 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800' :
+                                   'bg-white border-teal-100 dark:bg-gray-900/50 dark:border-teal-900'
+                    }`}>
+                      <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        isCritical ? 'text-red-600' : isWarning ? 'text-amber-600' : 'text-teal-600'
+                      }`} />
+                      <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">{paragraph.trim()}</p>
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between pt-2 border-t border-teal-100 dark:border-teal-900">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {routeAnalysis.generatedAt ? `Generated ${new Date(routeAnalysis.generatedAt).toLocaleTimeString()}` : 'AI-powered analysis'}
+                  </span>
+                  <button
+                    onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode] })}
+                    className="text-xs text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Refresh
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+                Enter a route above to generate surgical corridor-specific analysis.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Real-time Context Cards */}
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
