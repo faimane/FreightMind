@@ -374,6 +374,7 @@ export function ContextualAIInsights() {
   const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('metric');
   const [customFuelPrice, setCustomFuelPrice] = useState<string>('');
   const [useCustomPrice, setUseCustomPrice] = useState(false);
+  const [selectedMarket, setSelectedMarket] = useState<'US' | 'EU' | 'UK' | 'AU' | null>(null);
 
   // Vehicle efficiency profiles
   const VEHICLE_PROFILES = {
@@ -2157,50 +2158,43 @@ export function ContextualAIInsights() {
               const distKm = elevationAnalysis.totalDistance;
               const profile = VEHICLE_PROFILES[vehicleType];
 
-              let fuelNeeded: number, baseEfficiency: number, adjEfficiency: number, efficiencyUnit: string, distanceDisplay: string, fuelUnit: string;
+              // Auto-detect market from country / currency (same logic as before)
+              const cc = userData?.countryCode || '';
+              const currency = userData?.currencyPreference || 'USD';
+              let autoMarket: 'US' | 'EU' | 'UK' | 'AU';
+              if (unitSystem === 'imperial') autoMarket = 'US';
+              else if (cc === '+44' || currency === 'GBP') autoMarket = 'UK';
+              else if (cc === '+61' || currency === 'AUD') autoMarket = 'AU';
+              else if (currency === 'EUR' || ['+33','+49','+34','+39','+31','+32','+351','+353'].includes(cc)) autoMarket = 'EU';
+              else autoMarket = 'US';
+              const effectiveMarket = selectedMarket ?? autoMarket;
 
-              if (unitSystem === 'imperial') {
+              // Fuel quantity — unit driven by market: US → gallons, all others → liters
+              const isImperial = effectiveMarket === 'US';
+              let fuelNeeded: number, baseEfficiency: number, adjEfficiency: number, efficiencyUnit: string, distanceDisplay: string, fuelUnit: string;
+              if (isImperial) {
                 const distMiles = distKm / 1.60934;
                 baseEfficiency = profile.mpg;
                 adjEfficiency = Math.round((profile.mpg / terrainMult) * 10) / 10;
                 fuelNeeded = Math.round((distMiles / adjEfficiency) * 10) / 10;
-                fuelUnit = 'gallons';
-                efficiencyUnit = 'MPG';
+                fuelUnit = 'gallons'; efficiencyUnit = 'MPG';
                 distanceDisplay = `${Math.round(distMiles)} mi (${distKm} km)`;
               } else {
                 baseEfficiency = profile.liters_per_100km;
                 adjEfficiency = Math.round(profile.liters_per_100km * terrainMult * 10) / 10;
                 fuelNeeded = Math.round((distKm / 100) * adjEfficiency * 10) / 10;
-                fuelUnit = 'liters';
-                efficiencyUnit = 'L/100km';
+                fuelUnit = 'liters'; efficiencyUnit = 'L/100km';
                 distanceDisplay = `${distKm} km`;
               }
 
-              const cc = userData?.countryCode || '';
-              const currency = userData?.currencyPreference || 'USD';
-              let livePricePerUnit: number, currencySymbol: string, priceLabel: string;
-
-              if (unitSystem === 'imperial') {
-                livePricePerUnit = fuelPrices?.us_diesel_per_gallon ?? 5.40;
-                currencySymbol = '$';
-                priceLabel = '/gal (US avg)';
-              } else if (cc === '+44' || currency === 'GBP') {
-                livePricePerUnit = fuelPrices?.uk_diesel_per_liter ?? 1.55;
-                currencySymbol = '£';
-                priceLabel = '/L (UK avg)';
-              } else if (cc === '+61' || currency === 'AUD') {
-                livePricePerUnit = fuelPrices?.au_diesel_per_liter ?? 2.10;
-                currencySymbol = 'A$';
-                priceLabel = '/L (AU avg)';
-              } else if (currency === 'EUR' || ['+33','+49','+34','+39','+31','+32','+351','+353'].includes(cc)) {
-                livePricePerUnit = fuelPrices?.eu_diesel_per_liter ?? 1.65;
-                currencySymbol = '€';
-                priceLabel = '/L (EU avg)';
-              } else {
-                livePricePerUnit = Math.round(((fuelPrices?.us_diesel_per_gallon ?? 5.40) / 3.78541) * 100) / 100;
-                currencySymbol = '$';
-                priceLabel = '/L (US avg)';
-              }
+              // Market price table
+              const MARKET_CONFIG = {
+                US: { price: fuelPrices?.us_diesel_per_gallon ?? 5.40, symbol: '$',  label: '/gal (US avg)' },
+                EU: { price: fuelPrices?.eu_diesel_per_liter  ?? 1.65, symbol: '€',  label: '/L (EU avg)'  },
+                UK: { price: fuelPrices?.uk_diesel_per_liter  ?? 1.55, symbol: '£',  label: '/L (UK avg)'  },
+                AU: { price: fuelPrices?.au_diesel_per_liter  ?? 2.10, symbol: 'A$', label: '/L (AU avg)'  },
+              } as const;
+              const { price: livePricePerUnit, symbol: currencySymbol, label: priceLabel } = MARKET_CONFIG[effectiveMarket];
 
               const activePricePerUnit = useCustomPrice && customFuelPrice ? (parseFloat(customFuelPrice) || livePricePerUnit) : livePricePerUnit;
               const totalCost = Math.round(fuelNeeded * activePricePerUnit * 100) / 100;
@@ -2227,6 +2221,29 @@ export function ContextualAIInsights() {
                           {vp.label}
                         </button>
                       ))}
+                    </div>
+                  </div>
+
+                  {/* Market switcher pills */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-[#C4CCD6]">Select market</p>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {(['US', 'EU', 'UK', 'AU'] as const).map((mktKey) => {
+                        const PILL_LABELS = { US: 'US $/gal', EU: 'EU €/L', UK: 'UK £/L', AU: 'AU A$/L' } as const;
+                        return (
+                          <button
+                            key={mktKey}
+                            onClick={() => setSelectedMarket(mktKey)}
+                            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                              effectiveMarket === mktKey
+                                ? 'bg-[#00C9B1] text-white border-[#00C9B1]'
+                                : 'bg-transparent text-gray-500 border-gray-300 hover:border-gray-400 hover:text-gray-700'
+                            }`}
+                          >
+                            {PILL_LABELS[mktKey]}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 

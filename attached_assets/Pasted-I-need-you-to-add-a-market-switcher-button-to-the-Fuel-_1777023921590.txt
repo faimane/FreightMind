@@ -1,0 +1,66 @@
+I need you to add a market switcher button to the Fuel Cost 
+Calculator card in client/src/components/ContextualAIInsights.tsx
+
+CURRENT BEHAVIOR:
+The card auto-selects the fuel market (US/EU/UK/AU) based on 
+the dispatcher's country code and currency. The user cannot 
+override this market selection — they can only override the 
+price value via the existing "Edit manually" toggle.
+
+WHAT I WANT TO BUILD:
+A horizontal market-switch control at the top of the fuel cost 
+display row. It lets the dispatcher manually cycle through all 
+four markets and see the calculated route cost recomputed 
+instantly in that market's currency and unit.
+
+UI SPEC:
+1. Four small pill buttons in a single row, labeled:
+   [US $/gal]  [EU €/L]  [UK £/L]  [AU A$/L]
+   
+2. Active pill has filled teal background #00C9B1, white text
+   Inactive pills have transparent background, gray text, 
+   thin gray border
+
+3. Place this row ABOVE the existing "Current diesel: …" 
+   price line, inside the same flex container at lines 2233–2257
+
+4. When a user clicks a pill:
+   - The component switches livePricePerUnit to that market's 
+     live price from fuelPrices
+   - The currency symbol and unit label update accordingly
+   - The totalCost recomputes and redisplays
+   - fuelNeeded recomputes if unit changes (gal ↔ liter)
+   - The "last_updated" timestamp and source badge stay visible
+
+5. Persist the user's market choice in component state 
+   (useState<'US'|'EU'|'UK'|'AU'>), NOT in localStorage — 
+   session-scoped only
+
+6. On first render, default to the auto-detected market 
+   (current behavior preserved — existing country code / 
+   currency detection stays as the initial default)
+
+7. Add a small label above the pills: 
+   "Select market" in DM Sans 11px gray #C4CCD6
+
+IMPORTANT CONSTRAINTS:
+- Do NOT modify server/routes/fuel-routes.ts
+- Do NOT modify the EIA fetch logic  
+- Do NOT modify the 6h cache behavior
+- Only touch client/src/components/ContextualAIInsights.tsx
+- Reuse the existing fuelPrices object already fetched via 
+  useQuery — do not add new API calls
+- Preserve the existing "Edit manually" toggle — the market 
+  switcher and manual price override must work together 
+  (picking a market changes the base price, manual override 
+  still lets user type a custom value on top of that)
+
+TESTING:
+After the change, show me:
+- The full diff of the component
+- A screenshot description of what the user sees before 
+  vs after clicking each pill
+- Confirmation that all four markets recompute correctly 
+  with realistic example values
+
+Keep the change under 40 lines of net new code if possible.
