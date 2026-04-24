@@ -22,8 +22,9 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-/** REQUIRED for CloudFront / ALB - Express reads X-Forwarded-* headers */
+/** REQUIRED for load balancer - Express reads X-Forwarded-* headers */
 app.set('trust proxy', true);
+app.disable('x-powered-by');
 
 // Production logging
 const log = (message: string) => {

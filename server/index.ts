@@ -19,6 +19,7 @@ import { startTrialReminderJob } from './jobs/trial-reminders';
 const app = express();
 
 app.set('trust proxy', true);
+app.disable('x-powered-by');
 
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/') || req.path.startsWith('/webhook/')) {

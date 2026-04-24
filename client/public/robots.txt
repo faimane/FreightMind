@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /api
+Disallow: /driver
+Disallow: /docs/architecture-overview
+Disallow: /docs/technical-reference/architecture-overview
+Disallow: /affiliate/dashboard
+Disallow: /billing
+Disallow: /settings
+
+Sitemap: https://freightmind.co/sitemap.xml

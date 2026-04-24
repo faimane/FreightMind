@@ -107,6 +107,14 @@ const upload = multer({
 
 export function registerRoutes(app: Express): Server {
 
+  // 301 redirect: old architecture-overview URL → new security-reliability page
+  app.get('/docs/architecture-overview', (_req, res) => {
+    res.redirect(301, '/docs/technical-reference/security-reliability');
+  });
+  app.get('/docs/technical-reference/architecture-overview', (_req, res) => {
+    res.redirect(301, '/docs/technical-reference/security-reliability');
+  });
+
   // UTM & referral cookie tracking — mount globally before auth/subscription checks
   app.use(trackAcquisition);
 

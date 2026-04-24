@@ -214,7 +214,7 @@ const SECTIONS: DocSection[] = [
       {
         id: 'what-is-freightmind', sectionId: 'getting-started',
         title: 'What is FreightMind',
-        headings: ['What FreightMind Does', 'Core Modules', 'Plans & Pricing', 'Infrastructure'],
+        headings: ['What FreightMind Does', 'Core Modules', 'Plans & Pricing'],
         searchText: 'ai powered logistics platform road freight operators worldwide route planning elevation analysis fleet management subscription billing analytics google maps elevation api terrain gradients fuel consumption safety eta',
         content: () => (
           <div>
@@ -243,13 +243,6 @@ const SECTIONS: DocSection[] = [
               ]}
             />
             <Note>All prices in USD. Cancel anytime. No credit card required for trial.</Note>
-            <H2>Infrastructure</H2>
-            <UL items={[
-              <><strong>Frontend:</strong> React + Vite hosted on CloudFront CDN for global edge distribution</>,
-              <><strong>Backend:</strong> Node.js + TypeScript running on AWS EC2 via PM2, port 8000</>,
-              <><strong>Database:</strong> Neon PostgreSQL (serverless, pooled connections)</>,
-              <><strong>Load Balancer:</strong> AWS ALB routing traffic to EC2</>,
-            ]} />
           </div>
         ),
       },
@@ -318,13 +311,12 @@ const SECTIONS: DocSection[] = [
             <UL items={[
               <>Authentication uses JWT tokens stored in <Code>httpOnly</Code> cookies — not <Code>localStorage</Code>. This prevents XSS token theft.</>,
               'Sessions are validated server-side on every request',
-              <>Cookies are configured with <Code>SameSite=None; Secure</Code> to work across the CloudFront → ALB → EC2 stack</>,
+              <>Cookies are configured with <Code>SameSite=None; Secure</Code> for compatibility across all FreightMind services</>,
             ]} />
             <Note>Because FreightMind uses httpOnly cookies, your browser must allow cookies for freightmind.co. If sessions are lost after refresh, check your browser's third-party cookie settings.</Note>
             <H2>Email Notifications</H2>
             <UL items={[
-              <><strong>Primary delivery:</strong> Postmark (global transactional email)</>,
-              <><strong>Fallback delivery:</strong> Resend.com (if Postmark fails)</>,
+              'FreightMind sends account and transactional emails using enterprise-grade email delivery infrastructure',
               'Check your spam folder if you do not receive the welcome or reset email',
             ]} />
           </div>
@@ -340,7 +332,7 @@ const SECTIONS: DocSection[] = [
         id: 'creating-a-route', sectionId: 'route-planning',
         title: 'Creating a Route',
         headings: ['Route Form Fields', 'What Happens on Submit', 'Saving Routes'],
-        searchText: 'new route form origin destination stops reorderable google maps directions api polyline distance duration elevation api terrain postgresql save',
+        searchText: 'new route form origin destination stops reorderable google maps directions api polyline distance duration elevation api terrain save',
         content: () => (
           <div>
             <P>FreightMind's route creation flow combines Google Maps routing with real-time terrain analysis. Every route is analyzed for distance, duration, and elevation gradient — simultaneously.</P>
@@ -366,7 +358,7 @@ const SECTIONS: DocSection[] = [
             <H2>Saving Routes</H2>
             <P>After analyzing a route, you can:</P>
             <UL items={[
-              <><strong>Save</strong> the route — stored in the Neon PostgreSQL database with a timestamp for future reference</>,
+              <><strong>Save</strong> the route — stored securely with a timestamp for future reference</>,
               <><strong>Dispatch</strong> the route — assign it directly to a driver with one click</>,
             ]} />
           </div>
@@ -446,7 +438,7 @@ const SECTIONS: DocSection[] = [
             ]} />
             <H2>Saving & Dispatching</H2>
             <UL items={[
-              <><strong>Save route</strong> — stores the route in Neon PostgreSQL with a timestamp. Accessible from your route history at any time.</>,
+              <><strong>Save route</strong> — stores the route securely with a timestamp. Accessible from your route history at any time.</>,
               <><strong>Dispatch to driver</strong> — assigns the route to a driver with one click. The driver receives the assignment through the dashboard.</>,
             ]} />
             <Note>Saved routes include the full elevation profile, so you can reference terrain data later without re-analyzing.</Note>
@@ -548,7 +540,7 @@ const SECTIONS: DocSection[] = [
         id: 'payments', sectionId: 'billing',
         title: 'Payments',
         headings: ['Payment Method', 'Subscription Activation', 'Receipts & Confirmation'],
-        searchText: 'paypal payment worldwide subscription activation neon db expiry date server side postmark receipt trial 30 days usd',
+        searchText: 'paypal payment worldwide subscription activation expiry date server side receipt confirmation trial 30 days usd',
         content: () => (
           <div>
             <H2>Payment Method</H2>
@@ -557,13 +549,13 @@ const SECTIONS: DocSection[] = [
             <OL items={[
               'You complete payment through the PayPal checkout flow',
               'FreightMind backend receives the payment confirmation',
-              'Your subscription is immediately activated in the Neon database',
+              'Your subscription is immediately activated and recorded server-side',
               'Your subscription expiry date is stored and validated server-side on every request',
             ]} />
             <Warn>If your subscription does not activate within 5 minutes of payment, check Settings → Billing, or contact support@freightmind.co with your PayPal transaction reference.</Warn>
             <H2>Receipts & Confirmation</H2>
             <UL items={[
-              'A payment confirmation email is sent via Postmark immediately after successful payment',
+              'A payment confirmation email is sent immediately after successful payment',
               'Receipts include the plan name, amount paid, and subscription period',
               'Trial period: 30 days, no payment required to start',
             ]} />
@@ -607,7 +599,7 @@ const SECTIONS: DocSection[] = [
         id: 'authentication', sectionId: 'account-security',
         title: 'Authentication',
         headings: ['Registration & Login', 'Session Management', 'Password Reset'],
-        searchText: 'register email password login jwt httponly cookie not localstorage xss cloudfront alb ec2 password reset postmark samesite none secure no oauth social login',
+        searchText: 'register email password login jwt httponly cookie not localstorage xss password reset samesite none secure no oauth social login',
         content: () => (
           <div>
             <H2>Registration & Login</H2>
@@ -622,7 +614,7 @@ const SECTIONS: DocSection[] = [
               headers={['Property', 'Value / Reason']}
               rows={[
                 ['Storage', 'httpOnly cookie (XSS-safe)'],
-                ['SameSite', 'None (required for CloudFront → EC2 cross-origin setup)'],
+                ['SameSite', 'None (required for cross-origin compatibility)'],
                 ['Secure', 'Yes (HTTPS only)'],
                 ['Scope', 'freightmind.co domain'],
               ]}
@@ -632,7 +624,7 @@ const SECTIONS: DocSection[] = [
             <OL items={[
               <>Click "Forgot Password" on the login page</>,
               <>Enter your registered email address</>,
-              <>A password reset link is sent via Postmark email</>,
+              <>A password reset link is sent to your email address</>,
               <>Click the link — it expires after a short window for security</>,
               <>Set your new password and log in</>,
             ]} />
@@ -642,15 +634,12 @@ const SECTIONS: DocSection[] = [
       {
         id: 'email-notifications', sectionId: 'account-security',
         title: 'Email Notifications',
-        headings: ['Delivery Providers', 'Notification Events'],
-        searchText: 'postmark primary resend fallback welcome email password reset subscription confirmation payment receipt expiry warning trial ending reminder',
+        headings: ['Email Delivery', 'Notification Events'],
+        searchText: 'email delivery welcome email password reset subscription confirmation payment receipt expiry warning trial ending reminder',
         content: () => (
           <div>
-            <H2>Delivery Providers</H2>
-            <UL items={[
-              <><strong>Primary:</strong> Postmark — global transactional email delivery</>,
-              <><strong>Fallback:</strong> Resend.com — used automatically if Postmark delivery fails</>,
-            ]} />
+            <H2>Email Delivery</H2>
+            <P>FreightMind sends account and transactional emails via enterprise-grade email infrastructure with automatic failover to ensure reliable delivery worldwide.</P>
             <Note>If you do not receive an expected email, check your spam folder. If it is not there, contact support@freightmind.co.</Note>
             <H2>Notification Events</H2>
             <Table
@@ -671,47 +660,53 @@ const SECTIONS: DocSection[] = [
   },
 
   {
-    id: 'technical-reference', label: 'Technical Reference', emoji: '⚙️',
+    id: 'technical-reference', label: 'Security & Trust', emoji: '🔒',
     pages: [
       {
-        id: 'architecture-overview', sectionId: 'technical-reference',
-        title: 'Architecture Overview',
-        headings: ['Frontend', 'Backend', 'Database', 'Deployment Pipeline'],
-        searchText: 'react vite cloudfront cdn nodejs typescript ec2 amazon linux pm2 port 8000 neon postgresql alb load balancer github replit deployment pm2 ecosystem env variables edge locations',
+        id: 'security-reliability', sectionId: 'technical-reference',
+        title: 'Security & Reliability',
+        headings: ['Data Security', 'Backups & Recovery', 'Global Infrastructure', 'Uptime & Performance', 'Compliance'],
+        searchText: 'security reliability encryption tls aes256 bcrypt pci dss stripe backup point-in-time recovery gdpr uptime monitoring compliance data privacy eu hosting redundancy',
         content: () => (
           <div>
-            <H2>Frontend</H2>
+            <H2>🔒 Data Security</H2>
             <UL items={[
-              'Built with React + Vite',
-              'Deployed to AWS CloudFront CDN for global edge distribution',
-              'Assets served from edge locations closest to each user worldwide',
+              <><strong>Encryption in transit:</strong> All data is encrypted using TLS 1.3 between your browser, our servers, and your drivers' devices.</>,
+              <><strong>Encryption at rest:</strong> All database storage and backups are encrypted using AES-256.</>,
+              <><strong>Authentication:</strong> Passwords are hashed with bcrypt. Session tokens are short-lived and signed.</>,
+              <><strong>Payment data:</strong> We never store credit card details. All payments are processed via Stripe (PCI DSS Level 1 certified).</>,
+              <><strong>API isolation:</strong> Each customer account is data-isolated. No cross-tenant data access is possible.</>,
             ]} />
-            <H2>Backend</H2>
+            <H2>🗄️ Backups & Recovery</H2>
             <UL items={[
-              'Node.js + TypeScript REST API',
-              'Runs on AWS EC2 (Amazon Linux 2023), port 8000',
-              'Managed by PM2 for process supervision and restart-on-crash',
-              'Sits behind an AWS Application Load Balancer (ALB)',
+              <><strong>Automatic backups:</strong> Your data is backed up continuously with point-in-time recovery up to 7 days.</>,
+              <><strong>Geographic redundancy:</strong> Backups are replicated across multiple regions.</>,
+              <><strong>Data export:</strong> You can export your shipments, customers, and documents at any time in CSV or JSON format.</>,
+              <><strong>Right to deletion:</strong> You can delete your account and all associated data at any time (GDPR Article 17 compliance).</>,
             ]} />
-            <H2>Database</H2>
+            <H2>🌍 Global Infrastructure</H2>
             <UL items={[
-              'Neon PostgreSQL — serverless, pooled connections',
-              'All routes, shipments, users, and subscription data stored here',
-              'Connection pooling managed by Neon for efficiency',
+              <><strong>Global content delivery:</strong> Static assets are served from edge locations worldwide for fast access regardless of where you or your drivers are located.</>,
+              <><strong>Enterprise-grade cloud:</strong> FreightMind runs on top-tier cloud infrastructure with automatic failover and load balancing.</>,
+              <><strong>Hosting region:</strong> Primary production infrastructure is hosted in the United States. EU data residency is available on Enterprise plans.</>,
             ]} />
-            <CodeBlock>{`Infrastructure summary
-──────────────────────────────────────────────
-Browser → CloudFront CDN → React/Vite frontend
-Browser → CloudFront → ALB → EC2 (PM2) → API
-                                  ↓
-                          Neon PostgreSQL`}</CodeBlock>
-            <H2>Deployment Pipeline</H2>
-            <OL items={[
-              'Development and code changes done in Replit',
-              'Code pushed to GitHub repository',
-              'EC2 server pulls from GitHub and rebuilds: git pull → npm run build:prod → pm2 restart',
-              'Environment variables loaded by PM2 ecosystem config at startup',
+            <H2>⏱️ Uptime & Performance</H2>
+            <UL items={[
+              <><strong>Target uptime:</strong> 99.9% availability for Business and Enterprise plans.</>,
+              <><strong>Monitoring:</strong> Systems are monitored 24/7 with automated alerting and on-call response.</>,
+              <><strong>Status page:</strong> Real-time service status available at <a href="https://status.freightmind.co" target="_blank" rel="noopener noreferrer" style={{ color: C.teal }}>status.freightmind.co</a>.</>,
             ]} />
+            <H2>✅ Compliance</H2>
+            <UL items={[
+              <><strong>GDPR:</strong> Fully compliant with EU data protection regulations. Data Processing Agreement (DPA) available on request.</>,
+              <><strong>Data privacy:</strong> We never sell or share customer data with third parties for marketing purposes.</>,
+              <><strong>Sub-processors:</strong> A current list of sub-processors (payment, email, analytics) is available on request.</>,
+            ]} />
+            <div style={{ background: 'rgba(0,201,177,0.07)', border: `1px solid ${C.border}`, borderRadius: '10px', padding: '1.5rem', marginTop: '2rem' }}>
+              <H3>Security questions?</H3>
+              <P>For enterprise security reviews, custom DPAs, or detailed security questionnaires, contact our security team.</P>
+              <P><a href="mailto:security@freightmind.co" style={{ color: C.teal, fontWeight: 700 }}>security@freightmind.co</a></P>
+            </div>
           </div>
         ),
       },
@@ -1120,7 +1115,7 @@ function DocsFooter({ sidebarWidth, tocWidth }: { sidebarWidth: number; tocWidth
           {lnk('/docs/getting-started/quick-start', 'Quick Start')}
           {lnk('/docs/route-planning/elevation-analysis-engine', 'Elevation Analysis')}
           {lnk('/docs/billing/plans-pricing', 'Plans & Pricing')}
-          {lnk('/docs/technical-reference/architecture-overview', 'Architecture')}
+          {lnk('/docs/technical-reference/security-reliability', 'Security & Reliability')}
         </div>
 
         {/* Product column */}

@@ -1,0 +1,295 @@
+Context
+The public documentation at /docs/architecture-overview (or wherever the "Architecture Overview" page lives) currently exposes infrastructure details that should be confidential:
+
+Database provider (Neon PostgreSQL)
+Exact server stack (EC2 Amazon Linux 2023, port 8000, PM2)
+Load balancer presence
+Deployment pipeline steps (git pull → npm run build:prod → pm2 restart)
+Build tooling (Vite, Node.js/TypeScript specifics)
+
+This is a security liability. Competent SaaS products never publish this level of infrastructure detail publicly. It gives attackers a free reconnaissance report, revealing:
+
+Known CVE targets (specific versions of each tool)
+Exact ports to probe
+Deployment chain to attack (GitHub → EC2 pull-based deploy)
+Specific commands to run if they achieve shell access
+
+Additionally, the page is out of date — the ALB was removed in April 2026, so the architecture diagram is wrong.
+What Customers Actually Want From Architecture Docs
+B2B buyers evaluating FreightMind want to know answers to these questions:
+
+Is my data secure? (encryption, backups, access control)
+Will it scale? (uptime SLA, performance guarantees)
+Is it reliable? (redundancy, disaster recovery)
+Is it compliant? (GDPR, SOC 2, hosting region)
+
+They do NOT want to know:
+
+What database vendor you use
+What cloud provider / instance type
+What process manager
+Your exact deployment commands
+
+Required Changes
+1. Delete the current architecture doc page
+File to find: Search the codebase for the existing page:
+bashgrep -rln "Neon PostgreSQL\|PM2\|git pull → npm run build" client/src/
+grep -rln "Amazon Linux 2023\|port 8000" client/src/
+Likely locations:
+
+client/src/pages/docs/ArchitectureOverview.tsx
+client/src/pages/Documentation.tsx
+client/src/content/docs/architecture.md or .mdx
+
+Delete the file entirely, and remove any route pointing to it. Also remove the navigation link ("Technical Reference › Architecture Overview") from the docs sidebar.
+2. Replace with a customer-facing "Security & Reliability" page
+File: client/src/pages/docs/SecurityReliability.tsx
+This is what B2B customers actually care about. Markets your strengths without exposing attack surface:
+tsximport { Shield, Lock, Database, Globe, Clock, FileCheck } from 'lucide-react';
+import { PageHeader } from '@/components/shared/PageHeader';
+
+export default function SecurityReliability() {
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <PageHeader
+        icon={Shield}
+        title="Security & Reliability"
+        subtitle="How FreightMind protects your data and keeps your fleet running"
+      />
+      
+      <div className="prose dark:prose-invert max-w-none">
+        <section>
+          <h2 className="flex items-center gap-2">
+            <Lock className="w-5 h-5 text-teal-500" />
+            Data Security
+          </h2>
+          <ul>
+            <li><strong>Encryption in transit:</strong> All data is encrypted using TLS 1.3 between your browser, our servers, and your drivers' devices.</li>
+            <li><strong>Encryption at rest:</strong> All database storage and backups are encrypted using AES-256.</li>
+            <li><strong>Authentication:</strong> Passwords are hashed with bcrypt. Session tokens are short-lived and signed.</li>
+            <li><strong>Payment data:</strong> We never store credit card details. All payments are processed via Stripe (PCI DSS Level 1 certified).</li>
+            <li><strong>API isolation:</strong> Each customer account is data-isolated. No cross-tenant data access is possible.</li>
+          </ul>
+        </section>
+        
+        <section>
+          <h2 className="flex items-center gap-2">
+            <Database className="w-5 h-5 text-teal-500" />
+            Backups & Recovery
+          </h2>
+          <ul>
+            <li><strong>Automatic backups:</strong> Your data is backed up continuously with point-in-time recovery up to 7 days.</li>
+            <li><strong>Geographic redundancy:</strong> Backups are replicated across multiple regions.</li>
+            <li><strong>Data export:</strong> You can export your shipments, customers, and documents at any time in CSV or JSON format.</li>
+            <li><strong>Right to deletion:</strong> You can delete your account and all associated data at any time (GDPR Article 17 compliance).</li>
+          </ul>
+        </section>
+        
+        <section>
+          <h2 className="flex items-center gap-2">
+            <Globe className="w-5 h-5 text-teal-500" />
+            Global Infrastructure
+          </h2>
+          <ul>
+            <li><strong>Global content delivery:</strong> Static assets are served from edge locations worldwide for fast access regardless of where you or your drivers are.</li>
+            <li><strong>Enterprise-grade cloud:</strong> FreightMind runs on top-tier cloud infrastructure with automatic failover and load balancing.</li>
+            <li><strong>Hosting region:</strong> Primary production infrastructure is hosted in the United States. EU data residency available on Enterprise plans.</li>
+          </ul>
+        </section>
+        
+        <section>
+          <h2 className="flex items-center gap-2">
+            <Clock className="w-5 h-5 text-teal-500" />
+            Uptime & Performance
+          </h2>
+          <ul>
+            <li><strong>Target uptime:</strong> 99.9% availability for Business and Enterprise plans.</li>
+            <li><strong>Monitoring:</strong> Systems are monitored 24/7 with automated alerting and on-call response.</li>
+            <li><strong>Status page:</strong> Real-time service status available at <a href="https://status.freightmind.co" className="text-teal-500">status.freightmind.co</a>.</li>
+          </ul>
+        </section>
+        
+        <section>
+          <h2 className="flex items-center gap-2">
+            <FileCheck className="w-5 h-5 text-teal-500" />
+            Compliance
+          </h2>
+          <ul>
+            <li><strong>GDPR:</strong> Fully compliant with EU data protection regulations. Data Processing Agreement (DPA) available on request.</li>
+            <li><strong>Data privacy:</strong> We never sell or share customer data with third parties for marketing purposes.</li>
+            <li><strong>Sub-processors:</strong> A current list of sub-processors (payment, email, analytics) is available on request.</li>
+          </ul>
+        </section>
+        
+        <section className="bg-slate-50 dark:bg-slate-900 rounded-lg p-6 mt-8">
+          <h3 className="mt-0">Security questions?</h3>
+          <p className="mb-2">For enterprise security reviews, custom DPAs, or detailed security questionnaires, contact our security team.</p>
+          <p className="mb-0">
+            <a href="mailto:security@freightmind.co" className="text-teal-500 font-medium">security@freightmind.co</a>
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
+3. Update the documentation sidebar navigation
+Remove old links:
+
+❌ Technical Reference › Architecture Overview
+❌ Any link referencing specific infrastructure details
+
+Replace with customer-facing categories:
+
+✅ Security & Reliability
+✅ Data & Privacy
+✅ API Reference (safe — documents the API surface without revealing backend infra)
+✅ Integrations (Stripe, AWS Marketplace, etc. — customer-facing integrations only)
+
+File to find:
+bashgrep -rln "Technical Reference\|Architecture Overview" client/src/
+Likely in a sidebar component like client/src/components/docs/DocsSidebar.tsx or similar.
+4. Audit the entire public documentation for other leaks
+Search for other infrastructure exposure:
+bash# Infrastructure provider names
+grep -rn "Neon\|Amazon\|AWS\|EC2\|CloudFront\|Postmark\|Resend\|Stripe webhook secret" client/src/
+
+# Port numbers
+grep -rn "port 8000\|port 9615\|:8000\|:9615" client/src/
+
+# Process managers / deployment tooling
+grep -rn "PM2\|pm2\|npm run build:prod\|git pull" client/src/
+
+# Specific hostnames / paths
+grep -rn "freightmind-prod\|ip-172-31\|ec2-13-223" client/src/
+
+# Internal paths
+grep -rn "/home/ec2-user\|/opt/freightmind\|~/FreightMind" client/src/
+Any match in client/src/ (especially in pages, components rendered publicly, or markdown/MDX docs) must be scrubbed.
+Note: Stripe, AWS Marketplace, PayPal as integration names are fine to mention (they're customer-facing integrations). What's NOT fine: internal tooling (PM2, Neon, EC2 instance specifics).
+5. Check the footer, about page, and signup flow
+Sometimes infrastructure info leaks into unexpected places:
+bashgrep -rn "Wyoming\|USHTC" client/src/
+Per session notes, USHTC LLC · Wyoming, USA is intentional brand/legal disclosure (good). But make sure no internal code details leaked into the public footer.
+6. Robots.txt & sitemap
+If the doc page is indexed by Google, removing it from the frontend isn't enough — scrapers may already have cached it:
+File: client/public/robots.txt
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /driver
+Disallow: /docs/architecture-overview    # old URL, blocks if cached
+Disallow: /affiliate/dashboard
+Disallow: /billing
+Disallow: /settings
+
+Sitemap: https://freightmind.co/sitemap.xml
+After deploy, request Google removal:
+
+Go to Google Search Console → Removals → New Request
+URL: https://freightmind.co/docs/architecture-overview (or whatever the old path was)
+Type: "Remove URL temporarily"
+
+Also check Bing Webmaster Tools and Internet Archive (Wayback Machine — may have cached the old page; submit a removal request via archive.org).
+7. Add a 301 redirect from the old URL
+If the old page had SEO value, redirect it to the new Security page so you don't lose link juice:
+File: server/routes/redirects.ts (or wherever redirects are handled)
+typescriptrouter.get('/docs/architecture-overview', (req, res) => {
+  res.redirect(301, '/docs/security-reliability');
+});
+Or at the Nginx level:
+nginxlocation = /docs/architecture-overview {
+    return 301 /docs/security-reliability;
+}
+8. Review the response headers on every page
+While you're hardening: remove server-identifying headers:
+File: /etc/nginx/conf.d/freightmind.conf
+nginxserver_tokens off;  # hides Nginx version
+
+# Remove backend identification
+proxy_hide_header X-Powered-By;
+proxy_hide_header Server;
+add_header Server "FreightMind" always;
+And in Express:
+typescriptapp.disable('x-powered-by'); // removes "X-Powered-By: Express"
+Test after deploy:
+bashcurl -sI https://freightmind.co | grep -i "server\|powered"
+# Should only show: Server: FreightMind (or similar generic)
+⚠ DO NOT
+
+Leave any reference to Neon, PM2, EC2, Amazon Linux, or port 8000 in public-facing code
+Replace "Neon PostgreSQL" with "PostgreSQL" — that's still too specific. Just say "database."
+Publish deployment pipeline details publicly
+Expose the exact tech stack in any customer-facing documentation
+Keep stale architecture diagrams (the ALB one is wrong now)
+Forget to update robots.txt and request Google removal
+
+Acceptance Criteria
+Content scrub
+
+ No public page mentions Neon, PM2, EC2, Amazon Linux, or port 8000
+ No public page shows deployment commands
+ No public page includes infrastructure diagrams
+ Architecture Overview page is deleted
+ Sidebar navigation no longer contains "Technical Reference" category
+
+Replacement
+
+ /docs/security-reliability exists with customer-facing content
+ Page covers: encryption, backups, uptime, compliance, global delivery
+ Page has a security@freightmind.co contact
+ Page avoids naming specific vendors for internal infrastructure
+
+Redirects & removal
+
+ Old URL 301-redirects to new URL
+ robots.txt disallows old URL
+ Google Search Console removal submitted
+ Wayback Machine removal submitted if cached
+
+Header hardening
+
+ Nginx server_tokens off
+ Express x-powered-by disabled
+ curl -sI https://freightmind.co no longer reveals "Express" or Nginx version
+
+Files to Create
+
+client/src/pages/docs/SecurityReliability.tsx
+
+Files to Modify
+
+client/src/components/docs/DocsSidebar.tsx (remove Technical Reference)
+client/src/App.tsx or router config (remove old route, add new route, add 301)
+client/public/robots.txt
+/etc/nginx/conf.d/freightmind.conf (server_tokens + header scrubbing — EC2 edit)
+server/index.production.ts (add app.disable('x-powered-by'))
+
+Files to Delete
+
+client/src/pages/docs/ArchitectureOverview.tsx (or wherever the leak lives)
+Any related .md / .mdx docs
+
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  for i in {1..20}; do \
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/health | grep -q 200; then \
+      echo "✓ Backend ready after ${i}s"; break; \
+    fi; \
+    sleep 1; \
+  done && \
+  echo -n "Public: " && curl -s -o /dev/null -w "%{http_code}\n" https://freightmind.co/api/health
+Reload Nginx after editing its config:
+bashsudo nginx -t && sudo systemctl reload nginx
+CloudFront invalidation: E236BKD426PNKF → /*
+Smoke test
+
+Visit https://freightmind.co/docs/architecture-overview → should 301-redirect to /docs/security-reliability
+Visit the new Security & Reliability page → verify no infrastructure vendor names
+curl -sI https://freightmind.co/ → Server header should NOT show "nginx/1.x.x" or "Express"
+Search the deployed site: site:freightmind.co "Neon PostgreSQL" on Google → should return zero results (after reindex)
+View page source of the new docs page → no leaked infrastructure names in HTML comments, meta tags, or visible text
