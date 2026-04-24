@@ -1,0 +1,329 @@
+Context
+The previous blank-page fix had two critical failures:
+Failure 1: Bill of Lading visual regression
+The BOL template was completely rewritten instead of surgically patched. Result:
+
+Lost the teal/navy brand colors
+Lost the 2-column SHIPPER/CONSIGNEE block layout
+Lost the Maritime Details section for maritime shipments
+Lost the structured metadata grid (Origin/Destination/Service Type/Tracking in paired columns)
+Now looks like a plain unstyled PDF
+
+See comparison:
+
+FreightMind_bill_of_lading_1776988655284.pdf = ORIGINAL STYLE (keep this)
+FreightMind_bill_of_lading_1776990718842.pdf = NEW OUTPUT (wrong style)
+
+Failure 2: Only 1 of 2 orphan pages fixed
+The new BOL still has a trailing blank page with only "Powered by FreightMind". The fix removed the page 2 orphan header but not the page 3 orphan footer.
+Failure 3: Packing List completely untouched
+FreightMind_packing_list_1776990600773.pdf still has the 3-page bug (1 content + 2 orphans). The shared generator fix was NOT actually applied — only the BOL template was rewritten in isolation.
+What This Fix Must Do
+
+Restore the original BOL visual style from the first sample (teal accents, 2-column layout, Maritime Details section, structured grid)
+Apply the blank-page fix to the SHARED generator layer so ALL document types benefit
+Surgical patches only — do NOT rewrite templates from scratch, only modify the specific offending lines
+
+Step 1: Find the actual bug locations
+bashcd ~/FreightMindProduction
+
+# Find every pageAdded hook — these are orphan headers
+grep -rn "\.on(['\"]pageAdded" server/
+
+# Find every addPage call
+grep -rn "\.addPage(" server/
+
+# Find every footer rendering
+grep -rn "Powered by FreightMind" server/
+
+# Find every file that imports the generator
+grep -rln "require.*generator\|from.*generator\|pdfkit" server/services/
+Write results to PDF_BUG_LOCATIONS.md. Identify:
+
+Which shared file holds the pageAdded hook (most likely generator.ts or a base class)
+Which shared file renders the final footer with addPage()
+Which templates inherit from the shared layer
+
+Step 2: Surgical fix in the shared generator
+File: Find the file(s) from Step 1 that contain the bug. Common locations:
+
+server/services/documents/generator.ts
+server/services/documents/baseDocument.ts
+server/services/pdf/core.ts
+
+Make ONLY these three changes. Do not rewrite the file.
+Change 1: Remove the pageAdded hook
+Find and DELETE code like:
+typescript// ❌ DELETE — causes orphan header pages
+doc.on('pageAdded', () => {
+  doc.fontSize(9).text('Your Company Name | admin@freightmind.com', 50, 30);
+});
+Do not replace it with anything in the shared layer. Headers will be rendered explicitly by templates when needed.
+Change 2: Fix the footer rendering
+Find code like:
+typescript// ❌ BEFORE — creates orphan footer page
+function renderFooter(doc) {
+  doc.addPage();  // ← this is the bug
+  doc.fontSize(8).text('Powered by FreightMind · freightmind.co', { align: 'center' });
+}
+Change to:
+typescript// ✅ AFTER — absolute positioning on CURRENT page
+function renderFooter(doc) {
+  const footerY = doc.page.height - 35;
+  doc.save();
+  doc.fontSize(8).fillColor('#94a3b8')
+    .text('Powered by FreightMind · freightmind.co', 50, footerY, {
+      align: 'center',
+      width: doc.page.width - 100,
+    });
+  doc.restore();
+}
+Change 3: Add an inline header helper (for templates to call explicitly)
+Add to the same shared file:
+typescript// ✅ NEW — templates call this explicitly at top of each content page
+export function renderHeader(doc, user) {
+  doc.save();
+  doc.fontSize(9).fillColor('#64748b');
+  doc.text(
+    `${user.company_name || 'Your Company Name'} | ${user.email || 'admin@freightmind.com'}`,
+    50, 30
+  );
+  doc.restore();
+  doc.y = 60;
+}
+Step 3: Patch each template — minimal changes only
+For each template, make ONLY these edits. DO NOT rewrite the template.
+Edit 1: Remove any pageAdded hooks inside the template
+Edit 2: Add explicit header call at top
+Find the start of content rendering and add ONE line:
+typescript// At top of the template's render function, after `new PDFDocument(...)`:
+renderHeader(doc, user);  // ← ADD THIS
+Edit 3: Add explicit footer call at end
+Find where doc.end() is called and add ONE line before it:
+typescriptrenderFooter(doc);  // ← ADD THIS
+doc.end();
+Edit 4: Remove any addPage() at end of template
+Find and DELETE any line like:
+typescript// ❌ DELETE these
+doc.addPage();  // before doc.end()
+Important: Do NOT change:
+
+Colors, fonts, layouts, section structures
+Existing section renderers (Parties, Shipment Info, Cargo, Maritime, Signature)
+Text styles or brand tokens
+The 2-column grid layouts
+
+These must stay exactly as they were.
+Step 4: Restore the original BOL visual style
+Revert the BOL template's structural/visual code to match the original sample output. The output must show:
+Original layout elements (restore these)
+
+Header: Your Company Name on line 1, admin@freightmind.com on line 2 (stacked, not inline)
+Title: "BILL OF LADING" centered, bold, large
+Metadata block: Document Number, Date, Status — stacked left-aligned
+SHIPPER | CONSIGNEE: Two-column layout side by side
+Shipment Information section: 2×3 grid (Origin/Destination, Service Type/Tracking, Created/Delivery)
+Cargo Details table: Columns # | Description | Qty | Unit | Weight (kg) | Value (USD)
+Maritime Details section: 2×3 grid (Port Loading/Discharge, Vessel/Container, Incoterms/BOL Type)
+Authorized Signature + ___ signature line + Date + ___ date line
+
+Style tokens (restore exactly)
+
+Body text: #000000 on white
+Labels (column headers like "ORIGIN", "DESTINATION"): smaller uppercase, slate gray
+Values: regular weight, black
+Warnings (for missing data): red #dc2626 — KEEP these from the new version, they're better than em-dashes
+Section headers ("Shipment Information", "Cargo Details", "Maritime Details"): bold, regular size
+
+How to restore without rewriting
+
+Find the BOL template file
+Check git history:
+
+bash   cd ~/FreightMindProduction
+   git log --oneline -- server/services/documents/templates/billOfLading.ts
+
+Identify the commit BEFORE the previous fix broke the style
+Extract the section renderers (renderParties, renderShipmentInfo, renderCargoTable, renderMaritimeDetails, renderSignatureSection) from that commit:
+
+bash   git show <previous-good-sha>:server/services/documents/templates/billOfLading.ts > /tmp/old-bol.ts
+
+Port those section renderers back into the current file
+Keep the new additions from the recent fix:
+
+⚠ warnings for missing data (red text)
+Multi-copy support (Original/Duplicate/Triplicate) for maritime if already added
+Locale-aware text
+
+
+Apply the 4 surgical edits from Step 3
+
+Step 5: Apply the SAME surgical edits to Packing List
+File: server/services/documents/templates/packingList.ts
+Make ONLY these 4 edits (same as Step 3):
+
+Remove any pageAdded hook inside the template
+Add renderHeader(doc, user) at top
+Add renderFooter(doc) before doc.end()
+Remove any addPage() before doc.end()
+
+Do not touch layout, colors, or sections. The Packing List current output looks correct structurally — it just has orphan blank pages. Fix only those.
+Step 6: Apply to all remaining templates
+Repeat Step 3's 4 edits for each:
+
+commercialInvoice.ts
+deliveryOrder.ts
+airWaybill.ts
+podCertificate.ts
+
+Each gets the same surgical treatment:
+
+Remove pageAdded
+Add renderHeader
+Add renderFooter
+Remove final addPage
+
+Step 7: Verification script
+File: scripts/verify-pdf-fix.js
+javascriptconst fs = require('fs');
+const PDFParser = require('pdf-parse');
+
+const TESTS = [
+  { type: 'bill_of_lading', expectedPages: 1 },
+  { type: 'packing_list', expectedPages: 1 },
+  { type: 'commercial_invoice', expectedPages: 1 },
+  { type: 'delivery_order', expectedPages: 1 },
+  { type: 'air_waybill', expectedPages: 1 },
+  { type: 'pod_certificate', expectedPages: 1 },
+];
+
+async function test() {
+  let failures = 0;
+  
+  for (const { type, expectedPages } of TESTS) {
+    const response = await fetch('http://localhost:8000/api/documents/generate-for-shipment', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json', 
+        'Cookie': process.env.AUTH_COOKIE 
+      },
+      body: JSON.stringify({ shipmentId: process.env.TEST_SHIPMENT_ID, documentType: type }),
+    });
+    
+    if (!response.ok) {
+      console.log(`✗ ${type}: HTTP ${response.status}`);
+      failures++;
+      continue;
+    }
+    
+    const buffer = Buffer.from(await response.arrayBuffer());
+    fs.writeFileSync(`/tmp/${type}.pdf`, buffer);
+    
+    const parsed = await PDFParser(buffer);
+    const pageTexts = parsed.text.split('\f');
+    
+    // Flag pages with < 30 meaningful words (orphans)
+    const orphans = pageTexts
+      .map((text, idx) => ({ 
+        page: idx + 1, 
+        words: text.trim().split(/\s+/).filter(w => w.length > 1).length 
+      }))
+      .filter(p => p.words < 30);
+    
+    const pass = parsed.numpages === expectedPages && orphans.length === 0;
+    
+    if (pass) {
+      console.log(`✓ ${type}: ${parsed.numpages} page(s), all populated`);
+    } else {
+      console.log(`✗ ${type}: ${parsed.numpages} pages (expected ${expectedPages})`);
+      orphans.forEach(o => console.log(`    → Orphan page ${o.page}: only ${o.words} words`));
+      failures++;
+    }
+  }
+  
+  process.exit(failures > 0 ? 1 : 0);
+}
+
+test();
+⚠ DO NOT
+
+Rewrite any template from scratch — surgical edits only
+Change colors, fonts, or layouts in any template
+Remove the ⚠ warnings for missing data (keep those — they're the improvement we want)
+Touch the Packing List structure (only add renderHeader + renderFooter + remove addPage)
+Skip any template — all 6 must get the same 4 edits
+Use doc.on('pageAdded', ...) anywhere
+
+Acceptance Criteria
+Visual style
+
+ Bill of Lading output matches the ORIGINAL sample (FreightMind_bill_of_lading_1776988655284.pdf) in layout, colors, sections
+ SHIPPER | CONSIGNEE shown as 2 side-by-side columns (not stacked)
+ Shipment Information shown as 2×3 grid of paired fields
+ Maritime Details section visible for maritime shipments
+ Cargo Details table has 6 columns (# Description Qty Unit Weight Value)
+ Uppercase slate-gray column labels above each value
+ ⚠ Red warnings show instead of em-dashes for missing fields
+
+Page correctness
+
+ Bill of Lading (road): exactly 1 page
+ Bill of Lading (maritime): exactly 3 pages (if multi-copy kept) OR 1 page
+ Packing List: exactly 1 page (currently broken with 3)
+ Commercial Invoice: exactly 1 page
+ Delivery Order: exactly 1 page
+ Air Waybill: exactly 1 page
+ POD Certificate: exactly 1 page
+ No page contains only a header line
+ No page contains only "Powered by FreightMind"
+
+Code quality
+
+ grep -rn "pageAdded" server/ returns ZERO matches
+ grep -rn "addPage()$" server/services/documents/ returns matches only where preceded by ensureSpace() or justified by multi-copy logic — never as the last line of a template
+ All 6 templates call renderHeader(doc, user) at top
+ All 6 templates call renderFooter(doc) before doc.end()
+
+Regression check
+
+ Existing shipment data (origin, destination, tracking, dates, status) renders correctly
+ Multi-language support still works (8 languages)
+ RTL Arabic still renders right-to-left
+
+Files to Modify (surgical edits only)
+
+server/services/documents/generator.ts (or shared file — remove pageAdded hook, fix footer)
+server/services/documents/templates/billOfLading.ts (restore original style + 4 edits)
+server/services/documents/templates/packingList.ts (4 edits only)
+server/services/documents/templates/commercialInvoice.ts (4 edits only)
+server/services/documents/templates/deliveryOrder.ts (4 edits only)
+server/services/documents/templates/airWaybill.ts (4 edits only)
+server/services/documents/templates/podCertificate.ts (4 edits only)
+
+Files to Create
+
+PDF_BUG_LOCATIONS.md (diagnostic)
+scripts/verify-pdf-fix.js (test)
+
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  for i in {1..20}; do \
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/health | grep -q 200; then \
+      echo "✓ Backend ready after ${i}s"; break; \
+    fi; \
+    sleep 1; \
+  done && \
+  echo -n "Public: " && curl -s -o /dev/null -w "%{http_code}\n" https://freightmind.co/api/health && \
+  node scripts/verify-pdf-fix.js
+Smoke test
+
+Generate BOL for the same shipment as FreightMind_bill_of_lading_1776988655284.pdf → visual layout must match (2-column shipper/consignee, 2×3 grid info, Maritime Details section if maritime, 6-column cargo table)
+Page count must be exactly 1 (or 3 for maritime multi-copy if that's the design choice)
+Generate Packing List → exactly 1 page, no orphan header/footer
+Generate each of the 6 document types → all 1 page, no orphans
+grep -rn "pageAdded" server/ → zero matches
+Run node scripts/verify-pdf-fix.js → all 6 tests pass

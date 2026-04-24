@@ -123,7 +123,10 @@ function renderPageHeader(
   const pageW = doc.page.width - 100;
 
   doc.fontSize(9).fillColor('#64748b').font('body');
-  doc.text(`${companyName} | ${email}`, 50, 30, { align, width: pageW });
+  doc.text(companyName, 50, 30, { align, width: pageW });
+  if (email) {
+    doc.text(email, 50, 42, { align, width: pageW });
+  }
 
   if (copyLabel) {
     doc.fontSize(9).fillColor('#00C9B1').font('bold')
@@ -195,8 +198,12 @@ function renderParties(doc: PDFKit.PDFDocument, shipment: any, locale: string, r
 
 function renderShipmentInfo(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
   doc.moveDown(1);
-  doc.fontSize(11).font('bold').text(t(locale, 'shipmentInfo'));
-  doc.fontSize(10).font('body');
+  const siBarY = doc.y;
+  doc.rect(50, siBarY, 495, 20).fill('#0B1629');
+  doc.fontSize(10).fillColor('#ffffff').font('bold')
+    .text(t(locale, 'shipmentInfo'), 58, siBarY + 5, { width: 479 });
+  doc.fillColor('#000').font('body');
+  doc.y = siBarY + 24;
 
   const pairs: [string, string][] = [
     [t(locale, 'origin'), shipment.origin || shipment.pickupAddress || '\u2014'],
@@ -223,8 +230,12 @@ function renderShipmentInfo(doc: PDFKit.PDFDocument, shipment: any, locale: stri
 
 function renderCargoTable(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
   doc.moveDown(1);
-  doc.fontSize(11).font('bold').text(t(locale, 'cargoDetails'));
-  doc.fontSize(10).font('body');
+  const cdBarY = doc.y;
+  doc.rect(50, cdBarY, 495, 20).fill('#00C9B1');
+  doc.fontSize(10).fillColor('#0B1629').font('bold')
+    .text(t(locale, 'cargoDetails'), 58, cdBarY + 5, { width: 479 });
+  doc.fillColor('#000').font('body');
+  doc.y = cdBarY + 24;
 
   const items: any[] = shipment.items || shipment.cargoItems || [];
 
@@ -268,8 +279,12 @@ function renderCargoTable(doc: PDFKit.PDFDocument, shipment: any, locale: string
 
 function renderMaritimeDetails(doc: PDFKit.PDFDocument, shipment: any, locale: string, _rtl: boolean) {
   doc.moveDown(1);
-  doc.fontSize(11).font('bold').text(t(locale, 'maritimeDetails'));
-  doc.fontSize(10).font('body');
+  const mdBarY = doc.y;
+  doc.rect(50, mdBarY, 495, 20).fill('#0B1629');
+  doc.fontSize(10).fillColor('#ffffff').font('bold')
+    .text(t(locale, 'maritimeDetails'), 58, mdBarY + 5, { width: 479 });
+  doc.fillColor('#000').font('body');
+  doc.y = mdBarY + 24;
 
   const portLoading = shipment.port_of_loading || shipment.portOfLoading;
   const portDischarge = shipment.port_of_discharge || shipment.portOfDischarge;
@@ -330,7 +345,10 @@ function renderSignatureSection(doc: PDFKit.PDFDocument, locale: string, rtl: bo
 }
 
 function renderFooter(doc: PDFKit.PDFDocument, locale: string) {
-  const footerY = doc.page.height - 35;
+  // Must be < (page.height - margins.bottom) = 841.89 - 60 = 781.89
+  // footerY = 771.89 keeps text safely within the printable area.
+  const footerY = doc.page.height - (doc.page.margins as any).bottom - 10;
+  doc.y = footerY - 1; // clamp BEFORE any text call to prevent pdfkit page overflow
   doc.fontSize(8).fillColor('#94a3b8').font('body')
     .text(t(locale, 'poweredBy'), 50, footerY, {
       align: 'center',

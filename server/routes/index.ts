@@ -7680,17 +7680,17 @@ export function registerRoutes(app: Express): Server {
       doc.text('Authorized Signature: _________________________________', 40, curY, { width: PAGE_W / 2 - 10 });
       doc.text('Date: _________________________________', COL_MID, curY, { width: PAGE_W / 2 - 10 });
 
-      // ── FOOTER — absolute positioning at bottom of page ──────────────────
+      // ── FOOTER — clamped within bottom margin so pdfkit never overflows ──
       const PAGE_H = doc.page.height;
-      const footerY = PAGE_H - 40;
-      doc.rect(0, footerY, 595, 40).fill(LIGHT);
+      // footerY must be < (PAGE_H - margins.bottom) = 841.89 - 50 = 791.89
+      // Using PAGE_H - 65 = 776.89 keeps text at footerY+4 = 780.89, safely inside.
+      const footerY = PAGE_H - 65;
+      doc.y = footerY - 1; // clamp BEFORE any text call to prevent page overflow
+      doc.rect(0, footerY, 595, 65).fill(LIGHT);
       doc.moveTo(0, footerY).lineTo(595, footerY).lineWidth(0.5).strokeColor('#e2e8f0').stroke();
       const footerLeft = [userCompany.name, userCompany.phone, userCompany.email].filter(Boolean).join('  |  ');
-      doc.fontSize(8).fillColor(GRAY).font('Helvetica').text(footerLeft, 40, footerY + 14, { width: PAGE_W * 0.6, lineBreak: false });
-      doc.fontSize(8).fillColor(GRAY).font('Helvetica-Oblique').text('Powered by FreightMind · freightmind.co', 40, footerY + 14, { width: PAGE_W, align: 'right', lineBreak: false });
-
-      // ── FIX 3 — clamp doc.y so pdfkit doesn't add a trailing blank page ──
-      doc.y = footerY - 1;
+      doc.fontSize(8).fillColor(GRAY).font('Helvetica').text(footerLeft, 40, footerY + 4, { width: PAGE_W * 0.6, lineBreak: false });
+      doc.fontSize(8).fillColor(GRAY).font('Helvetica-Oblique').text('Powered by FreightMind · freightmind.co', 40, footerY + 4, { width: PAGE_W, align: 'right', lineBreak: false });
 
       // ── FIX 2 — finalize into buffer, then send, so errors can still return JSON ──
       const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
