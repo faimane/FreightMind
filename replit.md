@@ -17,7 +17,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 -   **Accessibility**: Comprehensive contrast accessibility fixes across all interactive elements.
 -   **Responsiveness**: Designed to adapt across web and mobile platforms.
 -   **Multilingual Support**: Full internationalization for 8 languages (English, French, German, Spanish, Chinese, Arabic, Turkish, Dutch) with RTL support for Arabic.
--   **PDF Generation**: Professional PDF layouts for documents and AI insights with proper branding.
+-   **PDF Generation**: Professional PDF layouts for documents and AI insights with proper branding. Bill of Lading uses a dedicated multi-language generator (server/services/documents/templates/billOfLading.ts) supporting 8 languages with Noto fonts (fonts/ directory) for CJK and Arabic script rendering.
 
 ### Technical Implementations
 -   **Frontend State Management**: React hooks and context.

@@ -7301,7 +7301,43 @@ export function registerRoutes(app: Express): Server {
         }
       } catch (_e) { /* use session fallback */ }
 
-      // ── Build document — Buffer mode so errors can still return JSON ─────
+      // ── Bill of Lading: delegate to new multi-language generator ─────────
+      const isBOL = documentType === 'bill_of_lading' || documentType === 'bol';
+      if (isBOL) {
+        const { generateBillOfLading } = await import('../services/documents/templates/billOfLading');
+        const userRecord2 = await db.query.users.findFirst({
+          where: eq(users.id, req.session.user.id),
+          columns: { companyName: true, email: true, preferredLanguage: true },
+        });
+        const pdfBuf = await generateBillOfLading({
+          shipment: {
+            ...shipment,
+            tracking_number: shipment.trackingNumber || shipment.tracking_number || trackingNumber,
+            service_type: shipment.shipmentType || shipment.service_type || 'road',
+            origin: shipment.pickupAddress || shipment.origin,
+            destination: shipment.deliveryAddress || shipment.destination,
+            created_at: shipment.createdAt || shipment.created_at,
+            estimated_delivery: shipment.estimatedDelivery || shipment.estimated_delivery,
+          },
+          user: {
+            company_name: userRecord2?.companyName || req.session.user.companyName || '',
+            email: userRecord2?.email || req.session.user.email || '',
+            preferred_language: userRecord2?.preferredLanguage || 'en',
+          },
+          copies: 'triplicate',
+        });
+        const bolFilename = `FreightMind_bill_of_lading_${trackingNumber}.pdf`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${bolFilename}"`);
+        res.setHeader('Content-Length', String(pdfBuf.length));
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        log(`Generated BOL for tracking ${trackingNumber} (${pdfBuf.length} bytes)`);
+        return res.send(pdfBuf);
+      }
+
+      // ── Other document types: inline generator ────────────────────────────
       const doc = new PDFDocument({ margins: { top: 40, bottom: 50, left: 40, right: 40 }, size: 'A4' });
       const filename = `FreightMind_${documentType || 'document'}_${trackingNumber}.pdf`;
       const pdfChunks: Buffer[] = [];

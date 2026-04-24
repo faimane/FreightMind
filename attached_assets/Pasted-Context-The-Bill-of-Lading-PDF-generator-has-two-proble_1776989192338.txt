@@ -1,0 +1,898 @@
+Context
+The Bill of Lading PDF generator has two problems, verified from the generated sample FreightMind_bill_of_lading_1776988655284.pdf:
+Problem 1: Phantom blank pages
+Current output has 3 pages but only page 1 has real content:
+
+Page 1: Full BOL content ✅
+Page 2: Contains ONLY Your Company Name | admin@freightmind.com — orphan header on empty page
+Page 3: Contains ONLY Powered by FreightMind · freightmind.co — orphan footer
+
+Root cause: The generator has "on every page" header/footer hooks that fire on empty pages, and adds pages speculatively for the footer to land on.
+Problem 2: Missing multi-copy structure (valid use case)
+Real maritime Bills of Lading are issued in 3 copies (Original / Duplicate / Triplicate). The current "3 pages" is NOT multi-copy — it's 1 real page + 2 empty. For maritime shipments, each copy should be a full page with ORIGINAL / DUPLICATE / TRIPLICATE labels and watermarks.
+Problem 3: Empty data renders as em-dashes
+Fields like SHIPPER, CONSIGNEE, VESSEL, CONTAINER show — instead of flagging incomplete shipments.
+Supported Languages (8)
+CodeLanguageScriptDirectionenEnglishLatinLTRfrFrenchLatinLTResSpanishLatinLTRdeGermanLatinLTRzhChinese (Simplified)CJKLTRarArabicArabicRTLtrTurkishLatinLTRnlDutchLatinLTR
+Critical: Arabic is RTL and Chinese requires CJK font support. Both must be handled explicitly.
+Required Fixes
+Fix 1: Font setup for CJK + Arabic
+Standard PDFKit fonts (Helvetica) don't support Chinese or Arabic. Install fonts that do:
+File: server/services/documents/fonts.ts
+typescriptimport path from 'path';
+
+// Noto fonts support Latin, Arabic, and CJK — free + redistributable
+export const FONTS = {
+  regular: {
+    latin: path.join(process.cwd(), 'fonts', 'NotoSans-Regular.ttf'),
+    arabic: path.join(process.cwd(), 'fonts', 'NotoSansArabic-Regular.ttf'),
+    cjk: path.join(process.cwd(), 'fonts', 'NotoSansSC-Regular.otf'),
+  },
+  bold: {
+    latin: path.join(process.cwd(), 'fonts', 'NotoSans-Bold.ttf'),
+    arabic: path.join(process.cwd(), 'fonts', 'NotoSansArabic-Bold.ttf'),
+    cjk: path.join(process.cwd(), 'fonts', 'NotoSansSC-Bold.otf'),
+  },
+};
+
+export function getFontForLocale(locale: string, weight: 'regular' | 'bold' = 'regular'): string {
+  if (locale === 'ar') return FONTS[weight].arabic;
+  if (locale === 'zh') return FONTS[weight].cjk;
+  return FONTS[weight].latin;
+}
+
+export function isRTL(locale: string): boolean {
+  return locale === 'ar';
+}
+Setup step: Download Noto fonts to /fonts/ on the repo root:
+bashcd ~/FreightMindProduction && mkdir -p fonts && cd fonts && \
+  wget -q https://fonts.google.com/download/list?family=Noto%20Sans -O /dev/null && \
+  # Use pre-uploaded fonts or download directly:
+  curl -sL "https://github.com/notofonts/latin-greek-cyrillic/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf" -o NotoSans-Regular.ttf && \
+  curl -sL "https://github.com/notofonts/latin-greek-cyrillic/raw/main/fonts/NotoSans/hinted/ttf/NotoSans-Bold.ttf" -o NotoSans-Bold.ttf && \
+  curl -sL "https://github.com/notofonts/arabic/raw/main/fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf" -o NotoSansArabic-Regular.ttf && \
+  curl -sL "https://github.com/notofonts/arabic/raw/main/fonts/NotoSansArabic/hinted/ttf/NotoSansArabic-Bold.ttf" -o NotoSansArabic-Bold.ttf && \
+  curl -sL "https://github.com/notofonts/noto-cjk/raw/main/Sans/OTF/SimplifiedChinese/NotoSansSC-Regular.otf" -o NotoSansSC-Regular.otf && \
+  curl -sL "https://github.com/notofonts/noto-cjk/raw/main/Sans/OTF/SimplifiedChinese/NotoSansSC-Bold.otf" -o NotoSansSC-Bold.otf
+Commit these fonts to the repo (they're redistributable — SIL Open Font License).
+Fix 2: Translation dictionary for all 8 languages
+File: server/services/documents/translations/billOfLading.ts
+typescriptexport const BOL_TRANSLATIONS = {
+  en: {
+    title: 'BILL OF LADING',
+    documentNumber: 'Document Number',
+    date: 'Date',
+    status: 'Status',
+    shipper: 'SHIPPER',
+    consignee: 'CONSIGNEE',
+    shipmentInfo: 'Shipment Information',
+    origin: 'ORIGIN',
+    destination: 'DESTINATION',
+    serviceType: 'SERVICE TYPE',
+    trackingNumber: 'TRACKING NUMBER',
+    createdDate: 'CREATED DATE',
+    estDelivery: 'EST. DELIVERY',
+    toBeConfirmed: 'To Be Confirmed',
+    cargoDetails: 'Cargo Details',
+    description: 'Description',
+    qty: 'Qty',
+    unit: 'Unit',
+    weight: 'Weight (kg)',
+    value: 'Value (USD)',
+    noCargoItems: 'No cargo items recorded',
+    maritimeDetails: 'Maritime Details',
+    portOfLoading: 'PORT OF LOADING',
+    portOfDischarge: 'PORT OF DISCHARGE',
+    vesselVoyage: 'VESSEL / VOYAGE',
+    containerNumber: 'CONTAINER NUMBER',
+    incoterms: 'INCOTERMS',
+    bolType: 'BOL TYPE',
+    originalSeaway: 'Original / Seaway Bill',
+    authorizedSignature: 'Authorized Signature',
+    tel: 'Tel',
+    copyOriginal: 'ORIGINAL — Shipper\'s Copy',
+    copyDuplicate: 'DUPLICATE — Consignee\'s Copy',
+    copyTriplicate: 'TRIPLICATE — Carrier\'s Copy',
+    watermarkDuplicate: 'DUPLICATE',
+    watermarkTriplicate: 'TRIPLICATE',
+    warningIncompleteParties: '⚠ Shipper and Consignee information missing — please complete shipment details',
+    warningNoCargo: '⚠ No cargo items — this BOL is incomplete without cargo details',
+    warningMissingMaritime: '⚠ Vessel and container information missing for maritime shipment',
+    poweredBy: 'Powered by FreightMind · freightmind.co',
+  },
+  fr: {
+    title: 'CONNAISSEMENT',
+    documentNumber: 'Numéro de document',
+    date: 'Date',
+    status: 'Statut',
+    shipper: 'EXPÉDITEUR',
+    consignee: 'DESTINATAIRE',
+    shipmentInfo: 'Informations sur l\'envoi',
+    origin: 'ORIGINE',
+    destination: 'DESTINATION',
+    serviceType: 'TYPE DE SERVICE',
+    trackingNumber: 'NUMÉRO DE SUIVI',
+    createdDate: 'DATE DE CRÉATION',
+    estDelivery: 'LIVRAISON ESTIMÉE',
+    toBeConfirmed: 'À confirmer',
+    cargoDetails: 'Détails de la marchandise',
+    description: 'Description',
+    qty: 'Qté',
+    unit: 'Unité',
+    weight: 'Poids (kg)',
+    value: 'Valeur (USD)',
+    noCargoItems: 'Aucun article enregistré',
+    maritimeDetails: 'Détails maritimes',
+    portOfLoading: 'PORT DE CHARGEMENT',
+    portOfDischarge: 'PORT DE DÉCHARGEMENT',
+    vesselVoyage: 'NAVIRE / VOYAGE',
+    containerNumber: 'NUMÉRO DE CONTENEUR',
+    incoterms: 'INCOTERMS',
+    bolType: 'TYPE DE CONNAISSEMENT',
+    originalSeaway: 'Original / Lettre de transport maritime',
+    authorizedSignature: 'Signature autorisée',
+    tel: 'Tél',
+    copyOriginal: 'ORIGINAL — Exemplaire de l\'expéditeur',
+    copyDuplicate: 'DUPLICATA — Exemplaire du destinataire',
+    copyTriplicate: 'TRIPLICATA — Exemplaire du transporteur',
+    watermarkDuplicate: 'DUPLICATA',
+    watermarkTriplicate: 'TRIPLICATA',
+    warningIncompleteParties: '⚠ Informations expéditeur et destinataire manquantes — veuillez compléter les détails',
+    warningNoCargo: '⚠ Aucun article — ce connaissement est incomplet sans détails de marchandise',
+    warningMissingMaritime: '⚠ Informations navire et conteneur manquantes pour un envoi maritime',
+    poweredBy: 'Propulsé par FreightMind · freightmind.co',
+  },
+  es: {
+    title: 'CONOCIMIENTO DE EMBARQUE',
+    documentNumber: 'Número de documento',
+    date: 'Fecha',
+    status: 'Estado',
+    shipper: 'EXPEDIDOR',
+    consignee: 'CONSIGNATARIO',
+    shipmentInfo: 'Información del envío',
+    origin: 'ORIGEN',
+    destination: 'DESTINO',
+    serviceType: 'TIPO DE SERVICIO',
+    trackingNumber: 'NÚMERO DE SEGUIMIENTO',
+    createdDate: 'FECHA DE CREACIÓN',
+    estDelivery: 'ENTREGA ESTIMADA',
+    toBeConfirmed: 'Por confirmar',
+    cargoDetails: 'Detalles de la carga',
+    description: 'Descripción',
+    qty: 'Cant.',
+    unit: 'Unidad',
+    weight: 'Peso (kg)',
+    value: 'Valor (USD)',
+    noCargoItems: 'No hay artículos registrados',
+    maritimeDetails: 'Detalles marítimos',
+    portOfLoading: 'PUERTO DE CARGA',
+    portOfDischarge: 'PUERTO DE DESCARGA',
+    vesselVoyage: 'BUQUE / VIAJE',
+    containerNumber: 'NÚMERO DE CONTENEDOR',
+    incoterms: 'INCOTERMS',
+    bolType: 'TIPO DE CONOCIMIENTO',
+    originalSeaway: 'Original / Carta de porte marítimo',
+    authorizedSignature: 'Firma autorizada',
+    tel: 'Tel',
+    copyOriginal: 'ORIGINAL — Copia del Expedidor',
+    copyDuplicate: 'DUPLICADO — Copia del Consignatario',
+    copyTriplicate: 'TRIPLICADO — Copia del Transportista',
+    watermarkDuplicate: 'DUPLICADO',
+    watermarkTriplicate: 'TRIPLICADO',
+    warningIncompleteParties: '⚠ Información de expedidor y consignatario faltante — complete los detalles',
+    warningNoCargo: '⚠ Sin artículos — este conocimiento está incompleto',
+    warningMissingMaritime: '⚠ Información de buque y contenedor faltante para envío marítimo',
+    poweredBy: 'Desarrollado por FreightMind · freightmind.co',
+  },
+  de: {
+    title: 'KONNOSSEMENT',
+    documentNumber: 'Dokumentnummer',
+    date: 'Datum',
+    status: 'Status',
+    shipper: 'VERSENDER',
+    consignee: 'EMPFÄNGER',
+    shipmentInfo: 'Sendungsinformationen',
+    origin: 'HERKUNFT',
+    destination: 'ZIEL',
+    serviceType: 'SERVICEART',
+    trackingNumber: 'SENDUNGSNUMMER',
+    createdDate: 'ERSTELLUNGSDATUM',
+    estDelivery: 'VORAUSS. LIEFERUNG',
+    toBeConfirmed: 'Wird bestätigt',
+    cargoDetails: 'Frachtdetails',
+    description: 'Beschreibung',
+    qty: 'Menge',
+    unit: 'Einheit',
+    weight: 'Gewicht (kg)',
+    value: 'Wert (USD)',
+    noCargoItems: 'Keine Frachtpositionen erfasst',
+    maritimeDetails: 'Seefracht-Details',
+    portOfLoading: 'LADEHAFEN',
+    portOfDischarge: 'ENTLADEHAFEN',
+    vesselVoyage: 'SCHIFF / REISE',
+    containerNumber: 'CONTAINERNUMMER',
+    incoterms: 'INCOTERMS',
+    bolType: 'KONNOSSEMENT-ART',
+    originalSeaway: 'Original / Seefrachtbrief',
+    authorizedSignature: 'Autorisierte Unterschrift',
+    tel: 'Tel',
+    copyOriginal: 'ORIGINAL — Versender-Exemplar',
+    copyDuplicate: 'DUPLIKAT — Empfänger-Exemplar',
+    copyTriplicate: 'TRIPLIKAT — Frachtführer-Exemplar',
+    watermarkDuplicate: 'DUPLIKAT',
+    watermarkTriplicate: 'TRIPLIKAT',
+    warningIncompleteParties: '⚠ Versender- und Empfängerinformationen fehlen — bitte vervollständigen',
+    warningNoCargo: '⚠ Keine Frachtpositionen — dieses Konnossement ist unvollständig',
+    warningMissingMaritime: '⚠ Schiff- und Containerinformationen fehlen für Seefracht',
+    poweredBy: 'Bereitgestellt von FreightMind · freightmind.co',
+  },
+  zh: {
+    title: '提单',
+    documentNumber: '文件编号',
+    date: '日期',
+    status: '状态',
+    shipper: '发货人',
+    consignee: '收货人',
+    shipmentInfo: '货运信息',
+    origin: '起运地',
+    destination: '目的地',
+    serviceType: '服务类型',
+    trackingNumber: '追踪号码',
+    createdDate: '创建日期',
+    estDelivery: '预计送达',
+    toBeConfirmed: '待确认',
+    cargoDetails: '货物详情',
+    description: '描述',
+    qty: '数量',
+    unit: '单位',
+    weight: '重量 (公斤)',
+    value: '价值 (美元)',
+    noCargoItems: '未记录货物项目',
+    maritimeDetails: '海运详情',
+    portOfLoading: '装货港',
+    portOfDischarge: '卸货港',
+    vesselVoyage: '船舶 / 航次',
+    containerNumber: '集装箱号',
+    incoterms: '国际贸易术语',
+    bolType: '提单类型',
+    originalSeaway: '正本 / 海运单',
+    authorizedSignature: '授权签字',
+    tel: '电话',
+    copyOriginal: '正本 — 发货人联',
+    copyDuplicate: '副本 — 收货人联',
+    copyTriplicate: '第三联 — 承运人联',
+    watermarkDuplicate: '副本',
+    watermarkTriplicate: '第三联',
+    warningIncompleteParties: '⚠ 发货人和收货人信息缺失 — 请完善货运详情',
+    warningNoCargo: '⚠ 无货物项目 — 此提单不完整',
+    warningMissingMaritime: '⚠ 海运货物缺少船舶和集装箱信息',
+    poweredBy: '由 FreightMind 提供支持 · freightmind.co',
+  },
+  ar: {
+    title: 'بوليصة الشحن',
+    documentNumber: 'رقم المستند',
+    date: 'التاريخ',
+    status: 'الحالة',
+    shipper: 'الشاحن',
+    consignee: 'المرسل إليه',
+    shipmentInfo: 'معلومات الشحنة',
+    origin: 'المنشأ',
+    destination: 'الوجهة',
+    serviceType: 'نوع الخدمة',
+    trackingNumber: 'رقم التتبع',
+    createdDate: 'تاريخ الإنشاء',
+    estDelivery: 'التسليم المتوقع',
+    toBeConfirmed: 'قيد التأكيد',
+    cargoDetails: 'تفاصيل البضاعة',
+    description: 'الوصف',
+    qty: 'الكمية',
+    unit: 'الوحدة',
+    weight: 'الوزن (كغ)',
+    value: 'القيمة (دولار)',
+    noCargoItems: 'لم يتم تسجيل بضائع',
+    maritimeDetails: 'التفاصيل البحرية',
+    portOfLoading: 'ميناء التحميل',
+    portOfDischarge: 'ميناء التفريغ',
+    vesselVoyage: 'السفينة / الرحلة',
+    containerNumber: 'رقم الحاوية',
+    incoterms: 'شروط التجارة الدولية',
+    bolType: 'نوع بوليصة الشحن',
+    originalSeaway: 'أصلية / بوليصة شحن بحرية',
+    authorizedSignature: 'التوقيع المعتمد',
+    tel: 'هاتف',
+    copyOriginal: 'النسخة الأصلية — نسخة الشاحن',
+    copyDuplicate: 'النسخة الثانية — نسخة المرسل إليه',
+    copyTriplicate: 'النسخة الثالثة — نسخة الناقل',
+    watermarkDuplicate: 'نسخة',
+    watermarkTriplicate: 'نسخة ثالثة',
+    warningIncompleteParties: '⚠ معلومات الشاحن والمرسل إليه ناقصة — يرجى استكمال التفاصيل',
+    warningNoCargo: '⚠ لا توجد بضائع — بوليصة الشحن هذه غير مكتملة',
+    warningMissingMaritime: '⚠ معلومات السفينة والحاوية ناقصة للشحن البحري',
+    poweredBy: 'مدعوم من FreightMind · freightmind.co',
+  },
+  tr: {
+    title: 'KONŞİMENTO',
+    documentNumber: 'Belge Numarası',
+    date: 'Tarih',
+    status: 'Durum',
+    shipper: 'GÖNDERİCİ',
+    consignee: 'ALICI',
+    shipmentInfo: 'Sevkiyat Bilgisi',
+    origin: 'MENŞE',
+    destination: 'VARIŞ',
+    serviceType: 'HİZMET TÜRÜ',
+    trackingNumber: 'TAKİP NUMARASI',
+    createdDate: 'OLUŞTURMA TARİHİ',
+    estDelivery: 'TAH. TESLİMAT',
+    toBeConfirmed: 'Onaylanacak',
+    cargoDetails: 'Kargo Detayları',
+    description: 'Açıklama',
+    qty: 'Adet',
+    unit: 'Birim',
+    weight: 'Ağırlık (kg)',
+    value: 'Değer (USD)',
+    noCargoItems: 'Kargo kaydı yok',
+    maritimeDetails: 'Denizcilik Detayları',
+    portOfLoading: 'YÜKLEME LİMANI',
+    portOfDischarge: 'BOŞALTMA LİMANI',
+    vesselVoyage: 'GEMİ / SEFER',
+    containerNumber: 'KONTEYNER NUMARASI',
+    incoterms: 'INCOTERMS',
+    bolType: 'KONŞİMENTO TÜRÜ',
+    originalSeaway: 'Orijinal / Deniz Yolu Senedi',
+    authorizedSignature: 'Yetkili İmza',
+    tel: 'Tel',
+    copyOriginal: 'ORİJİNAL — Gönderici Nüshası',
+    copyDuplicate: 'İKİNCİ NÜSHA — Alıcı Nüshası',
+    copyTriplicate: 'ÜÇÜNCÜ NÜSHA — Taşıyıcı Nüshası',
+    watermarkDuplicate: 'İKİNCİ NÜSHA',
+    watermarkTriplicate: 'ÜÇÜNCÜ NÜSHA',
+    warningIncompleteParties: '⚠ Gönderici ve alıcı bilgileri eksik — lütfen detayları tamamlayın',
+    warningNoCargo: '⚠ Kargo kaydı yok — bu konşimento eksik',
+    warningMissingMaritime: '⚠ Denizcilik sevkiyatı için gemi ve konteyner bilgileri eksik',
+    poweredBy: 'FreightMind tarafından desteklenmektedir · freightmind.co',
+  },
+  nl: {
+    title: 'VRACHTBRIEF',
+    documentNumber: 'Documentnummer',
+    date: 'Datum',
+    status: 'Status',
+    shipper: 'VERZENDER',
+    consignee: 'GEADRESSEERDE',
+    shipmentInfo: 'Zendingsinformatie',
+    origin: 'HERKOMST',
+    destination: 'BESTEMMING',
+    serviceType: 'SERVICETYPE',
+    trackingNumber: 'TRACKINGNUMMER',
+    createdDate: 'AANMAAKDATUM',
+    estDelivery: 'VERW. LEVERING',
+    toBeConfirmed: 'Te bevestigen',
+    cargoDetails: 'Vrachtdetails',
+    description: 'Omschrijving',
+    qty: 'Aantal',
+    unit: 'Eenheid',
+    weight: 'Gewicht (kg)',
+    value: 'Waarde (USD)',
+    noCargoItems: 'Geen vrachtartikelen geregistreerd',
+    maritimeDetails: 'Maritieme details',
+    portOfLoading: 'LAADHAVEN',
+    portOfDischarge: 'LOSHAVEN',
+    vesselVoyage: 'SCHIP / REIS',
+    containerNumber: 'CONTAINERNUMMER',
+    incoterms: 'INCOTERMS',
+    bolType: 'VRACHTBRIEF TYPE',
+    originalSeaway: 'Origineel / Zeevrachtbrief',
+    authorizedSignature: 'Geautoriseerde handtekening',
+    tel: 'Tel',
+    copyOriginal: 'ORIGINEEL — Verzenderkopie',
+    copyDuplicate: 'DUPLICAAT — Geadresseerdekopie',
+    copyTriplicate: 'TRIPLICAAT — Vervoerderskopie',
+    watermarkDuplicate: 'DUPLICAAT',
+    watermarkTriplicate: 'TRIPLICAAT',
+    warningIncompleteParties: '⚠ Verzender- en geadresseerde-informatie ontbreekt — vul details aan',
+    warningNoCargo: '⚠ Geen vrachtartikelen — deze vrachtbrief is onvolledig',
+    warningMissingMaritime: '⚠ Schip- en containerinformatie ontbreekt voor maritieme zending',
+    poweredBy: 'Mogelijk gemaakt door FreightMind · freightmind.co',
+  },
+} as const;
+
+export type BOLLocale = keyof typeof BOL_TRANSLATIONS;
+
+export function t(locale: string, key: keyof typeof BOL_TRANSLATIONS.en): string {
+  const lang = (BOL_TRANSLATIONS[locale as BOLLocale] || BOL_TRANSLATIONS.en);
+  return lang[key] || BOL_TRANSLATIONS.en[key];
+}
+Fix 3: Main generator with no-blank-pages logic
+File: server/services/documents/templates/billOfLading.ts
+typescriptimport PDFDocument from 'pdfkit';
+import { BOL_TRANSLATIONS, t } from '../translations/billOfLading';
+import { getFontForLocale, isRTL } from '../fonts';
+
+interface BOLGenerationOptions {
+  shipment: any;
+  user: any;
+  copies?: 'single' | 'triplicate';
+}
+
+export async function generateBillOfLading(options: BOLGenerationOptions): Promise<Buffer> {
+  const { shipment, user, copies = 'triplicate' } = options;
+  const locale = user.preferred_language || 'en';
+  const rtl = isRTL(locale);
+  
+  // Only maritime BOLs default to triplicate
+  const isMaritime = shipment.service_type === 'maritime';
+  const copyCount = (copies === 'triplicate' && isMaritime) ? 3 : 1;
+  
+  const copyLabels = [
+    t(locale, 'copyOriginal'),
+    t(locale, 'copyDuplicate'),
+    t(locale, 'copyTriplicate'),
+  ];
+  const watermarkLabels = [
+    null, // original has no watermark
+    t(locale, 'watermarkDuplicate'),
+    t(locale, 'watermarkTriplicate'),
+  ];
+  
+  const doc = new PDFDocument({
+    size: 'A4',
+    margins: { top: 50, bottom: 60, left: 50, right: 50 },
+    bufferPages: true,
+    info: {
+      Title: `${t(locale, 'title')} ${shipment.tracking_number || ''}`,
+      Author: user.company_name || 'FreightMind',
+    },
+  });
+  
+  // Register locale-specific fonts
+  doc.registerFont('body', getFontForLocale(locale, 'regular'));
+  doc.registerFont('bold', getFontForLocale(locale, 'bold'));
+  doc.font('body');
+  
+  const buffers: Buffer[] = [];
+  doc.on('data', (c) => buffers.push(c));
+  
+  for (let copyIdx = 0; copyIdx < copyCount; copyIdx++) {
+    // Only add page between copies, never at start (first page auto-created) or end
+    if (copyIdx > 0) doc.addPage();
+    
+    const copyLabel = copyCount > 1 ? copyLabels[copyIdx] : undefined;
+    const watermark = copyCount > 1 ? watermarkLabels[copyIdx] : null;
+    
+    renderBOLCopy(doc, shipment, user, locale, rtl, copyLabel, watermark);
+  }
+  
+  // CRITICAL: no addPage() after the loop
+  doc.end();
+  
+  return new Promise((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(buffers)));
+    doc.on('error', reject);
+  });
+}
+
+function renderBOLCopy(
+  doc: PDFKit.PDFDocument,
+  shipment: any,
+  user: any,
+  locale: string,
+  rtl: boolean,
+  copyLabel: string | undefined,
+  watermark: string | null,
+) {
+  // 1. Header — INLINE, not via pageAdded hook
+  renderPageHeader(doc, user, copyLabel, locale, rtl);
+  
+  // 2. Watermark (on copies 2 and 3 only)
+  if (watermark) {
+    renderWatermark(doc, watermark, locale);
+  }
+  
+  // 3. Title
+  doc.moveDown(2);
+  doc.fontSize(20).font('bold')
+    .text(t(locale, 'title'), { align: 'center' });
+  
+  // 4. Metadata
+  doc.moveDown(1);
+  doc.fontSize(10).font('body');
+  const align = rtl ? 'right' : 'left';
+  doc.text(`${t(locale, 'documentNumber')}: ${shipment.tracking_number || 'N/A'}`, { align });
+  doc.text(`${t(locale, 'date')}: ${formatDate(shipment.created_at, locale)}`, { align });
+  doc.text(`${t(locale, 'status')}: ${shipment.status?.toUpperCase() || 'N/A'}`, { align });
+  
+  // 5. Parties (Shipper / Consignee)
+  renderParties(doc, shipment, locale, rtl);
+  
+  // 6. Shipment info
+  renderShipmentInfo(doc, shipment, locale, rtl);
+  
+  // 7. Cargo items
+  renderCargoTable(doc, shipment, locale, rtl);
+  
+  // 8. Maritime details (only if maritime)
+  if (shipment.service_type === 'maritime') {
+    renderMaritimeDetails(doc, shipment, locale, rtl);
+  }
+  
+  // 9. Signature — smart paging (never forces empty page)
+  renderSignatureSection(doc, shipment, locale, rtl);
+  
+  // 10. Footer at bottom of CURRENT page (absolute positioning)
+  renderFooter(doc, locale);
+}
+
+// ============================================================================
+// SECTION RENDERERS
+// ============================================================================
+
+function renderPageHeader(
+  doc: PDFKit.PDFDocument,
+  user: any,
+  copyLabel: string | undefined,
+  locale: string,
+  rtl: boolean,
+) {
+  const align = rtl ? 'right' : 'left';
+  const copyAlign = rtl ? 'left' : 'right';
+  
+  doc.fontSize(9).fillColor('#64748b').font('body');
+  doc.text(
+    `${user.company_name || 'Your Company Name'} | ${user.email || 'admin@freightmind.com'}`,
+    50, 30,
+    { align, width: doc.page.width - 100 }
+  );
+  
+  if (copyLabel) {
+    doc.fontSize(9).fillColor('#00C9B1').font('bold')
+      .text(copyLabel, 50, 30, { align: copyAlign, width: doc.page.width - 100 });
+  }
+  
+  doc.fillColor('#000').fontSize(10).font('body');
+  doc.y = 60; // set cursor below header
+}
+
+function renderWatermark(doc: PDFKit.PDFDocument, text: string, locale: string) {
+  doc.save();
+  doc.rotate(-45, { origin: [doc.page.width / 2, doc.page.height / 2] });
+  doc.fontSize(100).fillColor('#e2e8f0').opacity(0.3).font('bold')
+    .text(text, 0, doc.page.height / 2 - 50, {
+      align: 'center',
+      width: doc.page.width,
+    });
+  doc.opacity(1).fillColor('#000').font('body');
+  doc.restore();
+}
+
+function renderParties(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
+  doc.moveDown(1);
+  
+  const hasShipper = shipment.shipper_name || shipment.shipper_address;
+  const hasConsignee = shipment.consignee_name || shipment.consignee_address;
+  
+  if (!hasShipper && !hasConsignee) {
+    doc.fontSize(10).fillColor('#dc2626').font('bold')
+      .text(t(locale, 'warningIncompleteParties'), { align: rtl ? 'right' : 'left' })
+      .fillColor('#000').font('body');
+    return;
+  }
+  
+  const startY = doc.y;
+  const leftCol = rtl ? 300 : 50;
+  const rightCol = rtl ? 50 : 300;
+  
+  // Shipper (left column in LTR, right in RTL)
+  doc.fontSize(11).font('bold').text(t(locale, 'shipper'), leftCol, startY);
+  doc.fontSize(10).font('body');
+  let y = startY + 15;
+  if (shipment.shipper_name) { doc.text(shipment.shipper_name, leftCol, y); y = doc.y; }
+  if (shipment.shipper_address) { doc.text(shipment.shipper_address, leftCol, y, { width: 240 }); y = doc.y; }
+  if (shipment.shipper_phone) { doc.text(`${t(locale, 'tel')}: ${shipment.shipper_phone}`, leftCol, y); y = doc.y; }
+  if (shipment.shipper_email) { doc.text(shipment.shipper_email, leftCol, y); y = doc.y; }
+  const leftEndY = y;
+  
+  // Consignee (right column in LTR, left in RTL)
+  doc.fontSize(11).font('bold').text(t(locale, 'consignee'), rightCol, startY);
+  doc.fontSize(10).font('body');
+  y = startY + 15;
+  if (shipment.consignee_name) { doc.text(shipment.consignee_name, rightCol, y); y = doc.y; }
+  if (shipment.consignee_address) { doc.text(shipment.consignee_address, rightCol, y, { width: 240 }); y = doc.y; }
+  if (shipment.consignee_phone) { doc.text(`${t(locale, 'tel')}: ${shipment.consignee_phone}`, rightCol, y); y = doc.y; }
+  if (shipment.consignee_email) { doc.text(shipment.consignee_email, rightCol, y); y = doc.y; }
+  
+  doc.y = Math.max(leftEndY, y) + 10;
+}
+
+function renderShipmentInfo(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
+  doc.moveDown(1);
+  doc.fontSize(11).font('bold').text(t(locale, 'shipmentInfo'));
+  doc.fontSize(10).font('body');
+  
+  const pairs = [
+    [t(locale, 'origin'), shipment.origin || '—'],
+    [t(locale, 'destination'), shipment.destination || '—'],
+    [t(locale, 'serviceType'), shipment.service_type || '—'],
+    [t(locale, 'trackingNumber'), shipment.tracking_number || '—'],
+    [t(locale, 'createdDate'), formatDate(shipment.created_at, locale)],
+    [t(locale, 'estDelivery'), shipment.estimated_delivery ? formatDate(shipment.estimated_delivery, locale) : t(locale, 'toBeConfirmed')],
+  ];
+  
+  // Render as 2-column grid
+  for (let i = 0; i < pairs.length; i += 2) {
+    const y = doc.y;
+    doc.font('bold').fontSize(8).text(pairs[i][0], 50, y);
+    doc.font('body').fontSize(10).text(pairs[i][1], 50, doc.y);
+    if (pairs[i + 1]) {
+      doc.font('bold').fontSize(8).text(pairs[i + 1][0], 300, y);
+      doc.font('body').fontSize(10).text(pairs[i + 1][1], 300, y + 10);
+    }
+    doc.moveDown(1);
+  }
+}
+
+function renderCargoTable(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
+  doc.moveDown(1);
+  doc.fontSize(11).font('bold').text(t(locale, 'cargoDetails'));
+  doc.fontSize(10).font('body');
+  
+  const items = shipment.items || [];
+  
+  if (items.length === 0) {
+    doc.fillColor('#dc2626').font('bold')
+      .text(t(locale, 'warningNoCargo'))
+      .fillColor('#000').font('body');
+    return;
+  }
+  
+  // Table header
+  const headers = ['#', t(locale, 'description'), t(locale, 'qty'), t(locale, 'unit'), t(locale, 'weight'), t(locale, 'value')];
+  const colWidths = [30, 200, 50, 60, 80, 80];
+  let x = 50;
+  const tableY = doc.y + 5;
+  
+  doc.font('bold').fontSize(9);
+  headers.forEach((h, i) => {
+    doc.text(h, x, tableY);
+    x += colWidths[i];
+  });
+  doc.moveTo(50, tableY + 15).lineTo(550, tableY + 15).stroke();
+  doc.y = tableY + 20;
+  
+  // Rows
+  doc.font('body');
+  items.forEach((item: any, idx: number) => {
+    x = 50;
+    const rowY = doc.y;
+    const row = [
+      String(idx + 1),
+      item.description || '',
+      String(item.qty || ''),
+      item.unit || '',
+      String(item.weight || ''),
+      String(item.value || ''),
+    ];
+    row.forEach((cell, i) => {
+      doc.text(cell, x, rowY, { width: colWidths[i] - 5 });
+      x += colWidths[i];
+    });
+    doc.moveDown(0.5);
+  });
+}
+
+function renderMaritimeDetails(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
+  doc.moveDown(1);
+  doc.fontSize(11).font('bold').text(t(locale, 'maritimeDetails'));
+  doc.fontSize(10).font('body');
+  
+  const hasData = shipment.port_of_loading || shipment.port_of_discharge || shipment.vessel_name || shipment.container_number;
+  if (!hasData) {
+    doc.fillColor('#dc2626').font('bold')
+      .text(t(locale, 'warningMissingMaritime'))
+      .fillColor('#000').font('body');
+    return;
+  }
+  
+  const pairs = [
+    [t(locale, 'portOfLoading'), shipment.port_of_loading || '—'],
+    [t(locale, 'portOfDischarge'), shipment.port_of_discharge || '—'],
+    [t(locale, 'vesselVoyage'), shipment.vessel_name ? `${shipment.vessel_name} / ${shipment.voyage_number || ''}` : '—'],
+    [t(locale, 'containerNumber'), shipment.container_number || '—'],
+    [t(locale, 'incoterms'), shipment.incoterms || '—'],
+    [t(locale, 'bolType'), shipment.bol_type || t(locale, 'originalSeaway')],
+  ];
+  
+  for (let i = 0; i < pairs.length; i += 2) {
+    const y = doc.y;
+    doc.font('bold').fontSize(8).text(pairs[i][0], 50, y);
+    doc.font('body').fontSize(10).text(pairs[i][1], 50, doc.y);
+    if (pairs[i + 1]) {
+      doc.font('bold').fontSize(8).text(pairs[i + 1][0], 300, y);
+      doc.font('body').fontSize(10).text(pairs[i + 1][1], 300, y + 10);
+    }
+    doc.moveDown(1);
+  }
+}
+
+function renderSignatureSection(doc: PDFKit.PDFDocument, shipment: any, locale: string, rtl: boolean) {
+  const SIGNATURE_HEIGHT = 100;
+  const FOOTER_RESERVE = 50;
+  const remainingSpace = doc.page.height - doc.y - doc.page.margins.bottom - FOOTER_RESERVE;
+  
+  // Only add new page if signatures truly won't fit
+  if (remainingSpace < SIGNATURE_HEIGHT) {
+    // Don't addPage here — signatures can be pushed down; document ends with current copy
+    // If absolutely needed, this would be a content overflow edge case
+  }
+  
+  doc.moveDown(3);
+  doc.fontSize(10).font('body');
+  doc.text(`${t(locale, 'authorizedSignature')}:`, { align: rtl ? 'right' : 'left' });
+  doc.moveDown(0.5);
+  const sigX = rtl ? doc.page.width - 300 : 50;
+  doc.moveTo(sigX, doc.y).lineTo(sigX + 250, doc.y).stroke();
+  doc.moveDown(2);
+  doc.text(`${t(locale, 'date')}:`, { align: rtl ? 'right' : 'left' });
+  doc.moveDown(0.5);
+  doc.moveTo(sigX, doc.y).lineTo(sigX + 200, doc.y).stroke();
+}
+
+function renderFooter(doc: PDFKit.PDFDocument, locale: string) {
+  const footerY = doc.page.height - 35;
+  doc.fontSize(8).fillColor('#94a3b8').font('body')
+    .text(t(locale, 'poweredBy'), 50, footerY, {
+      align: 'center',
+      width: doc.page.width - 100,
+    });
+  doc.fillColor('#000');
+}
+
+function formatDate(date: string | Date | null | undefined, locale: string): string {
+  if (!date) return 'N/A';
+  const d = typeof date === 'string' ? new Date(date) : date;
+  return d.toLocaleDateString(locale === 'zh' ? 'zh-CN' : locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+⚠ DO NOT
+
+Use doc.on('pageAdded', ...) for headers/footers — fires on empty pages
+Call doc.addPage() at the end of the document
+Call doc.addPage() inside renderFooter
+Leave Helvetica as the font for Arabic or Chinese — characters won't render
+Apply triplicate to non-maritime shipments
+Render em-dashes for critical missing fields — use warnings instead
+Forget RTL alignment for Arabic (columns flip, text aligns right)
+
+Acceptance Criteria
+Page count correctness
+
+ Road/Air BOL with complete data: exactly 1 page
+ Maritime BOL with complete data: exactly 3 pages (Original + Duplicate + Triplicate)
+ No page containing only header line
+ No page containing only footer line
+ Each copy of maritime BOL is complete (same content, different label + watermark)
+
+Multi-copy structure
+
+ Copy 1: "ORIGINAL — Shipper's Copy" label, no watermark
+ Copy 2: "DUPLICATE — Consignee's Copy" label, diagonal DUPLICATE watermark
+ Copy 3: "TRIPLICATE — Carrier's Copy" label, diagonal TRIPLICATE watermark
+
+Language support (test all 8)
+
+ English (en): renders with Helvetica/Noto Latin
+ French (fr): renders with accents (é, è, ç, à)
+ Spanish (es): renders with ñ, á, í, ó
+ German (de): renders with ä, ö, ü, ß
+ Chinese (zh): renders CJK glyphs correctly (提单, 发货人, etc.)
+ Arabic (ar): renders right-to-left, correct glyph shaping (بوليصة الشحن)
+ Turkish (tr): renders with ğ, ş, ı, İ
+ Dutch (nl): renders with IJ, ë
+
+Data honesty
+
+ Missing Shipper/Consignee → ⚠ warning (not —)
+ No cargo items → ⚠ warning (not —)
+ Missing Vessel/Container on maritime → ⚠ warning
+
+Regression
+
+ Packing List, Commercial Invoice, POD Certificate still generate correctly
+
+Test script
+File: scripts/test-bol-multilang.js
+javascriptconst fs = require('fs');
+const PDFParser = require('pdf-parse');
+
+const LOCALES = ['en', 'fr', 'es', 'de', 'zh', 'ar', 'tr', 'nl'];
+const SHIPMENT_TYPES = [
+  { serviceType: 'road', expectedPages: 1 },
+  { serviceType: 'air', expectedPages: 1 },
+  { serviceType: 'maritime', expectedPages: 3 },
+];
+
+async function test() {
+  let failures = 0;
+  
+  for (const locale of LOCALES) {
+    for (const { serviceType, expectedPages } of SHIPMENT_TYPES) {
+      const response = await fetch('http://localhost:8000/api/documents/generate-for-shipment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Cookie': process.env.AUTH_COOKIE },
+        body: JSON.stringify({ 
+          shipmentId: `TEST_${serviceType.toUpperCase()}_ID`, 
+          documentType: 'bill_of_lading',
+          locale,
+        }),
+      });
+      
+      if (!response.ok) {
+        console.log(`✗ ${locale}/${serviceType}: HTTP ${response.status}`);
+        failures++;
+        continue;
+      }
+      
+      const buffer = Buffer.from(await response.arrayBuffer());
+      fs.writeFileSync(`/tmp/bol-${locale}-${serviceType}.pdf`, buffer);
+      
+      const parsed = await PDFParser(buffer);
+      const pass = parsed.numpages === expectedPages;
+      console.log(pass ? '✓' : '✗', `${locale}/${serviceType}: ${parsed.numpages} pages (expected ${expectedPages})`);
+      
+      if (!pass) failures++;
+      
+      // Check every page has meaningful content (> 30 words)
+      const pageTexts = parsed.text.split('\f');
+      pageTexts.forEach((text, idx) => {
+        const wc = text.trim().split(/\s+/).filter(w => w.length > 1).length;
+        if (wc < 30) {
+          console.error(`  ✗ Page ${idx + 1} has only ${wc} words — likely blank/orphan`);
+          failures++;
+        }
+      });
+    }
+  }
+  
+  process.exit(failures > 0 ? 1 : 0);
+}
+
+test();
+Files to Create
+
+fonts/NotoSans-Regular.ttf, NotoSans-Bold.ttf
+fonts/NotoSansArabic-Regular.ttf, NotoSansArabic-Bold.ttf
+fonts/NotoSansSC-Regular.otf, NotoSansSC-Bold.otf
+server/services/documents/fonts.ts
+server/services/documents/translations/billOfLading.ts
+scripts/test-bol-multilang.js
+
+Files to Modify
+
+server/services/documents/templates/billOfLading.ts (full rewrite)
+server/services/documents/generator.ts (remove pageAdded hooks)
+package.json (ensure pdfkit and pdf-parse installed)
+
+Dependencies
+bashnpm install pdfkit pdf-parse
+Deploy
+bashcd ~/FreightMindProduction && \
+  git pull origin main && \
+  cp .env client/.env && \
+  npm run build && \
+  pm2 restart freightmind --update-env && \
+  for i in {1..20}; do \
+    if curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/health | grep -q 200; then \
+      echo "✓ Backend ready after ${i}s"; break; \
+    fi; \
+    sleep 1; \
+  done && \
+  echo -n "Public: " && curl -s -o /dev/null -w "%{http_code}\n" https://freightmind.co/api/health
+Smoke test
+
+Generate BOL for a road shipment in English → exactly 1 page, no blanks
+Generate BOL for a maritime shipment in Chinese → exactly 3 pages, CJK glyphs render correctly, watermarks on pages 2 and 3
+Generate BOL for a maritime shipment in Arabic → 3 pages, RTL layout, Arabic script shaped correctly
+Generate BOL for shipment with missing data → warnings show in user's language
+Run node scripts/test-bol-multilang.js → all 24 combinations (8 languages × 3 shipment types) pass
