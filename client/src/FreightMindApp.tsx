@@ -70,6 +70,7 @@ import { Route, Switch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 
 // Referral tracking: when user lands with ?ref=CODE, call the track endpoint
 // so the server can set the fm_ref httpOnly cookie before checkout.
@@ -259,6 +260,23 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
   );
 }
 
+function AdminRoute({ component: Component }: { component: React.ComponentType }) {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  React.useEffect(() => {
+    if (user && (user as any).role !== 'admin') {
+      toast({ title: 'Access denied', description: 'This page is restricted to administrators.', variant: 'destructive' });
+      setLocation('/');
+    }
+  }, [user]);
+
+  if (!user) return null;
+  if ((user as any).role !== 'admin') return null;
+  return <Component />;
+}
+
 function FreightMindAuthenticatedApp({ user }: { user: any }) {
   const { logout } = useAuth();
   const { t } = useTranslation();
@@ -317,7 +335,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               <Route path="/shipments" component={ShipmentManagementPage} />
               <Route path="/bookings" component={BookingsPage} />
               <Route path="/booking-feed" component={BookingFeedPage} />
-              <Route path="/proposals" component={ProposalsPage} />
+              <Route path="/proposals" component={() => <AdminRoute component={ProposalsPage} />} />
               <Route path="/customers" component={CustomersPageModern} />
               <Route path="/fleet" component={FleetManagement} />
               <Route path="/warehouses" component={WarehouseManagementPage} />

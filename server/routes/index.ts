@@ -50,12 +50,12 @@ import { getShippingRecommendations } from "../anthropic";
 import { getWeatherByLocationName, analyzeRouteWeather, getWeatherForDate } from "../services/weather";
 import { storage } from "../storage";
 import { checkTrialAccess, requireSubscription } from '../middleware/trialMiddleware';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireRole } from '../middleware/auth';
 import axios from 'axios';
 import { db } from "../../db";
 import { users, shipments, shipmentProposals, shipmentBookings, paymentTransactions, customers, vehicles, documents } from "../../shared/schema";
 import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault } from "../paypal";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, desc, sql, or } from "drizzle-orm";
 import { sendEmail } from "../services/email-service";
 import { EmailTemplates } from "../services/email-templates";
 import PDFDocument from 'pdfkit';
@@ -642,7 +642,7 @@ export function registerRoutes(app: Express): Server {
         email,
         fullName,
         companyName: companyName || null,
-        role: "admin",
+        role: "user",
         isTrial: true,
         trialEndsAt: trialEndDate,
         isSubscribed: false,
@@ -1610,12 +1610,20 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Customer management endpoints
-  app.get("/api/customers", async (req, res) => {
+  app.get("/api/customers", requireAuth, async (req, res) => {
     try {
-      const customersData = await storage.getAllCustomers();
-      const customersList = Array.isArray(customersData) ? customersData : (customersData as any).data || [];
+      const userId = req.session.user!.id;
 
-      // Enrich each customer with their shipment count
+      // Return only customers belonging to the current user (userId matches) or global customers (no userId set)
+      const customersList = await db.query.customers.findMany({
+        where: or(
+          eq(customers.userId, userId),
+          sql`${customers.userId} IS NULL`
+        ),
+        orderBy: [desc(customers.createdAt)]
+      });
+
+      // Enrich each customer with their shipment count (scoped to this user)
       const enrichedCustomers = await Promise.all(
         customersList.map(async (customer: any) => {
           let count = 0;
@@ -1623,7 +1631,7 @@ export function registerRoutes(app: Express): Server {
             const [result] = await db
               .select({ count: sql<number>`count(*)` })
               .from(shipments)
-              .where(eq(shipments.customerEmail, customer.email));
+              .where(sql`${shipments.customerEmail} = ${customer.email} AND ${shipments.userId} = ${userId}`);
             count = Number(result?.count || 0);
           }
           return { ...customer, shipmentCount: count };
@@ -1638,16 +1646,17 @@ export function registerRoutes(app: Express): Server {
   });
 
   // POST endpoint for creating customers
-  app.post("/api/customers", async (req, res) => {
+  app.post("/api/customers", requireAuth, async (req, res) => {
     try {
       const { name, email, phone, address, company, contactPerson } = req.body;
+      const userId = req.session.user!.id;
       
       // Validate required fields
       if (!name || !email || !phone || !address) {
         return res.status(400).json({ message: "Missing required fields: name, email, phone, address" });
       }
 
-      // Create customer object
+      // Create customer object — always associate with the creating user
       const customerData = {
         name: name || company || 'Unknown Customer',
         email,
@@ -1655,10 +1664,7 @@ export function registerRoutes(app: Express): Server {
         address,
         company: company || name,
         contactPerson: contactPerson || name,
-        status: 'active',
-        customerId: `CUST-${Date.now()}`,
-        shipmentCount: 0,
-        totalValue: 0,
+        userId,
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -1674,7 +1680,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // PUT endpoint for updating customers
-  app.put("/api/customers/:id", async (req, res) => {
+  app.put("/api/customers/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
       const { name, email, phone, address, city, country, company, contactPerson } = req.body;
@@ -1713,7 +1719,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // DELETE endpoint for deleting customers
-  app.delete("/api/customers/:id", async (req, res) => {
+  app.delete("/api/customers/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -6501,7 +6507,7 @@ export function registerRoutes(app: Express): Server {
   const proposalStates: { [key: number]: string } = {};
 
   // Admin shipment proposals endpoint (same data as booking-proposals but for admin view)
-  app.get("/api/admin/shipment-proposals", tempAuth, async (req, res) => {
+  app.get("/api/admin/shipment-proposals", requireAuth, requireRole('admin'), async (req, res) => {
     try {
       const sampleProposals = [
         {
@@ -6570,7 +6576,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Admin proposal accept/reject endpoints
-  app.post("/api/admin/shipment-proposals/:proposalId/accept", tempAuth, async (req, res) => {
+  app.post("/api/admin/shipment-proposals/:proposalId/accept", requireAuth, requireRole('admin'), async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
     
     try {
@@ -6659,7 +6665,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/admin/shipment-proposals/:proposalId/reject", tempAuth, async (req, res) => {
+  app.post("/api/admin/shipment-proposals/:proposalId/reject", requireAuth, requireRole('admin'), async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
     
     try {
@@ -6749,7 +6755,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Send proposal to customer
-  app.post("/api/admin/shipment-proposals/:proposalId/send", tempAuth, async (req, res) => {
+  app.post("/api/admin/shipment-proposals/:proposalId/send", requireAuth, requireRole('admin'), async (req, res) => {
     const proposalId = parseInt(req.params.proposalId);
     
     try {
