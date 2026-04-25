@@ -296,7 +296,10 @@
       "updateFailedDesc": "客户更新失败。请重试。",
       "deleteFailed": "删除失败",
       "deleteFailedDesc": "客户删除失败。请重试。"
-    }
+    },
+    "confirmDelete": "删除客户",
+    "confirmDeleteDesc": "您确定要删除此客户吗？此操作无法撤销。",
+    "editDesc": "更新客户信息"
   },
   "bookingFeed": {
     "title": "预订动态",
@@ -511,7 +514,37 @@
     "addItem": "添加物品",
     "viewDetails": "查看详情",
     "editItem": "编辑物品",
-    "deleteItem": "删除物品"
+    "deleteItem": "删除物品",
+    "categories": "类别",
+    "inStock": "有库存",
+    "lowStock": "库存不足",
+    "lowStockAlerts": "库存不足警报",
+    "metrics": {
+      "averageValue": "平均价值",
+      "lowStockItems": "低库存商品",
+      "outOfStockItems": "缺货商品",
+      "totalItems": "商品总数",
+      "totalValue": "总价值",
+      "utilizationRate": "利用率"
+    },
+    "outOfStock": "缺货",
+    "placeholders": {
+      "enterAdjustmentReason": "输入调整原因",
+      "enterAisle": "输入通道",
+      "enterBarcodeManually": "手动输入条形码",
+      "enterBatchNumber": "输入批次号",
+      "enterCategory": "输入类别",
+      "enterItemDescription": "输入商品描述",
+      "enterItemName": "输入商品名称",
+      "enterShelf": "输入货架",
+      "enterSku": "输入SKU",
+      "enterSupplierName": "输入供应商名称",
+      "enterZone": "输入区域",
+      "warehouseDescription": "输入仓库描述"
+    },
+    "reorderAlerts": "补货警报",
+    "totalItems": "商品总数",
+    "warehouseOptimization": "仓库优化"
   },
   "ai": {
     "title": "AI 推荐",
@@ -645,7 +678,13 @@
   "analytics": {
     "recentActivities": "最近活动与事件",
     "realtimeTracking": "实时跟踪业务活动和系统事件",
-    "loadingActivities": "正在加载最近活动..."
+    "loadingActivities": "正在加载最近活动...",
+    "placeholders": {
+      "enterCustomDateRange": "自定义日期范围",
+      "searchAnalytics": "搜索分析...",
+      "selectMetrics": "选择指标",
+      "selectTimeRange": "选择时间范围"
+    }
   },
   "booking": {
     "title": "货运预订",
@@ -812,7 +851,98 @@
     "sustainability": "可持续性指标",
     "futureDatePlanning": "未来日期规划",
     "optional": "可选",
-    "futureDateDesc": "选择天气预报日期（最多提前5天）"
+    "futureDateDesc": "选择天气预报日期（最多提前5天）",
+    "confidence": "置信度",
+    "criticalAlerts": "关键警报",
+    "detailedAnalysis": "50公里路段的详细交通和天气分析",
+    "distance": "距离",
+    "downloadPDFReport": "下载PDF报告",
+    "elevation": {
+      "analysis": "海拔分析",
+      "averageGrade": "平均坡度",
+      "feet": "英尺",
+      "gain": "海拔增益",
+      "grade": "坡度",
+      "groundSegments": "地面路段",
+      "loss": "海拔损失",
+      "maxElevation": "最大海拔",
+      "meters": "米",
+      "minElevation": "最小海拔",
+      "profile": "路线剖面",
+      "terrain": "地形分析",
+      "totalGain": "总海拔增益",
+      "totalLoss": "总海拔损失"
+    },
+    "elevationAnalysis": "海拔分析",
+    "elevationGain": "海拔增益",
+    "elevationLoss": "海拔损失",
+    "etaChange": "预计到达时间变化",
+    "etaImpact": "对预计到达时间的影响",
+    "finalDestination": "最终目的地",
+    "fuelEfficiencyInsight": "燃油效率洞察",
+    "impact": "影响",
+    "kilometer": "公里",
+    "locationRouteConfig": "位置和路线配置",
+    "minutes": "分钟",
+    "minutesDelay": "分钟延误",
+    "monitorLocation": "监控位置",
+    "monitorLocationPlaceholder": "输入城市或地址",
+    "noInsightsDesc": "输入您的路线并点击刷新分析，以获取AI驱动的物流洞察",
+    "noInsightsTitle": "暂无洞察数据",
+    "noTrafficData": "无可用交通数据",
+    "optimizations": "优化建议",
+    "realTimeMonitoring": "实时监控",
+    "recommendation": "建议",
+    "recommendations": "建议",
+    "refreshAnalysis": "刷新分析",
+    "refreshInsights": "刷新洞察",
+    "refreshing": "刷新中...",
+    "risk": {
+      "high": "高",
+      "low": "低",
+      "medium": "中"
+    },
+    "riskLevel": "风险等级",
+    "routeAnalysis": "路线分析",
+    "routeConfig": {
+      "arrival": "到达目的地",
+      "arrivalPlaceholder": "输入目的地城市或地址",
+      "departure": "出发地点",
+      "departurePlaceholder": "输入出发城市或地址",
+      "title": "路线配置"
+    },
+    "routeDestination": "路线目的地",
+    "routeDestinationPlaceholder": "输入目的地城市或地址",
+    "routeOrigin": "路线起点",
+    "routeOriginPlaceholder": "输入出发城市或地址",
+    "routeSampling": "路线采样",
+    "routeType": "路线类型",
+    "segments": "路段",
+    "smartRecommendations": "智能建议",
+    "smartRecommendationsDesc": "AI驱动的供应链优化建议",
+    "speedReduction": "速度降低",
+    "startingPoint": "起始点",
+    "traffic": {
+      "high": "拥堵",
+      "label": "交通",
+      "low": "畅通",
+      "medium": "一般"
+    },
+    "trafficAnalysis": "交通分析",
+    "transportPhase": {
+      "airportToArrival": "机场到目的地",
+      "airportToGround": "机场到地面",
+      "departureToAirport": "出发地到机场",
+      "departureToPort": "出发地到港口",
+      "groundToAirport": "地面到机场",
+      "groundToPort": "地面到港口",
+      "portToArrival": "港口到目的地",
+      "portToGround": "港口到地面"
+    },
+    "travelTime": "行程时间",
+    "viewRoute": "查看路线",
+    "weather": "天气",
+    "weatherConditions": "天气状况"
   },
   "shipment": {
     "createShipment": "创建运输",
@@ -824,7 +954,35 @@
     "shipmentList": "运输列表",
     "allShipments": "所有运输",
     "activeShipments": "活动运输",
-    "completedShipments": "已完成运输"
+    "completedShipments": "已完成运输",
+    "create": "创建货运",
+    "details": {
+      "actualDelivery": "实际交付",
+      "carrier": "承运人",
+      "destination": "目的地",
+      "dimensions": "尺寸",
+      "estimatedDelivery": "预计交付",
+      "origin": "起点",
+      "trackingNumber": "追踪号码",
+      "weight": "重量"
+    },
+    "newShipmentDesc": "填写以下详情以创建新货运",
+    "priority": {
+      "high": "高",
+      "low": "低",
+      "medium": "中",
+      "urgent": "紧急"
+    },
+    "status": {
+      "active": "活跃",
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "delivered": "已交付",
+      "inTransit": "运输中",
+      "pending": "待处理"
+    },
+    "title": "货运",
+    "track": "追踪货运"
   },
   "landing": {
     "hero": {
@@ -901,6 +1059,14 @@
         "pricing": {
           "question": "FreightMind的定价和计费选项有多灵活？",
           "answer": "从入门版（¥280/月）到企业版（¥1400/月）的可扩展定价层级，具有灵活的计费周期和免费试用。"
+        },
+        "accuracy": {
+          "answer": "FreightMind使用AI驱动的算法和实时数据，提供高精度的货物追踪和路线优化，平均ETA准确率超过95%。",
+          "question": "货物追踪和ETA预测有多准确？"
+        },
+        "integration": {
+          "answer": "是的，FreightMind为所有主要ERP、WMS和TMS系统提供强大的API和预建连接器，以及自定义集成选项。",
+          "question": "FreightMind能与我们现有的系统集成吗？"
         }
       }
     },

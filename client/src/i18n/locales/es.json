@@ -296,7 +296,10 @@
       "updateFailedDesc": "No se pudo actualizar el cliente. Inténtelo de nuevo.",
       "deleteFailed": "Falló la Eliminación",
       "deleteFailedDesc": "No se pudo eliminar el cliente. Inténtelo de nuevo."
-    }
+    },
+    "confirmDelete": "Eliminar Cliente",
+    "confirmDeleteDesc": "¿Está seguro de que desea eliminar este cliente? Esta acción no se puede deshacer.",
+    "editDesc": "Actualizar información del cliente"
   },
   "bookingFeed": {
     "title": "Feed de Reservas",
@@ -511,7 +514,37 @@
     "addItem": "Agregar Artículo",
     "viewDetails": "Ver Detalles",
     "editItem": "Editar Artículo",
-    "deleteItem": "Eliminar Artículo"
+    "deleteItem": "Eliminar Artículo",
+    "categories": "Categorías",
+    "inStock": "En Stock",
+    "lowStock": "Stock Bajo",
+    "lowStockAlerts": "Alertas de Stock Bajo",
+    "metrics": {
+      "averageValue": "Valor Promedio",
+      "lowStockItems": "Artículos con Stock Bajo",
+      "outOfStockItems": "Artículos Sin Stock",
+      "totalItems": "Total de Artículos",
+      "totalValue": "Valor Total",
+      "utilizationRate": "Tasa de Utilización"
+    },
+    "outOfStock": "Sin Stock",
+    "placeholders": {
+      "enterAdjustmentReason": "Ingresar motivo del ajuste",
+      "enterAisle": "Ingresar pasillo",
+      "enterBarcodeManually": "Ingresar código de barras manualmente",
+      "enterBatchNumber": "Ingresar número de lote",
+      "enterCategory": "Ingresar categoría",
+      "enterItemDescription": "Ingresar descripción del artículo",
+      "enterItemName": "Ingresar nombre del artículo",
+      "enterShelf": "Ingresar estante",
+      "enterSku": "Ingresar SKU",
+      "enterSupplierName": "Ingresar nombre del proveedor",
+      "enterZone": "Ingresar zona",
+      "warehouseDescription": "Ingresar descripción del almacén"
+    },
+    "reorderAlerts": "Alertas de Reorden",
+    "totalItems": "Total de Artículos",
+    "warehouseOptimization": "Optimización de Almacén"
   },
   "ai": {
     "title": "Recomendaciones IA",
@@ -645,7 +678,13 @@
   "analytics": {
     "recentActivities": "Actividades y Eventos Recientes",
     "realtimeTracking": "Seguimiento en tiempo real de actividades comerciales y eventos del sistema",
-    "loadingActivities": "Cargando actividades recientes..."
+    "loadingActivities": "Cargando actividades recientes...",
+    "placeholders": {
+      "enterCustomDateRange": "Rango de fechas personalizado",
+      "searchAnalytics": "Buscar análisis...",
+      "selectMetrics": "Seleccionar métricas",
+      "selectTimeRange": "Seleccionar período de tiempo"
+    }
   },
   "booking": {
     "title": "Reserva de Envío",
@@ -812,7 +851,98 @@
     "sustainability": "Métricas de Sostenibilidad",
     "futureDatePlanning": "Planificación de Fecha Futura",
     "optional": "Opcional",
-    "futureDateDesc": "Seleccione una fecha para los pronósticos del tiempo (hasta 5 días de anticipación)"
+    "futureDateDesc": "Seleccione una fecha para los pronósticos del tiempo (hasta 5 días de anticipación)",
+    "confidence": "Confianza",
+    "criticalAlerts": "Alertas Críticas",
+    "detailedAnalysis": "Análisis detallado de tráfico y clima para segmentos de ruta de 50 km",
+    "distance": "Distancia",
+    "downloadPDFReport": "Descargar Informe PDF",
+    "elevation": {
+      "analysis": "Análisis de Elevación",
+      "averageGrade": "Pendiente Promedio",
+      "feet": "pies",
+      "gain": "Ganancia de Elevación",
+      "grade": "Pendiente",
+      "groundSegments": "Segmentos Terrestres",
+      "loss": "Pérdida de Elevación",
+      "maxElevation": "Elevación Máxima",
+      "meters": "metros",
+      "minElevation": "Elevación Mínima",
+      "profile": "Perfil de Ruta",
+      "terrain": "Análisis de Terreno",
+      "totalGain": "Ganancia Total de Elevación",
+      "totalLoss": "Pérdida Total de Elevación"
+    },
+    "elevationAnalysis": "Análisis de Elevación",
+    "elevationGain": "Ganancia de Elevación",
+    "elevationLoss": "Pérdida de Elevación",
+    "etaChange": "Cambio de ETA",
+    "etaImpact": "Impacto en ETA",
+    "finalDestination": "Destino Final",
+    "fuelEfficiencyInsight": "Información de Eficiencia de Combustible",
+    "impact": "Impacto",
+    "kilometer": "Kilómetro",
+    "locationRouteConfig": "Configuración de Ubicación y Ruta",
+    "minutes": "Minutos",
+    "minutesDelay": "Minutos de Retraso",
+    "monitorLocation": "Monitorear Ubicación",
+    "monitorLocationPlaceholder": "Ingresar ciudad o dirección",
+    "noInsightsDesc": "Ingrese su ruta y haga clic en Actualizar Análisis para recibir información logística impulsada por IA",
+    "noInsightsTitle": "No Hay Información Disponible",
+    "noTrafficData": "No hay datos de tráfico disponibles",
+    "optimizations": "Optimizaciones",
+    "realTimeMonitoring": "Monitoreo en Tiempo Real",
+    "recommendation": "Recomendación",
+    "recommendations": "Recomendaciones",
+    "refreshAnalysis": "Actualizar Análisis",
+    "refreshInsights": "Actualizar Información",
+    "refreshing": "Actualizando...",
+    "risk": {
+      "high": "Alto",
+      "low": "Bajo",
+      "medium": "Medio"
+    },
+    "riskLevel": "Nivel de Riesgo",
+    "routeAnalysis": "Análisis de Ruta",
+    "routeConfig": {
+      "arrival": "Destino de Llegada",
+      "arrivalPlaceholder": "Ingresar ciudad o dirección de destino",
+      "departure": "Punto de Salida",
+      "departurePlaceholder": "Ingresar ciudad o dirección de salida",
+      "title": "Configuración de Ruta"
+    },
+    "routeDestination": "Destino de Ruta",
+    "routeDestinationPlaceholder": "Ingresar ciudad o dirección de destino",
+    "routeOrigin": "Origen de Ruta",
+    "routeOriginPlaceholder": "Ingresar ciudad o dirección de origen",
+    "routeSampling": "Muestreo de Ruta",
+    "routeType": "Tipo de Ruta",
+    "segments": "Segmentos",
+    "smartRecommendations": "Recomendaciones Inteligentes",
+    "smartRecommendationsDesc": "Sugerencias de optimización impulsadas por IA para su cadena de suministro",
+    "speedReduction": "Reducción de Velocidad",
+    "startingPoint": "Punto de Partida",
+    "traffic": {
+      "high": "Tráfico Intenso",
+      "label": "Tráfico",
+      "low": "Tráfico Ligero",
+      "medium": "Tráfico Moderado"
+    },
+    "trafficAnalysis": "Análisis de Tráfico",
+    "transportPhase": {
+      "airportToArrival": "Aeropuerto a Destino",
+      "airportToGround": "Aeropuerto a Tierra",
+      "departureToAirport": "Salida al Aeropuerto",
+      "departureToPort": "Salida al Puerto",
+      "groundToAirport": "Tierra al Aeropuerto",
+      "groundToPort": "Tierra al Puerto",
+      "portToArrival": "Puerto a Destino",
+      "portToGround": "Puerto a Tierra"
+    },
+    "travelTime": "Tiempo de Viaje",
+    "viewRoute": "Ver Ruta",
+    "weather": "Clima",
+    "weatherConditions": "Condiciones Climáticas"
   },
   "shipment": {
     "createShipment": "Crear Envío",
@@ -824,7 +954,35 @@
     "shipmentList": "Lista de Envíos",
     "allShipments": "Todos los Envíos",
     "activeShipments": "Envíos Activos",
-    "completedShipments": "Envíos Completados"
+    "completedShipments": "Envíos Completados",
+    "create": "Crear Envío",
+    "details": {
+      "actualDelivery": "Entrega Real",
+      "carrier": "Transportista",
+      "destination": "Destino",
+      "dimensions": "Dimensiones",
+      "estimatedDelivery": "Entrega Estimada",
+      "origin": "Origen",
+      "trackingNumber": "Número de Seguimiento",
+      "weight": "Peso"
+    },
+    "newShipmentDesc": "Complete los detalles a continuación para crear un nuevo envío",
+    "priority": {
+      "high": "Alto",
+      "low": "Bajo",
+      "medium": "Medio",
+      "urgent": "Urgente"
+    },
+    "status": {
+      "active": "Activo",
+      "cancelled": "Cancelado",
+      "completed": "Completado",
+      "delivered": "Entregado",
+      "inTransit": "En Tránsito",
+      "pending": "Pendiente"
+    },
+    "title": "Envíos",
+    "track": "Rastrear Envío"
   },
   "landing": {
     "hero": {
@@ -901,6 +1059,14 @@
         "pricing": {
           "question": "¿Qué tan flexibles son las opciones de precios de FreightMind?",
           "answer": "Tres niveles de precios claros: Starter ($25/mes), Professional ($35/mes) y Enterprise ($89/mes). La facturación anual ahorra hasta un 20%. Todos los planes incluyen prueba gratuita de 30 días, sin tarifas de configuración y precios transparentes."
+        },
+        "accuracy": {
+          "answer": "FreightMind utiliza algoritmos impulsados por IA y datos en tiempo real para ofrecer seguimiento y optimización de rutas de alta precisión, con una precisión de ETA superior al 95%.",
+          "question": "¿Qué tan precisos son el seguimiento de envíos y las predicciones de ETA?"
+        },
+        "integration": {
+          "answer": "Sí, FreightMind ofrece APIs robustas y conectores prediseñados para todos los principales sistemas ERP, WMS y TMS, así como opciones de integración personalizadas.",
+          "question": "¿Puede FreightMind integrarse con nuestros sistemas existentes?"
         }
       }
     },

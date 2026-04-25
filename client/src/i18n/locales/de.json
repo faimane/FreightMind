@@ -296,7 +296,10 @@
       "updateFailedDesc": "Kunde konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
       "deleteFailed": "Löschung Fehlgeschlagen",
       "deleteFailedDesc": "Kunde konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
-    }
+    },
+    "confirmDelete": "Kunden löschen",
+    "confirmDeleteDesc": "Sind Sie sicher, dass Sie diesen Kunden löschen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "editDesc": "Kundendaten aktualisieren"
   },
   "bookingFeed": {
     "title": "Buchungs-Feed",
@@ -511,7 +514,37 @@
     "addItem": "Artikel hinzufügen",
     "viewDetails": "Details anzeigen",
     "editItem": "Artikel bearbeiten",
-    "deleteItem": "Artikel löschen"
+    "deleteItem": "Artikel löschen",
+    "categories": "Kategorien",
+    "inStock": "Auf Lager",
+    "lowStock": "Niedriger Bestand",
+    "lowStockAlerts": "Warnungen bei niedrigem Bestand",
+    "metrics": {
+      "averageValue": "Durchschnittswert",
+      "lowStockItems": "Artikel mit niedrigem Bestand",
+      "outOfStockItems": "Nicht vorrätige Artikel",
+      "totalItems": "Artikel gesamt",
+      "totalValue": "Gesamtwert",
+      "utilizationRate": "Auslastungsgrad"
+    },
+    "outOfStock": "Nicht vorrätig",
+    "placeholders": {
+      "enterAdjustmentReason": "Anpassungsgrund eingeben",
+      "enterAisle": "Gang eingeben",
+      "enterBarcodeManually": "Barcode manuell eingeben",
+      "enterBatchNumber": "Chargennummer eingeben",
+      "enterCategory": "Kategorie eingeben",
+      "enterItemDescription": "Artikelbeschreibung eingeben",
+      "enterItemName": "Artikelname eingeben",
+      "enterShelf": "Regal eingeben",
+      "enterSku": "SKU eingeben",
+      "enterSupplierName": "Lieferantenname eingeben",
+      "enterZone": "Zone eingeben",
+      "warehouseDescription": "Lagerbeschreibung eingeben"
+    },
+    "reorderAlerts": "Nachbestellungswarnungen",
+    "totalItems": "Artikel gesamt",
+    "warehouseOptimization": "Lageroptimierung"
   },
   "ai": {
     "title": "KI-Empfehlungen",
@@ -645,7 +678,13 @@
   "analytics": {
     "recentActivities": "Kürzliche Aktivitäten & Ereignisse",
     "realtimeTracking": "Echtzeitverfolgung von Geschäftsaktivitäten und Systemereignissen",
-    "loadingActivities": "Lade kürzliche Aktivitäten..."
+    "loadingActivities": "Lade kürzliche Aktivitäten...",
+    "placeholders": {
+      "enterCustomDateRange": "Benutzerdefinierter Datumsbereich",
+      "searchAnalytics": "Analysen durchsuchen...",
+      "selectMetrics": "Metriken auswählen",
+      "selectTimeRange": "Zeitraum auswählen"
+    }
   },
   "booking": {
     "title": "Sendungsbuchung",
@@ -812,7 +851,98 @@
     "sustainability": "Nachhaltigkeitsmetriken",
     "futureDatePlanning": "Zukünftige Datumsplanung",
     "optional": "Optional",
-    "futureDateDesc": "Datum für Wettervorhersagen auswählen (bis zu 5 Tage im Voraus)"
+    "futureDateDesc": "Datum für Wettervorhersagen auswählen (bis zu 5 Tage im Voraus)",
+    "confidence": "Vertrauen",
+    "criticalAlerts": "Kritische Warnungen",
+    "detailedAnalysis": "Detaillierte Verkehrs- und Wetteranalyse für 50-km-Routensegmente",
+    "distance": "Entfernung",
+    "downloadPDFReport": "PDF-Bericht herunterladen",
+    "elevation": {
+      "analysis": "Höhenanalyse",
+      "averageGrade": "Durchschnittliche Steigung",
+      "feet": "Fuß",
+      "gain": "Höhengewinn",
+      "grade": "Steigung",
+      "groundSegments": "Bodensegmente",
+      "loss": "Höhenverlust",
+      "maxElevation": "Maximale Höhe",
+      "meters": "Meter",
+      "minElevation": "Minimale Höhe",
+      "profile": "Routenprofil",
+      "terrain": "Geländeanalyse",
+      "totalGain": "Gesamthöhengewinn",
+      "totalLoss": "Gesamthöhenverlust"
+    },
+    "elevationAnalysis": "Höhenanalyse",
+    "elevationGain": "Höhengewinn",
+    "elevationLoss": "Höhenverlust",
+    "etaChange": "ETA-Änderung",
+    "etaImpact": "ETA-Auswirkung",
+    "finalDestination": "Endziel",
+    "fuelEfficiencyInsight": "Kraftstoffeffizienz-Einblick",
+    "impact": "Auswirkung",
+    "kilometer": "Kilometer",
+    "locationRouteConfig": "Standort- und Routenkonfiguration",
+    "minutes": "Minuten",
+    "minutesDelay": "Minuten Verzögerung",
+    "monitorLocation": "Standort überwachen",
+    "monitorLocationPlaceholder": "Stadt oder Adresse eingeben",
+    "noInsightsDesc": "Geben Sie Ihre Route ein und klicken Sie auf Analyse aktualisieren, um KI-gestützte Logistik-Einblicke zu erhalten",
+    "noInsightsTitle": "Keine Einblicke verfügbar",
+    "noTrafficData": "Keine Verkehrsdaten verfügbar",
+    "optimizations": "Optimierungen",
+    "realTimeMonitoring": "Echtzeit-Überwachung",
+    "recommendation": "Empfehlung",
+    "recommendations": "Empfehlungen",
+    "refreshAnalysis": "Analyse aktualisieren",
+    "refreshInsights": "Einblicke aktualisieren",
+    "refreshing": "Aktualisierung...",
+    "risk": {
+      "high": "Hoch",
+      "low": "Niedrig",
+      "medium": "Mittel"
+    },
+    "riskLevel": "Risikoniveau",
+    "routeAnalysis": "Routenanalyse",
+    "routeConfig": {
+      "arrival": "Ankunftsort",
+      "arrivalPlaceholder": "Zielstadt oder -adresse eingeben",
+      "departure": "Abfahrtsort",
+      "departurePlaceholder": "Startstadt oder -adresse eingeben",
+      "title": "Routenkonfiguration"
+    },
+    "routeDestination": "Routenziel",
+    "routeDestinationPlaceholder": "Zielstadt oder -adresse eingeben",
+    "routeOrigin": "Routenursprung",
+    "routeOriginPlaceholder": "Startstadt oder -adresse eingeben",
+    "routeSampling": "Routenstichproben",
+    "routeType": "Routentyp",
+    "segments": "Segmente",
+    "smartRecommendations": "Intelligente Empfehlungen",
+    "smartRecommendationsDesc": "KI-gestützte Optimierungsvorschläge für Ihre Lieferkette",
+    "speedReduction": "Geschwindigkeitsreduzierung",
+    "startingPoint": "Startpunkt",
+    "traffic": {
+      "high": "Starker Verkehr",
+      "label": "Verkehr",
+      "low": "Leichter Verkehr",
+      "medium": "Mäßiger Verkehr"
+    },
+    "trafficAnalysis": "Verkehrsanalyse",
+    "transportPhase": {
+      "airportToArrival": "Flughafen bis Ankunft",
+      "airportToGround": "Flughafen zu Boden",
+      "departureToAirport": "Abfahrt zum Flughafen",
+      "departureToPort": "Abfahrt zum Hafen",
+      "groundToAirport": "Boden zum Flughafen",
+      "groundToPort": "Boden zum Hafen",
+      "portToArrival": "Hafen bis Ankunft",
+      "portToGround": "Hafen zu Boden"
+    },
+    "travelTime": "Reisezeit",
+    "viewRoute": "Route anzeigen",
+    "weather": "Wetter",
+    "weatherConditions": "Wetterbedingungen"
   },
   "shipment": {
     "createShipment": "Sendung Erstellen",
@@ -824,7 +954,35 @@
     "shipmentList": "Sendungsliste",
     "allShipments": "Alle Sendungen",
     "activeShipments": "Aktive Sendungen",
-    "completedShipments": "Abgeschlossene Sendungen"
+    "completedShipments": "Abgeschlossene Sendungen",
+    "create": "Sendung erstellen",
+    "details": {
+      "actualDelivery": "Tatsächliche Lieferung",
+      "carrier": "Spediteur",
+      "destination": "Ziel",
+      "dimensions": "Abmessungen",
+      "estimatedDelivery": "Voraussichtliche Lieferung",
+      "origin": "Herkunft",
+      "trackingNumber": "Sendungsnummer",
+      "weight": "Gewicht"
+    },
+    "newShipmentDesc": "Füllen Sie die Details unten aus, um eine neue Sendung zu erstellen",
+    "priority": {
+      "high": "Hoch",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "urgent": "Dringend"
+    },
+    "status": {
+      "active": "Aktiv",
+      "cancelled": "Storniert",
+      "completed": "Abgeschlossen",
+      "delivered": "Geliefert",
+      "inTransit": "In Transit",
+      "pending": "Ausstehend"
+    },
+    "title": "Sendungen",
+    "track": "Sendung verfolgen"
   },
   "landing": {
     "hero": {
@@ -901,6 +1059,14 @@
         "pricing": {
           "question": "Wie flexibel sind FreightMinds Preis- und Abrechnungsoptionen?",
           "answer": "Drei klare Preisstufen: Starter (25$/Monat), Professional (35$/Monat) und Enterprise (89$/Monat). Jährliche Abrechnung spart bis zu 20%. Alle Pläne beinhalten eine 30-tägige kostenlose Testversion, keine Einrichtungsgebühren und transparente Preisgestaltung."
+        },
+        "accuracy": {
+          "answer": "FreightMind verwendet KI-gestützte Algorithmen und Echtzeit-Daten, um hochgenaue Sendungsverfolgung und Routenoptimierung zu liefern, mit einer durchschnittlichen ETA-Genauigkeit von über 95 %.",
+          "question": "Wie genau sind die Sendungsverfolgung und ETA-Vorhersagen?"
+        },
+        "integration": {
+          "answer": "Ja, FreightMind bietet robuste APIs und vorgefertigte Konnektoren für alle gängigen ERP-, WMS- und TMS-Systeme sowie benutzerdefinierte Integrationsoptionen.",
+          "question": "Kann FreightMind in unsere bestehenden Systeme integriert werden?"
         }
       }
     },

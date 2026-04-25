@@ -220,7 +220,8 @@
       "save": "Müşteriyi Kaydet",
       "cancel": "İptal",
       "confirm": "Onayla",
-      "reset": "Formu Sıfırla"
+      "reset": "Formu Sıfırla",
+      "confirmDelete": "Silmeyi Onayla"
     },
     "form": {
       "name": "Müşteri Adı",
@@ -295,7 +296,10 @@
       "updateFailedDesc": "Müşteri güncelleme başarısız. Lütfen tekrar deneyin.",
       "deleteFailed": "Silme Başarısız",
       "deleteFailedDesc": "Müşteri silme başarısız. Lütfen tekrar deneyin."
-    }
+    },
+    "confirmDelete": "Müşteriyi Sil",
+    "confirmDeleteDesc": "Bu müşteriyi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "editDesc": "Müşteri bilgilerini güncelle"
   },
   "bookingFeed": {
     "title": "Rezervasyon Akışı",
@@ -510,7 +514,37 @@
     "addItem": "Ürün Ekle",
     "viewDetails": "Detayları Görüntüle",
     "editItem": "Ürün Düzenle",
-    "deleteItem": "Ürün Sil"
+    "deleteItem": "Ürün Sil",
+    "categories": "Kategoriler",
+    "inStock": "Stokta Var",
+    "lowStock": "Düşük Stok",
+    "lowStockAlerts": "Düşük Stok Uyarıları",
+    "metrics": {
+      "averageValue": "Ortalama Değer",
+      "lowStockItems": "Düşük Stoklu Ürünler",
+      "outOfStockItems": "Stokta Olmayan Ürünler",
+      "totalItems": "Toplam Ürün",
+      "totalValue": "Toplam Değer",
+      "utilizationRate": "Kullanım Oranı"
+    },
+    "outOfStock": "Stokta Yok",
+    "placeholders": {
+      "enterAdjustmentReason": "Ayarlama nedenini girin",
+      "enterAisle": "Koridor girin",
+      "enterBarcodeManually": "Barkodu manuel girin",
+      "enterBatchNumber": "Parti numarasını girin",
+      "enterCategory": "Kategori girin",
+      "enterItemDescription": "Ürün açıklaması girin",
+      "enterItemName": "Ürün adı girin",
+      "enterShelf": "Raf girin",
+      "enterSku": "SKU girin",
+      "enterSupplierName": "Tedarikçi adı girin",
+      "enterZone": "Bölge girin",
+      "warehouseDescription": "Depo açıklaması girin"
+    },
+    "reorderAlerts": "Yeniden Sipariş Uyarıları",
+    "totalItems": "Toplam Ürün",
+    "warehouseOptimization": "Depo Optimizasyonu"
   },
   "ai": {
     "title": "AI Öneriler",
@@ -644,7 +678,13 @@
   "analytics": {
     "recentActivities": "Son Aktiviteler ve Olaylar",
     "realtimeTracking": "İş aktiviteleri ve sistem olaylarının gerçek zamanlı takibi",
-    "loadingActivities": "Son aktiviteler yükleniyor..."
+    "loadingActivities": "Son aktiviteler yükleniyor...",
+    "placeholders": {
+      "enterCustomDateRange": "Özel tarih aralığı",
+      "searchAnalytics": "Analizlerde ara...",
+      "selectMetrics": "Metrikleri seç",
+      "selectTimeRange": "Zaman aralığı seç"
+    }
   },
   "booking": {
     "title": "Kargo Rezervasyonu",
@@ -811,7 +851,98 @@
     "sustainability": "Sürdürülebilirlik Metrikleri",
     "futureDatePlanning": "Gelecek Tarih Planlaması",
     "optional": "İsteğe Bağlı",
-    "futureDateDesc": "Hava durumu tahminleri için bir tarih seçin (5 güne kadar önceden)"
+    "futureDateDesc": "Hava durumu tahminleri için bir tarih seçin (5 güne kadar önceden)",
+    "confidence": "Güven",
+    "criticalAlerts": "Kritik Uyarılar",
+    "detailedAnalysis": "50 km'lik rota segmentleri için ayrıntılı trafik ve hava durumu analizi",
+    "distance": "Mesafe",
+    "downloadPDFReport": "PDF Raporu İndir",
+    "elevation": {
+      "analysis": "Yükseklik Analizi",
+      "averageGrade": "Ortalama Eğim",
+      "feet": "feet",
+      "gain": "Yükseklik Kazancı",
+      "grade": "Eğim",
+      "groundSegments": "Kara Segmentleri",
+      "loss": "Yükseklik Kaybı",
+      "maxElevation": "Maksimum Yükseklik",
+      "meters": "metre",
+      "minElevation": "Minimum Yükseklik",
+      "profile": "Rota Profili",
+      "terrain": "Arazi Analizi",
+      "totalGain": "Toplam Yükseklik Kazancı",
+      "totalLoss": "Toplam Yükseklik Kaybı"
+    },
+    "elevationAnalysis": "Yükseklik Analizi",
+    "elevationGain": "Yükseklik Kazancı",
+    "elevationLoss": "Yükseklik Kaybı",
+    "etaChange": "TGS Değişimi",
+    "etaImpact": "TGS Etkisi",
+    "finalDestination": "Son Varış Noktası",
+    "fuelEfficiencyInsight": "Yakıt Verimliliği İçgörüsü",
+    "impact": "Etki",
+    "kilometer": "Kilometre",
+    "locationRouteConfig": "Konum ve Rota Yapılandırması",
+    "minutes": "Dakika",
+    "minutesDelay": "Dakika Gecikme",
+    "monitorLocation": "Konumu İzle",
+    "monitorLocationPlaceholder": "Şehir veya adres girin",
+    "noInsightsDesc": "Rotanızı girin ve yapay zeka destekli lojistik içgörüleri almak için Analizi Yenile'ye tıklayın",
+    "noInsightsTitle": "İçgörü Bulunamadı",
+    "noTrafficData": "Trafik verisi mevcut değil",
+    "optimizations": "Optimizasyonlar",
+    "realTimeMonitoring": "Gerçek Zamanlı İzleme",
+    "recommendation": "Öneri",
+    "recommendations": "Öneriler",
+    "refreshAnalysis": "Analizi Yenile",
+    "refreshInsights": "İçgörüleri Yenile",
+    "refreshing": "Yenileniyor...",
+    "risk": {
+      "high": "Yüksek",
+      "low": "Düşük",
+      "medium": "Orta"
+    },
+    "riskLevel": "Risk Seviyesi",
+    "routeAnalysis": "Rota Analizi",
+    "routeConfig": {
+      "arrival": "Varış Noktası",
+      "arrivalPlaceholder": "Hedef şehir veya adresi girin",
+      "departure": "Kalkış Noktası",
+      "departurePlaceholder": "Kalkış şehri veya adresi girin",
+      "title": "Rota Yapılandırması"
+    },
+    "routeDestination": "Rota Hedefi",
+    "routeDestinationPlaceholder": "Hedef şehir veya adresi girin",
+    "routeOrigin": "Rota Başlangıcı",
+    "routeOriginPlaceholder": "Başlangıç şehri veya adresi girin",
+    "routeSampling": "Rota Örnekleme",
+    "routeType": "Rota Türü",
+    "segments": "Segmentler",
+    "smartRecommendations": "Akıllı Öneriler",
+    "smartRecommendationsDesc": "Tedarik zinciriniz için yapay zeka destekli optimizasyon önerileri",
+    "speedReduction": "Hız Azaltma",
+    "startingPoint": "Başlangıç Noktası",
+    "traffic": {
+      "high": "Yoğun Trafik",
+      "label": "Trafik",
+      "low": "Az Trafik",
+      "medium": "Orta Trafik"
+    },
+    "trafficAnalysis": "Trafik Analizi",
+    "transportPhase": {
+      "airportToArrival": "Havalimanından Varış Noktasına",
+      "airportToGround": "Havalimanından Karaya",
+      "departureToAirport": "Kalkıştan Havalimanına",
+      "departureToPort": "Kalkıştan Limana",
+      "groundToAirport": "Karadan Havalimanına",
+      "groundToPort": "Karadan Limana",
+      "portToArrival": "Limandan Varış Noktasına",
+      "portToGround": "Limandan Karaya"
+    },
+    "travelTime": "Seyahat Süresi",
+    "viewRoute": "Rotayı Görüntüle",
+    "weather": "Hava Durumu",
+    "weatherConditions": "Hava Koşulları"
   },
   "shipment": {
     "createShipment": "Gönderi Oluştur",
@@ -823,7 +954,35 @@
     "shipmentList": "Gönderi Listesi",
     "allShipments": "Tüm Gönderiler",
     "activeShipments": "Aktif Gönderiler",
-    "completedShipments": "Tamamlanan Gönderiler"
+    "completedShipments": "Tamamlanan Gönderiler",
+    "create": "Gönderi Oluştur",
+    "details": {
+      "actualDelivery": "Gerçek Teslimat",
+      "carrier": "Taşıyıcı",
+      "destination": "Hedef",
+      "dimensions": "Boyutlar",
+      "estimatedDelivery": "Tahmini Teslimat",
+      "origin": "Kaynak",
+      "trackingNumber": "Takip Numarası",
+      "weight": "Ağırlık"
+    },
+    "newShipmentDesc": "Yeni bir gönderi oluşturmak için aşağıdaki ayrıntıları doldurun",
+    "priority": {
+      "high": "Yüksek",
+      "low": "Düşük",
+      "medium": "Orta",
+      "urgent": "Acil"
+    },
+    "status": {
+      "active": "Aktif",
+      "cancelled": "İptal Edildi",
+      "completed": "Tamamlandı",
+      "delivered": "Teslim Edildi",
+      "inTransit": "Taşımada",
+      "pending": "Beklemede"
+    },
+    "title": "Gönderiler",
+    "track": "Gönderiy Takip Et"
   },
   "landing": {
     "hero": {
@@ -900,6 +1059,14 @@
         "pricing": {
           "question": "FreightMind'in fiyatlandırma ve faturalandırma seçenekleri ne kadar esnek?",
           "answer": "Başlangıç (₺1.200/ay) seviyesinden Kurumsal (₺6.000/ay) seviyesine kadar ölçeklenebilir fiyatlandırma katmanları, esnek faturalandırma döngüleri ve ücretsiz deneme sürümleri."
+        },
+        "accuracy": {
+          "answer": "FreightMind, yüksek hassasiyetli gönderi takibi ve rota optimizasyonu sunmak için yapay zeka destekli algoritmalar ve gerçek zamanlı veriler kullanır; ortalama TGS doğruluğu yüzde 95'in üzerindedir.",
+          "question": "Gönderi takibi ve TGS tahminleri ne kadar doğru?"
+        },
+        "integration": {
+          "answer": "Evet, FreightMind tüm büyük ERP, WMS ve TMS sistemleri için güçlü API'ler ve önceden oluşturulmuş bağlayıcılar ile özel entegrasyon seçenekleri sunar.",
+          "question": "FreightMind mevcut sistemlerimizle entegre olabilir mi?"
         }
       }
     },

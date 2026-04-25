@@ -296,7 +296,10 @@
       "updateFailedDesc": "فشل في تحديث العميل. يرجى المحاولة مرة أخرى.",
       "deleteFailed": "فشل الحذف",
       "deleteFailedDesc": "فشل في حذف العميل. يرجى المحاولة مرة أخرى."
-    }
+    },
+    "confirmDelete": "حذف العميل",
+    "confirmDeleteDesc": "هل أنت متأكد أنك تريد حذف هذا العميل؟ لا يمكن التراجع عن هذا الإجراء.",
+    "editDesc": "تحديث معلومات العميل"
   },
   "bookingFeed": {
     "title": "تدفق الحجوزات",
@@ -511,7 +514,37 @@
     "addItem": "إضافة صنف",
     "viewDetails": "عرض التفاصيل",
     "editItem": "تحرير الصنف",
-    "deleteItem": "حذف الصنف"
+    "deleteItem": "حذف الصنف",
+    "categories": "الفئات",
+    "inStock": "متوفر",
+    "lowStock": "مخزون منخفض",
+    "lowStockAlerts": "تنبيهات المخزون المنخفض",
+    "metrics": {
+      "averageValue": "متوسط القيمة",
+      "lowStockItems": "عناصر المخزون المنخفض",
+      "outOfStockItems": "العناصر غير المتوفرة",
+      "totalItems": "إجمالي العناصر",
+      "totalValue": "القيمة الإجمالية",
+      "utilizationRate": "معدل الاستخدام"
+    },
+    "outOfStock": "نفد من المخزون",
+    "placeholders": {
+      "enterAdjustmentReason": "أدخل سبب التعديل",
+      "enterAisle": "أدخل الممر",
+      "enterBarcodeManually": "أدخل الباركود يدوياً",
+      "enterBatchNumber": "أدخل رقم الدفعة",
+      "enterCategory": "أدخل الفئة",
+      "enterItemDescription": "أدخل وصف العنصر",
+      "enterItemName": "أدخل اسم العنصر",
+      "enterShelf": "أدخل الرف",
+      "enterSku": "أدخل رمز SKU",
+      "enterSupplierName": "أدخل اسم المورد",
+      "enterZone": "أدخل المنطقة",
+      "warehouseDescription": "أدخل وصف المستودع"
+    },
+    "reorderAlerts": "تنبيهات إعادة الطلب",
+    "totalItems": "إجمالي العناصر",
+    "warehouseOptimization": "تحسين المستودع"
   },
   "ai": {
     "title": "توصيات الذكاء الاصطناعي",
@@ -692,7 +725,13 @@
   "analytics": {
     "recentActivities": "الأنشطة والأحداث الحديثة",
     "realtimeTracking": "تتبع الأنشطة التجارية وأحداث النظام في الوقت الفعلي",
-    "loadingActivities": "جاري تحميل الأنشطة الحديثة..."
+    "loadingActivities": "جاري تحميل الأنشطة الحديثة...",
+    "placeholders": {
+      "enterCustomDateRange": "نطاق تاريخ مخصص",
+      "searchAnalytics": "البحث في التحليلات...",
+      "selectMetrics": "اختر المقاييس",
+      "selectTimeRange": "اختر الفترة الزمنية"
+    }
   },
   "booking": {
     "title": "حجز الشحنة",
@@ -859,7 +898,98 @@
     "sustainability": "مقاييس الاستدامة",
     "futureDatePlanning": "تخطيط التاريخ المستقبلي",
     "optional": "اختياري",
-    "futureDateDesc": "حدد تاريخًا للتنبؤات الجوية (حتى 5 أيام مقدمًا)"
+    "futureDateDesc": "حدد تاريخًا للتنبؤات الجوية (حتى 5 أيام مقدمًا)",
+    "confidence": "الثقة",
+    "criticalAlerts": "التنبيهات الحرجة",
+    "detailedAnalysis": "تحليل مفصل للمرور والطقس لشرائح مسار 50 كم",
+    "distance": "المسافة",
+    "downloadPDFReport": "تحميل تقرير PDF",
+    "elevation": {
+      "analysis": "تحليل الارتفاع",
+      "averageGrade": "متوسط الانحدار",
+      "feet": "قدم",
+      "gain": "ارتفاع المكسب",
+      "grade": "الانحدار",
+      "groundSegments": "شرائح الأرض",
+      "loss": "خسارة الارتفاع",
+      "maxElevation": "أقصى ارتفاع",
+      "meters": "متر",
+      "minElevation": "أدنى ارتفاع",
+      "profile": "ملف المسار",
+      "terrain": "تحليل التضاريس",
+      "totalGain": "إجمالي ارتفاع المكسب",
+      "totalLoss": "إجمالي خسارة الارتفاع"
+    },
+    "elevationAnalysis": "تحليل الارتفاع",
+    "elevationGain": "ارتفاع المكسب",
+    "elevationLoss": "خسارة الارتفاع",
+    "etaChange": "تغيير وقت الوصول المتوقع",
+    "etaImpact": "تأثير وقت الوصول المتوقع",
+    "finalDestination": "الوجهة النهائية",
+    "fuelEfficiencyInsight": "نظرة على كفاءة الوقود",
+    "impact": "التأثير",
+    "kilometer": "كيلومتر",
+    "locationRouteConfig": "تكوين الموقع والمسار",
+    "minutes": "دقائق",
+    "minutesDelay": "دقائق تأخير",
+    "monitorLocation": "مراقبة الموقع",
+    "monitorLocationPlaceholder": "أدخل مدينة أو عنواناً",
+    "noInsightsDesc": "أدخل مسارك وانقر على تحديث التحليل للحصول على رؤى لوجستية مدعومة بالذكاء الاصطناعي",
+    "noInsightsTitle": "لا توجد رؤى متاحة",
+    "noTrafficData": "لا تتوفر بيانات مرورية",
+    "optimizations": "التحسينات",
+    "realTimeMonitoring": "المراقبة في الوقت الفعلي",
+    "recommendation": "توصية",
+    "recommendations": "التوصيات",
+    "refreshAnalysis": "تحديث التحليل",
+    "refreshInsights": "تحديث الرؤى",
+    "refreshing": "جاري التحديث...",
+    "risk": {
+      "high": "مرتفع",
+      "low": "منخفض",
+      "medium": "متوسط"
+    },
+    "riskLevel": "مستوى المخاطرة",
+    "routeAnalysis": "تحليل المسار",
+    "routeConfig": {
+      "arrival": "وجهة الوصول",
+      "arrivalPlaceholder": "أدخل مدينة أو عنوان الوجهة",
+      "departure": "نقطة المغادرة",
+      "departurePlaceholder": "أدخل مدينة أو عنوان المغادرة",
+      "title": "تكوين المسار"
+    },
+    "routeDestination": "وجهة المسار",
+    "routeDestinationPlaceholder": "أدخل مدينة أو عنوان الوجهة",
+    "routeOrigin": "نقطة انطلاق المسار",
+    "routeOriginPlaceholder": "أدخل مدينة أو عنوان الانطلاق",
+    "routeSampling": "أخذ عينات المسار",
+    "routeType": "نوع المسار",
+    "segments": "الشرائح",
+    "smartRecommendations": "التوصيات الذكية",
+    "smartRecommendationsDesc": "اقتراحات تحسين مدعومة بالذكاء الاصطناعي لسلسلة التوريد الخاصة بك",
+    "speedReduction": "تقليل السرعة",
+    "startingPoint": "نقطة الانطلاق",
+    "traffic": {
+      "high": "حركة مرور كثيفة",
+      "label": "المرور",
+      "low": "حركة مرور خفيفة",
+      "medium": "حركة مرور معتدلة"
+    },
+    "trafficAnalysis": "تحليل حركة المرور",
+    "transportPhase": {
+      "airportToArrival": "من المطار إلى الوجهة",
+      "airportToGround": "من المطار إلى البر",
+      "departureToAirport": "من المغادرة إلى المطار",
+      "departureToPort": "من المغادرة إلى الميناء",
+      "groundToAirport": "من البر إلى المطار",
+      "groundToPort": "من البر إلى الميناء",
+      "portToArrival": "من الميناء إلى الوجهة",
+      "portToGround": "من الميناء إلى البر"
+    },
+    "travelTime": "وقت السفر",
+    "viewRoute": "عرض المسار",
+    "weather": "الطقس",
+    "weatherConditions": "الأحوال الجوية"
   },
   "shipment": {
     "createShipment": "إنشاء شحنة",
@@ -871,7 +1001,35 @@
     "shipmentList": "قائمة الشحنات",
     "allShipments": "جميع الشحنات",
     "activeShipments": "الشحنات النشطة",
-    "completedShipments": "الشحنات المكتملة"
+    "completedShipments": "الشحنات المكتملة",
+    "create": "إنشاء شحنة",
+    "details": {
+      "actualDelivery": "التسليم الفعلي",
+      "carrier": "الناقل",
+      "destination": "الوجهة",
+      "dimensions": "الأبعاد",
+      "estimatedDelivery": "التسليم المتوقع",
+      "origin": "الأصل",
+      "trackingNumber": "رقم التتبع",
+      "weight": "الوزن"
+    },
+    "newShipmentDesc": "أكمل التفاصيل أدناه لإنشاء شحنة جديدة",
+    "priority": {
+      "high": "مرتفعة",
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "urgent": "عاجلة"
+    },
+    "status": {
+      "active": "نشط",
+      "cancelled": "ملغى",
+      "completed": "مكتمل",
+      "delivered": "تم التسليم",
+      "inTransit": "في العبور",
+      "pending": "قيد الانتظار"
+    },
+    "title": "الشحنات",
+    "track": "تتبع الشحنة"
   },
   "landing": {
     "hero": {
@@ -948,6 +1106,14 @@
         "pricing": {
           "question": "ما مدى مرونة خيارات التسعير والفوترة لـ FreightMind؟",
           "answer": "مستويات تسعير قابلة للتوسع من المبتدئ (145 ريال/شهر) إلى المؤسسة (725 ريال/شهر) مع دورات فوترة مرنة وتجارب مجانية."
+        },
+        "accuracy": {
+          "answer": "يستخدم FreightMind خوارزميات مدعومة بالذكاء الاصطناعي وبيانات في الوقت الفعلي لتقديم تتبع شحن دقيق للغاية وتحسين المسارات، بمتوسط دقة وقت الوصول المتوقع يتجاوز 95 بالمائة.",
+          "question": "ما مدى دقة تتبع الشحنات وتوقعات وقت الوصول؟"
+        },
+        "integration": {
+          "answer": "نعم، يوفر FreightMind واجهات برمجية قوية وموصلات جاهزة لجميع أنظمة ERP وWMS وTMS الرئيسية، بالإضافة إلى خيارات تكامل مخصصة.",
+          "question": "هل يمكن دمج FreightMind مع أنظمتنا الحالية؟"
         }
       }
     },

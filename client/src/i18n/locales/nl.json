@@ -220,7 +220,8 @@
       "save": "Klant Opslaan",
       "cancel": "Annuleren",
       "confirm": "Bevestigen",
-      "reset": "Formulier Resetten"
+      "reset": "Formulier Resetten",
+      "confirmDelete": "Verwijdering Bevestigen"
     },
     "form": {
       "name": "Klantnaam",
@@ -295,7 +296,10 @@
       "updateFailedDesc": "Klant bijwerken mislukt. Probeer opnieuw.",
       "deleteFailed": "Verwijderen Mislukt",
       "deleteFailedDesc": "Klant verwijderen mislukt. Probeer opnieuw."
-    }
+    },
+    "confirmDelete": "Klant verwijderen",
+    "confirmDeleteDesc": "Weet u zeker dat u deze klant wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "editDesc": "Klantgegevens bijwerken"
   },
   "bookingFeed": {
     "title": "Boekingsfeed",
@@ -510,7 +514,37 @@
     "addItem": "Artikel Toevoegen",
     "viewDetails": "Details Bekijken",
     "editItem": "Artikel Bewerken",
-    "deleteItem": "Artikel Verwijderen"
+    "deleteItem": "Artikel Verwijderen",
+    "categories": "Categorieën",
+    "inStock": "Op voorraad",
+    "lowStock": "Lage voorraad",
+    "lowStockAlerts": "Lage voorraadwaarschuwingen",
+    "metrics": {
+      "averageValue": "Gemiddelde waarde",
+      "lowStockItems": "Artikelen met lage voorraad",
+      "outOfStockItems": "Artikelen niet op voorraad",
+      "totalItems": "Totaal aantal artikelen",
+      "totalValue": "Totale waarde",
+      "utilizationRate": "Bezettingsgraad"
+    },
+    "outOfStock": "Niet op voorraad",
+    "placeholders": {
+      "enterAdjustmentReason": "Aanpassingsreden invoeren",
+      "enterAisle": "Gangpad invoeren",
+      "enterBarcodeManually": "Barcode handmatig invoeren",
+      "enterBatchNumber": "Batchnummer invoeren",
+      "enterCategory": "Categorie invoeren",
+      "enterItemDescription": "Artikelomschrijving invoeren",
+      "enterItemName": "Artikelnaam invoeren",
+      "enterShelf": "Rek invoeren",
+      "enterSku": "SKU invoeren",
+      "enterSupplierName": "Leveranciersnaam invoeren",
+      "enterZone": "Zone invoeren",
+      "warehouseDescription": "Magazijnomschrijving invoeren"
+    },
+    "reorderAlerts": "Nabestellingswaarschuwingen",
+    "totalItems": "Totaal aantal artikelen",
+    "warehouseOptimization": "Magazijnoptimalisatie"
   },
   "ai": {
     "title": "AI Aanbevelingen",
@@ -644,7 +678,13 @@
   "analytics": {
     "recentActivities": "Recente Activiteiten & Gebeurtenissen",
     "realtimeTracking": "Real-time tracking van bedrijfsactiviteiten en systeemgebeurtenissen",
-    "loadingActivities": "Recente activiteiten laden..."
+    "loadingActivities": "Recente activiteiten laden...",
+    "placeholders": {
+      "enterCustomDateRange": "Aangepast datumbereik",
+      "searchAnalytics": "Analyses zoeken...",
+      "selectMetrics": "Statistieken selecteren",
+      "selectTimeRange": "Tijdsperiode selecteren"
+    }
   },
   "booking": {
     "title": "Verzending Reservering",
@@ -811,7 +851,98 @@
     "sustainability": "Duurzaamheidsmetrics",
     "futureDatePlanning": "Toekomstige Datumplanning",
     "optional": "Optioneel",
-    "futureDateDesc": "Selecteer een datum voor weersvoorspellingen (tot 5 dagen vooruit)"
+    "futureDateDesc": "Selecteer een datum voor weersvoorspellingen (tot 5 dagen vooruit)",
+    "confidence": "Betrouwbaarheid",
+    "criticalAlerts": "Kritieke Waarschuwingen",
+    "detailedAnalysis": "Gedetailleerde verkeers- en weeranalyse voor 50 km routesegmenten",
+    "distance": "Afstand",
+    "downloadPDFReport": "PDF-rapport downloaden",
+    "elevation": {
+      "analysis": "Hoogte-analyse",
+      "averageGrade": "Gemiddelde Helling",
+      "feet": "voet",
+      "gain": "Hoogtestijging",
+      "grade": "Helling",
+      "groundSegments": "Grondsegmenten",
+      "loss": "Hoogteverlies",
+      "maxElevation": "Maximale Hoogte",
+      "meters": "meter",
+      "minElevation": "Minimale Hoogte",
+      "profile": "Routeprofiel",
+      "terrain": "Terreinanalyse",
+      "totalGain": "Totale Hoogtestijging",
+      "totalLoss": "Totaal Hoogteverlies"
+    },
+    "elevationAnalysis": "Hoogte-analyse",
+    "elevationGain": "Hoogtestijging",
+    "elevationLoss": "Hoogteverlies",
+    "etaChange": "ETA-wijziging",
+    "etaImpact": "ETA-impact",
+    "finalDestination": "Eindbestemming",
+    "fuelEfficiencyInsight": "Brandstofefficiëntie-inzicht",
+    "impact": "Impact",
+    "kilometer": "Kilometer",
+    "locationRouteConfig": "Locatie- en routeconfiguratie",
+    "minutes": "Minuten",
+    "minutesDelay": "Minuten vertraging",
+    "monitorLocation": "Locatie monitoren",
+    "monitorLocationPlaceholder": "Stad of adres invoeren",
+    "noInsightsDesc": "Voer uw route in en klik op Analyse vernieuwen voor AI-gestuurde logistieke inzichten",
+    "noInsightsTitle": "Geen Inzichten Beschikbaar",
+    "noTrafficData": "Geen verkeersdata beschikbaar",
+    "optimizations": "Optimalisaties",
+    "realTimeMonitoring": "Realtime monitoring",
+    "recommendation": "Aanbeveling",
+    "recommendations": "Aanbevelingen",
+    "refreshAnalysis": "Analyse vernieuwen",
+    "refreshInsights": "Inzichten vernieuwen",
+    "refreshing": "Vernieuwen...",
+    "risk": {
+      "high": "Hoog",
+      "low": "Laag",
+      "medium": "Gemiddeld"
+    },
+    "riskLevel": "Risiconiveau",
+    "routeAnalysis": "Route-analyse",
+    "routeConfig": {
+      "arrival": "Aankomstbestemming",
+      "arrivalPlaceholder": "Doelstad of -adres invoeren",
+      "departure": "Vertrekpunt",
+      "departurePlaceholder": "Vertrekstad of -adres invoeren",
+      "title": "Routeconfiguratie"
+    },
+    "routeDestination": "Routebestemming",
+    "routeDestinationPlaceholder": "Doelstad of -adres invoeren",
+    "routeOrigin": "Routeoorsprong",
+    "routeOriginPlaceholder": "Vertrekstad of -adres invoeren",
+    "routeSampling": "Routesteekproef",
+    "routeType": "Routetype",
+    "segments": "Segmenten",
+    "smartRecommendations": "Slimme Aanbevelingen",
+    "smartRecommendationsDesc": "AI-gestuurde optimalisatievoorstellen voor uw toeleveringsketen",
+    "speedReduction": "Snelheidsvermindering",
+    "startingPoint": "Beginpunt",
+    "traffic": {
+      "high": "Druk verkeer",
+      "label": "Verkeer",
+      "low": "Weinig verkeer",
+      "medium": "Matig verkeer"
+    },
+    "trafficAnalysis": "Verkeersanalyse",
+    "transportPhase": {
+      "airportToArrival": "Luchthaven naar bestemming",
+      "airportToGround": "Luchthaven naar land",
+      "departureToAirport": "Vertrek naar luchthaven",
+      "departureToPort": "Vertrek naar haven",
+      "groundToAirport": "Land naar luchthaven",
+      "groundToPort": "Land naar haven",
+      "portToArrival": "Haven naar bestemming",
+      "portToGround": "Haven naar land"
+    },
+    "travelTime": "Reistijd",
+    "viewRoute": "Route bekijken",
+    "weather": "Weer",
+    "weatherConditions": "Weersomstandigheden"
   },
   "shipment": {
     "createShipment": "Zending Maken",
@@ -823,7 +954,35 @@
     "shipmentList": "Zendinglijst",
     "allShipments": "Alle Zendingen",
     "activeShipments": "Actieve Zendingen",
-    "completedShipments": "Voltooide Zendingen"
+    "completedShipments": "Voltooide Zendingen",
+    "create": "Zending aanmaken",
+    "details": {
+      "actualDelivery": "Werkelijke levering",
+      "carrier": "Vervoerder",
+      "destination": "Bestemming",
+      "dimensions": "Afmetingen",
+      "estimatedDelivery": "Geschatte levering",
+      "origin": "Oorsprong",
+      "trackingNumber": "Trackingnummer",
+      "weight": "Gewicht"
+    },
+    "newShipmentDesc": "Vul de onderstaande gegevens in om een nieuwe zending aan te maken",
+    "priority": {
+      "high": "Hoog",
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "urgent": "Urgent"
+    },
+    "status": {
+      "active": "Actief",
+      "cancelled": "Geannuleerd",
+      "completed": "Voltooid",
+      "delivered": "Geleverd",
+      "inTransit": "Onderweg",
+      "pending": "In behandeling"
+    },
+    "title": "Zendingen",
+    "track": "Zending volgen"
   },
   "landing": {
     "hero": {
@@ -900,6 +1059,14 @@
         "pricing": {
           "question": "Hoe flexibel zijn FreightMind's prijs- en factureringsopties?",
           "answer": "Drie duidelijke prijsniveaus: Starter ($25/maand), Professional ($35/maand) en Enterprise ($89/maand). Jaarlijkse facturering bespaart tot 20%. Alle plannen bevatten een gratis proefperiode van 30 dagen, geen installatiekosten en transparante prijzen."
+        },
+        "accuracy": {
+          "answer": "FreightMind gebruikt AI-gestuurde algoritmen en realtime data voor zeer nauwkeurige zendingtracking en routeoptimalisatie, met een gemiddelde ETA-nauwkeurigheid van meer dan 95%.",
+          "question": "Hoe nauwkeurig zijn de zendingtracking en ETA-voorspellingen?"
+        },
+        "integration": {
+          "answer": "Ja, FreightMind biedt robuuste API's en kant-en-klare connectors voor alle grote ERP-, WMS- en TMS-systemen, evenals aangepaste integratie-opties.",
+          "question": "Kan FreightMind worden geïntegreerd met onze bestaande systemen?"
         }
       }
     },
