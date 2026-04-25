@@ -657,29 +657,33 @@ body {
   }
  
   .dark {
-    --background: 222 47% 11%;
+    /* Deep dark navy — #050D1A */
+    --background: 214 68% 7%;
     --foreground: 213 31% 91%;
  
-    --card: 222 47% 11%;
+    /* Card bg — #0D1929 */
+    --card: 213 57% 11%;
     --card-foreground: 213 31% 91%;
  
-    --popover: 222 47% 11%;
+    --popover: 213 57% 11%;
     --popover-foreground: 213 31% 91%;
  
     /* Primary - Teal #00C9B1 */
     --primary: 174 100% 39%;
     --primary-foreground: 0 0% 100%;
  
-    /* Secondary - Navy #0B1629 */
-    --secondary: 218 57% 10%;
+    /* Secondary - #080F1E */
+    --secondary: 218 62% 8%;
     --secondary-foreground: 0 0% 100%;
  
-    --muted: 223 47% 20%;
-    --muted-foreground: 215 20% 65%;
+    /* Muted bg — #0D1929 */
+    --muted: 213 57% 11%;
+    /* Muted text — #8BA3BE */
+    --muted-foreground: 213 27% 64%;
 
-    /* Accent - Orange */
-    --accent: 32 95% 44%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent - Cyan #00D4FF */
+    --accent: 191 100% 50%;
+    --accent-foreground: 214 68% 7%;
  
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -690,19 +694,20 @@ body {
     --warning: 31 92% 45%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 216 34% 17%;
-    --input: 216 34% 17%;
-    --ring: 213 31% 91%;
+    /* Subtle cyan-tinted border */
+    --border: 213 40% 18%;
+    --input: 213 57% 11%;
+    --ring: 191 100% 50%;
 
-    /* Sidebar styles - darker in dark mode */
-    --sidebar-background: 222 47% 15%;
-    --sidebar-foreground: 213 31% 91%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 175 84% 32%;
+    /* Sidebar styles - deep dark */
+    --sidebar-background: 218 62% 8%;
+    --sidebar-foreground: 213 27% 64%;
+    --sidebar-primary: 191 100% 50%;
+    --sidebar-primary-foreground: 214 68% 7%;
+    --sidebar-accent: 174 100% 39%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 216 34% 17%;
-    --sidebar-ring: 213 31% 91%;
+    --sidebar-border: 213 40% 18%;
+    --sidebar-ring: 191 100% 50%;
   }
 }
  

@@ -97,7 +97,7 @@ function BottomNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 z-40 flex items-stretch safe-area-bottom">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#080F1E] border-t border-[rgba(0,212,255,0.1)] z-40 flex items-stretch safe-area-bottom">
       {navItems.map((item) => {
         const isActive = item.path === '/' ? location === '/' : location.startsWith(item.path);
         return (
@@ -106,8 +106,8 @@ function BottomNav() {
             onClick={() => setLocation(item.path)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
               isActive
-                ? 'text-[#00C9B1]'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                ? 'text-[#00D4FF]'
+                : 'text-[#8BA3BE] hover:text-white'
             }`}
             aria-label={item.label}
           >
@@ -137,7 +137,6 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
     { label: t('navigation.shipments'), icon: <Package size={20} />, path: "/shipments" },
     { label: t('navigation.bookings'), icon: <CalendarDays size={20} />, path: "/bookings" },
     { label: t('navigation.bookingFeed'), icon: <Activity size={20} />, path: "/booking-feed" },
-    { label: t('navigation.proposals'), icon: <FileCheck size={20} />, path: "/proposals" },
     { label: t('navigation.customers'), icon: <Users size={20} />, path: "/customers", feature: "crm" },
     { label: t('navigation.fleet'), icon: <Truck size={20} />, path: "/fleet" },
     { label: t('navigation.warehouses'), icon: <Boxes size={20} />, path: "/warehouses" },
@@ -167,7 +166,7 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
 
       {/* Sidebar — mobile: full-width drawer, tablet: icon-only (w-14), desktop: full (w-64) */}
       <aside className={`
-        bg-white dark:bg-gray-900 shadow-xl border-r border-gray-200 dark:border-gray-700 z-50
+        bg-[#080F1E] shadow-xl border-r border-[rgba(0,212,255,0.1)] z-50
         fixed top-16 left-0 h-[calc(100vh-4rem)] overflow-y-auto
         transition-all duration-300 ease-in-out
         w-64 p-4
@@ -190,14 +189,14 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                 title={item.label}
                 className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isLocked
-                    ? 'text-gray-400 dark:text-gray-600 opacity-60 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                    ? 'text-[#4A6380] opacity-60 hover:bg-[#0D1929]/50'
                     : isActive
-                      ? 'bg-[#0B1629] text-white shadow-lg'
-                      : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+                      ? 'bg-[#0D1929] text-white shadow-lg border border-[rgba(0,212,255,0.2)]'
+                      : 'text-[#8BA3BE] hover:bg-[#0D1929] hover:text-white'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
-                  isLocked ? 'text-gray-400 dark:text-gray-600' : isActive ? 'text-[#00C9B1]' : 'text-[#00C9B1]'
+                  isLocked ? 'text-[#4A6380]' : isActive ? 'text-[#00D4FF]' : 'text-[#00C9B1] group-hover:text-[#00D4FF]'
                 }`}>
                   {item.icon}
                 </div>
@@ -208,8 +207,8 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
           })}
 
           {/* Account Section */}
-          <div className="mt-4 mb-1 text-xs text-gray-500 tracking-widest px-2 hidden lg:block">ACCOUNT</div>
-          <div className="mt-4 mb-1 border-t border-gray-200 dark:border-gray-700 lg:hidden" />
+          <div className="mt-4 mb-1 text-xs text-[#4A6380] tracking-widest px-2 hidden lg:block">ACCOUNT</div>
+          <div className="mt-4 mb-1 border-t border-[rgba(0,212,255,0.1)] lg:hidden" />
           {accountMenu.map((item) => {
             const isActive = location === item.path;
             return (
@@ -219,8 +218,8 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                 title={item.label}
                 className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isActive
-                    ? 'bg-[#0B1629] text-white shadow-lg'
-                    : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+                    ? 'bg-[#0D1929] text-white shadow-lg border border-[rgba(0,212,255,0.2)]'
+                    : 'text-[#8BA3BE] hover:bg-[#0D1929] hover:text-white'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
@@ -234,7 +233,7 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
           })}
 
           {/* Logout Button */}
-          <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+          <div className="mt-4 pt-3 border-t border-[rgba(0,212,255,0.1)]">
             <div
               onClick={async () => {
                 try {
@@ -268,21 +267,21 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
   useTheme();
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden">
+    <div className="dark min-h-screen bg-[#050D1A] overflow-x-hidden">
       {/* Top Navigation - Responsive */}
-      <div className="fixed top-0 w-full bg-white dark:bg-gray-900 shadow-md z-50 border-b border-gray-200 dark:border-gray-700">
+      <div className="fixed top-0 w-full bg-[#080F1E] shadow-md z-50 border-b border-[rgba(0,212,255,0.1)]">
         <div className="px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {/* Hamburger — mobile only, inside header */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[#0D1929] transition-colors"
                 aria-label="Toggle navigation menu"
               >
                 {isMobileMenuOpen
-                  ? <X size={20} className="text-gray-700 dark:text-gray-200" />
-                  : <Menu size={20} className="text-gray-700 dark:text-gray-200" />}
+                  ? <X size={20} className="text-[#8BA3BE]" />
+                  : <Menu size={20} className="text-[#8BA3BE]" />}
               </button>
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
                 FreightMind
@@ -298,7 +297,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                     {user?.fullName?.charAt(0) || 'U'}
                   </span>
                 </div>
-                <span className="text-sm text-gray-700 dark:text-gray-300 hidden md:block">
+                <span className="text-sm text-[#8BA3BE] hidden md:block">
                   {user?.fullName || 'Demo User'}
                 </span>
               </div>
@@ -417,10 +416,10 @@ export function FreightMindApp() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-[#050D1A]">
         <div className="text-center px-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-300">Loading FreightMind...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00D4FF] mx-auto"></div>
+          <p className="mt-4 text-[#8BA3BE]">Loading FreightMind...</p>
         </div>
       </div>
     );

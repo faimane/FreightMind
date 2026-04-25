@@ -19,6 +19,7 @@ router.post('/api/ai/route-analysis', async (req: Request, res: Response) => {
       fuelPrices,
       distanceKm,
       transportMode,
+      language,
     } = req.body;
 
     if (!origin || !destination) {
@@ -57,6 +58,7 @@ router.post('/api/ai/route-analysis', async (req: Request, res: Response) => {
       fuelPrices: fuelPrices || null,
       distanceKm: distanceKm ? Number(distanceKm) : undefined,
       transportMode: transportMode || 'ground',
+      language: language || 'en',
     });
 
     return res.json(result);

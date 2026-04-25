@@ -296,7 +296,10 @@
       "updateFailedDesc": "Échec de la mise à jour du client. Veuillez réessayer.",
       "deleteFailed": "Échec de la Suppression",
       "deleteFailedDesc": "Échec de la suppression du client. Veuillez réessayer."
-    }
+    },
+    "confirmDelete": "Supprimer le client",
+    "confirmDeleteDesc": "Êtes-vous sûr de vouloir supprimer ce client ? Cette action est irréversible.",
+    "editDesc": "Mettre à jour les informations du client"
   },
   "bookingFeed": {
     "title": "Flux de réservations",
@@ -511,7 +514,37 @@
     "addItem": "Ajouter un article",
     "viewDetails": "Voir les détails",
     "editItem": "Modifier l'article",
-    "deleteItem": "Supprimer l'article"
+    "deleteItem": "Supprimer l'article",
+    "inStock": "EN STOCK",
+    "lowStock": "STOCK FAIBLE",
+    "outOfStock": "RUPTURE DE STOCK",
+    "lowStockAlerts": "Alertes de Stock Faible",
+    "reorderAlerts": "Alertes de Réapprovisionnement",
+    "totalItems": "Total des Articles",
+    "warehouseOptimization": "Optimisation de l'Entrepôt",
+    "categories": "Catégories",
+    "metrics": {
+      "totalItems": "Total des Articles",
+      "lowStockItems": "Articles en Stock Faible",
+      "outOfStockItems": "Articles en Rupture de Stock",
+      "averageValue": "Valeur Moyenne",
+      "totalValue": "Valeur Totale",
+      "utilizationRate": "Taux d'Utilisation"
+    },
+    "placeholders": {
+      "enterSku": "Entrer le SKU",
+      "enterItemName": "Entrer le nom de l'article",
+      "enterItemDescription": "Entrer la description de l'article",
+      "enterCategory": "Entrer la catégorie",
+      "enterBarcodeManually": "Entrer le code-barres manuellement",
+      "enterSupplierName": "Entrer le nom du fournisseur",
+      "enterZone": "Entrer la zone",
+      "enterAisle": "Entrer l'allée",
+      "enterShelf": "Entrer l'étagère",
+      "enterAdjustmentReason": "Entrer la raison de l'ajustement",
+      "enterBatchNumber": "Entrer le numéro de lot",
+      "warehouseDescription": "Description optionnelle de l'entrepôt"
+    }
   },
   "ai": {
     "title": "Recommandations IA",
@@ -644,7 +677,13 @@
   "analytics": {
     "recentActivities": "Activités et événements récents",
     "realtimeTracking": "Suivi en temps réel des activités commerciales et des événements système",
-    "loadingActivities": "Chargement des activités récentes..."
+    "loadingActivities": "Chargement des activités récentes...",
+    "placeholders": {
+      "selectTimeRange": "Sélectionner la période",
+      "selectMetrics": "Sélectionner les métriques à afficher",
+      "enterCustomDateRange": "Entrer une plage de dates personnalisée",
+      "searchAnalytics": "Rechercher dans les données analytiques..."
+    }
   },
   "booking": {
     "title": "Réservation d'expédition",
@@ -754,6 +793,14 @@
         "pricing": {
           "question": "Comment fonctionne la tarification de FreightMind ?",
           "answer": "Nous proposons une tarification transparente basée sur le volume d'expéditions avec un essai gratuit de 30 jours. Pas de frais cachés, pas de contrats à long terme - payez seulement pour ce que vous utilisez."
+        },
+        "accuracy": {
+          "question": "Quelle est la précision des prédictions de retard ?",
+          "answer": "FreightMind utilise des modèles d'IA haute précision entraînés sur des données logistiques — analysant les modèles météo, le trafic, les engorgements portuaires et les performances historiques — pour signaler proactivement les perturbations potentielles et tenir les clients informés en temps réel."
+        },
+        "integration": {
+          "question": "FreightMind peut-il s'intégrer aux systèmes logistiques existants ?",
+          "answer": "Oui, FreightMind offre des intégrations API complètes avec les principaux systèmes ERP, WMS et TMS. Notre plateforme est conçue pour se connecter de manière transparente à votre pile technologique existante sans perturber les opérations actuelles."
         }
       }
     },
@@ -1037,7 +1084,35 @@
     "shipmentList": "Liste des Expéditions",
     "allShipments": "Toutes les Expéditions",
     "activeShipments": "Expéditions Actives",
-    "completedShipments": "Expéditions Terminées"
+    "completedShipments": "Expéditions Terminées",
+    "title": "Gestion des Expéditions",
+    "create": "Créer une Nouvelle Expédition",
+    "newShipmentDesc": "Remplissez les détails pour créer une nouvelle expédition",
+    "track": "Suivre l'Expédition",
+    "status": {
+      "pending": "En attente",
+      "active": "Actif",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "inTransit": "En transit",
+      "delivered": "Livré"
+    },
+    "priority": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "urgent": "Urgent"
+    },
+    "details": {
+      "trackingNumber": "Numéro de suivi",
+      "origin": "Origine",
+      "destination": "Destination",
+      "estimatedDelivery": "Livraison estimée",
+      "actualDelivery": "Livraison réelle",
+      "carrier": "Transporteur",
+      "weight": "Poids",
+      "dimensions": "Dimensions"
+    }
   },
   "language": {
     "select": "Choisir la langue",

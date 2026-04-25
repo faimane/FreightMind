@@ -617,7 +617,7 @@ export function ContextualAIInsights() {
   });
 
   const { data: routeAnalysis, isLoading: routeAnalysisLoading } = useQuery({
-    queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode],
+    queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode, i18n.language],
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) return null;
       if (routeData.origin.trim().length < 3 || routeData.destination.trim().length < 3) return null;
@@ -637,6 +637,7 @@ export function ContextualAIInsights() {
           fuelPrices: fuelPrices ?? null,
           distanceKm: elevationAnalysis?.totalDistance ?? undefined,
           transportMode,
+          language: i18n.language,
         }),
       });
       if (!response.ok) {

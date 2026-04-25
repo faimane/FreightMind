@@ -85,6 +85,7 @@ export interface RouteAnalysisInput {
   } | null;
   distanceKm?: number;
   transportMode?: string;
+  language?: string;
 }
 
 export interface RouteAnalysisResult {
@@ -100,8 +101,19 @@ export interface RouteAnalysisResult {
   validationFailed?: boolean;
 }
 
-function buildSystemPrompt(currentMonth: string): string {
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English', fr: 'French', de: 'German', es: 'Spanish',
+  ar: 'Arabic', zh: 'Chinese', tr: 'Turkish', nl: 'Dutch',
+};
+
+function buildSystemPrompt(currentMonth: string, language?: string): string {
+  const langCode = language || 'en';
+  const langName = LANGUAGE_NAMES[langCode] || 'English';
+  const langInstruction = langCode !== 'en'
+    ? `\nOUTPUT LANGUAGE: ${langName.toUpperCase()} — write the entire analysis in ${langName}. All section headings and content must be in ${langName}.\n`
+    : '';
   return `You are FreightMind's route analysis expert. You produce surgical, route-specific recommendations for freight dispatchers — NEVER generic advice.
+${langInstruction}
 
 RULES:
 1. Every recommendation must cite specific road names (e.g., I-70, A1, E30), cities, passes, tunnels, regulations, or prices for THIS specific route.
@@ -191,9 +203,10 @@ async function callClaudeStrict(systemPrompt: string, userPrompt: string, failed
 }
 
 export async function analyzeRoute(input: RouteAnalysisInput): Promise<RouteAnalysisResult> {
-  const { origin, destination, vehicleType = 'heavy_truck' } = input;
+  const { origin, destination, vehicleType = 'heavy_truck', language } = input;
+  const langCode = language || 'en';
 
-  const cacheKey = `route:${normalizeLocation(origin)}:${normalizeLocation(destination)}:${vehicleType}`;
+  const cacheKey = `route:${normalizeLocation(origin)}:${normalizeLocation(destination)}:${vehicleType}:${langCode}`;
   const now = new Date();
 
   try {
@@ -215,7 +228,7 @@ export async function analyzeRoute(input: RouteAnalysisInput): Promise<RouteAnal
   console.log(`[RouteAnalysis] Generating analysis for ${origin} → ${destination}`);
 
   const currentMonth = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-  const systemPrompt = buildSystemPrompt(currentMonth);
+  const systemPrompt = buildSystemPrompt(currentMonth, langCode);
   const userPrompt = buildUserPrompt({ ...input, currentMonth });
 
   let analysisText: string | null = null;
