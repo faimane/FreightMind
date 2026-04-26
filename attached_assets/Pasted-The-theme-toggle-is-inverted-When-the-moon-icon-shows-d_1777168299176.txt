@@ -1,0 +1,64 @@
+The theme toggle is inverted. When the moon icon 
+shows (dark mode selected), the content area shows 
+a white background making text invisible. When sun/
+Light shows, it correctly displays dark styles.
+
+Fix the inversion:
+
+1. Find DarkModeToggle component.
+   The condition applying 'light-theme' class 
+   is reversed. Check this exact logic:
+   
+   WRONG (current):
+   if (theme === 'dark') → adds 'light-theme' class
+   
+   CORRECT:
+   if (theme === 'light') → adds 'light-theme' class
+   if (theme === 'dark') → adds 'dark' class, 
+                           removes 'light-theme'
+
+2. Find ThemeContext or wherever theme is applied 
+   to document.documentElement.
+   Verify the useEffect does exactly this:
+
+   if (theme === 'light') {
+     document.documentElement.classList.add('light-theme')
+     document.documentElement.classList.remove('dark')
+     document.body.style.backgroundColor = '#F8FAFC'
+   } else {
+     document.documentElement.classList.remove('light-theme')
+     document.documentElement.classList.add('dark')
+     document.body.style.backgroundColor = '#050D1A'
+   }
+
+3. Also check index.css — verify the CSS variables 
+   are in correct blocks:
+   
+   :root should have DARK values (default):
+   --theme-bg: #050D1A
+   --theme-card: #0D1929
+   --theme-text: #FFFFFF
+   
+   .light-theme should have LIGHT values:
+   --theme-bg: #F8FAFC
+   --theme-card: #FFFFFF
+   --theme-text: #0B1629
+
+4. Check the Dashboard page title specifically.
+   It appears white-on-white in dark mode.
+   The title "FreightMind Dashboard" must use:
+   color: var(--theme-text)
+   NOT a hardcoded white or black.
+
+5. The content area white background in dark mode
+   suggests one component still has:
+   bg-white or backgroundColor: '#ffffff'
+   hardcoded. Find it and replace with:
+   backgroundColor: 'var(--theme-bg)'
+
+6. After fix — verify:
+   □ Moon icon = dark background, white text
+   □ Sun icon = light background, dark text  
+   □ Toggle switches instantly
+   □ No invisible text in either mode
+   □ Refresh preserves selected theme

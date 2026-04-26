@@ -10,8 +10,8 @@ export default function DarkModeToggle() {
       style={{ borderColor: 'var(--theme-border)', backgroundColor: 'transparent', color: 'var(--theme-text)' }}
       title="Toggle Theme"
     >
-      <span>{theme === 'dark' ? '☀️' : '🌙'}</span>
-      <span className="font-medium">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+      <span>{theme === 'dark' ? '🌙' : '☀️'}</span>
+      <span className="font-medium">{theme === 'dark' ? 'Dark' : 'Light'}</span>
     </button>
   );
 }
