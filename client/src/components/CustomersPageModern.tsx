@@ -859,8 +859,8 @@ export function CustomersPageModern() {
                   <Badge 
                     variant={customer.status === 'active' ? 'active' : 'default'}
                     className={customer.status === 'active' 
-                      ? 'bg-green-100 text-green-800 border-green-200 shadow-sm' 
-                      : 'bg-gray-100 text-gray-600 border-gray-200'
+                      ? 'bg-green-100 text-green-800 border border-green-200 dark:bg-green-500/20 dark:text-green-300 dark:border-green-500/30 shadow-sm' 
+                      : 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-white/5 dark:text-gray-400 dark:border-white/10'
                     }
                   >
                     {t(`customers.status.${customer.status}`)}

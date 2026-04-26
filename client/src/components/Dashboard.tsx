@@ -1,7 +1,7 @@
 import React, { useState, Component } from 'react';
-import PlanUsageWidget from './PlanUsageWidget';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,42 @@ import {
   CheckCircle,
   Zap,
   Ship,
-  Plane
+  Plane,
+  Brain,
+  LayoutDashboard
 } from 'lucide-react';
+
+function QuickActionsCard() {
+  const actions = [
+    { label: 'New Shipment', icon: Package, href: '/shipments', color: 'text-blue-400', bg: 'bg-blue-500/10 hover:bg-blue-500/20' },
+    { label: 'Fleet View', icon: Truck, href: '/fleet', color: 'text-orange-400', bg: 'bg-orange-500/10 hover:bg-orange-500/20' },
+    { label: 'AI Insights', icon: Brain, href: '/contextual-insights', color: 'text-cyan-400', bg: 'bg-cyan-500/10 hover:bg-cyan-500/20' },
+    { label: 'Customers', icon: Users, href: '/customers', color: 'text-emerald-400', bg: 'bg-emerald-500/10 hover:bg-emerald-500/20' },
+  ];
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 h-full">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="w-8 h-8 rounded-lg bg-[#00C9B1]/10 flex items-center justify-center">
+          <Zap className="w-4 h-4 text-[#00C9B1]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-medium">Quick Actions</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Jump to key sections</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {actions.map(({ label, icon: Icon, href, color, bg }) => (
+          <Link key={href} href={href}>
+            <div className={`flex flex-col items-center justify-center gap-2 p-4 rounded-xl border border-gray-100 dark:border-white/5 cursor-pointer transition-all ${bg}`}>
+              <Icon className={`w-5 h-5 ${color}`} />
+              <span className="text-xs font-semibold text-gray-700 dark:text-gray-200 text-center leading-tight">{label}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 class DashboardErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -354,9 +388,9 @@ export function Dashboard() {
 
       {/* Recent Activities and Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Plan Status Widget */}
+        {/* Quick Actions */}
         <div className="lg:col-span-1">
-          <PlanUsageWidget />
+          <QuickActionsCard />
         </div>
 
         {/* Business Insights */}

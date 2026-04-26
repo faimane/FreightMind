@@ -294,22 +294,28 @@ export function FleetManagement() {
     }
   });
 
+  const formatLabel = (str: string) =>
+    (str || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
       case 'available':
-        return 'bg-green-100 text-green-800';
+      case 'completed':
+        return 'bg-green-100 dark:bg-green-500/20 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-500/30';
       case 'maintenance':
       case 'in_progress':
-        return 'bg-yellow-100 text-yellow-800';
+      case 'scheduled':
+        return 'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-800 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-500/30';
       case 'out_of_service':
       case 'suspended':
-        return 'bg-red-100 text-red-800';
+      case 'overdue':
+        return 'bg-red-100 dark:bg-red-500/20 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-500/30';
       case 'on_leave':
       case 'inactive':
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-white/10';
       default:
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-blue-100 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30';
     }
   };
 
@@ -472,7 +478,7 @@ export function FleetManagement() {
                         <p className="text-xs text-gray-500 dark:text-gray-400">{vehicleLabel}</p>
                       </div>
                       <Badge className={getStatusColor(record.status)}>
-                        {record.status}
+                        {formatLabel(record.status)}
                       </Badge>
                     </div>
                   );
@@ -703,7 +709,7 @@ export function FleetManagement() {
                       </div>
                     </div>
                     <Badge className={getStatusColor(driver.status)}>
-                      {driver.status}
+                      {formatLabel(driver.status)}
                     </Badge>
                   </div>
                   
@@ -869,11 +875,11 @@ export function FleetManagement() {
                       </div>
                       <div>
                         <h3 className="font-semibold">{record.description}</h3>
-                        <p className="text-sm text-gray-500">Vehicle ID: {record.vehicleId} • {record.type}</p>
+                        <p className="text-sm text-gray-500">Vehicle ID: {record.vehicleId} • {formatLabel(record.type)}</p>
                       </div>
                     </div>
                     <Badge className={getStatusColor(record.status)}>
-                      {record.status}
+                      {formatLabel(record.status)}
                     </Badge>
                   </div>
                   
@@ -1158,8 +1164,8 @@ export function FleetManagement() {
             <div className="space-y-5 pt-2">
               {/* Status & GPS row */}
               <div className="flex items-center gap-3 flex-wrap">
-                <Badge className={`${getStatusColor(selectedVehicle.status)} capitalize`}>
-                  {selectedVehicle.status}
+                <Badge className={getStatusColor(selectedVehicle.status)}>
+                  {formatLabel(selectedVehicle.status)}
                 </Badge>
                 {selectedVehicle.trackingEnabled ? (
                   <span className="flex items-center gap-1.5 text-xs text-teal-600 dark:text-teal-400 font-medium">
@@ -1216,7 +1222,7 @@ export function FleetManagement() {
                             <p className="text-sm font-medium text-gray-900 dark:text-white">{r.description || r.type}</p>
                             <p className="text-xs text-gray-500 dark:text-gray-400">{r.performedDate ? new Date(r.performedDate).toLocaleDateString() : '—'} • ${Number(r.cost || 0).toLocaleString()}</p>
                           </div>
-                          <Badge className={`${getStatusColor(r.status)} text-xs`}>{r.status}</Badge>
+                          <Badge className={`${getStatusColor(r.status)} text-xs`}>{formatLabel(r.status)}</Badge>
                         </div>
                     ))}
                   </div>

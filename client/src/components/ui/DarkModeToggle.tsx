@@ -1,20 +1,27 @@
 import { useEffect, useState } from "react";
 import { FiSun, FiMoon } from "react-icons/fi";
 
+function applyTheme(isDark: boolean) {
+  const html = document.documentElement;
+  html.classList.toggle("dark", isDark);
+  html.classList.toggle("light-theme", !isDark);
+  document.body.style.backgroundColor = isDark ? "#050D1A" : "#F0F4F8";
+}
+
 export default function DarkModeToggle() {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
 
   useEffect(() => {
-    const isDark = localStorage.getItem("theme") === "dark" || 
-                   (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const stored = localStorage.getItem("theme");
+    const isDark = stored === "light" ? false : true;
     setDarkMode(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    applyTheme(isDark);
   }, []);
 
   const toggleTheme = () => {
     const newMode = !darkMode;
     setDarkMode(newMode);
-    document.documentElement.classList.toggle("dark", newMode);
+    applyTheme(newMode);
     localStorage.setItem("theme", newMode ? "dark" : "light");
   };
 

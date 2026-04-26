@@ -231,12 +231,13 @@ interface BookingCardProps {
   onPublishOpen: (booking: Booking) => void;
   isLiking: boolean;
   isCommenting: boolean;
+  isLiked?: boolean;
   showOwnerActions?: boolean;
   onEdit?: (booking: Booking) => void;
   onDelete?: (id: number) => void;
 }
 
-export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteComment, onProposalOpen, onPublishOpen, isLiking, isCommenting, showOwnerActions, onEdit, onDelete }: BookingCardProps) {
+export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteComment, onProposalOpen, onPublishOpen, isLiking, isCommenting, isLiked, showOwnerActions, onEdit, onDelete }: BookingCardProps) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -400,9 +401,9 @@ export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteC
           <button
             onClick={() => onLike(booking.id)}
             disabled={isLiking}
-            className="flex items-center gap-1.5 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
+            className={`flex items-center gap-1.5 transition-colors ${isLiked ? 'text-rose-500 dark:text-rose-400' : 'hover:text-rose-500 dark:hover:text-rose-400'}`}
           >
-            <Heart className="w-3.5 h-3.5" />
+            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 dark:fill-rose-400' : ''}`} />
             <span>{booking.likesCount ?? 0}</span>
           </button>
           <button
@@ -510,6 +511,7 @@ export default function BookingFeedPage() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedBookingForProposal, setSelectedBookingForProposal] = useState<Booking | null>(null);
   const [shareModalBooking, setShareModalBooking] = useState<Booking | null>(null);
+  const [likedIds, setLikedIds] = useState<Set<number>>(new Set());
   const [proposalForm, setProposalForm] = useState({
     carrierName: '', carrierEmail: '', quotedPrice: '', estimatedDays: '', serviceType: '', notes: ''
   });
@@ -549,7 +551,14 @@ export default function BookingFeedPage() {
 
   const likeMutation = useMutation({
     mutationFn: (id: number) => apiRequest('POST', `/api/shipment-bookings/${id}/like`, {}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] }),
+    onSuccess: (_data, id) => {
+      setLikedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) { next.delete(id); } else { next.add(id); }
+        return next;
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
+    },
     onError: () => toast({ title: 'Error', description: 'Failed to register interest', variant: 'destructive' }),
   });
 
@@ -705,6 +714,7 @@ export default function BookingFeedPage() {
                 onPublishOpen={(b) => setShareModalBooking(b)}
                 isLiking={likeMutation.isPending}
                 isCommenting={commentMutation.isPending}
+                isLiked={likedIds.has(booking.id)}
               />
             ))}
           </div>

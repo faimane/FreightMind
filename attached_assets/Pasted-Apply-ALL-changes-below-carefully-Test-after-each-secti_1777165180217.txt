@@ -1,0 +1,507 @@
+Apply ALL changes below carefully. Test after each 
+section. Do NOT remove any existing features, 
+routes, API calls, or database connections. 
+Do NOT touch /bookings feed component internals.
+
+═══════════════════════════════════════
+GLOBAL — DARK/LIGHT THEME FIX
+═══════════════════════════════════════
+The dark/light toggle button exists in the nav 
+but does NOT actually switch themes. Fix this:
+
+A) Find the theme toggle button component.
+B) Check if a ThemeContext or theme state exists.
+   If not, create one:
+   - Create ThemeContext with useState('dark')
+   - Wrap the entire app in ThemeProvider
+   - Store theme preference in localStorage
+   - On mount: read from localStorage, default 'dark'
+
+C) Apply theme class to root element:
+   document.documentElement.classList.toggle('light-theme')
+   
+D) CSS variables for both themes:
+   :root (dark — default):
+   --bg-primary: #050D1A
+   --bg-secondary: #080F1E
+   --bg-card: #0D1929
+   --text-primary: #FFFFFF
+   --text-body: #8BA3BE
+   --text-muted: #4A6380
+   --accent: #00D4FF
+   --cta: #00C9B1
+   --orange: #FF6B35
+   --border: rgba(0, 212, 255, 0.15)
+   --card-glow: 0 0 24px rgba(0, 212, 255, 0.08)
+   --nav-bg: #050D1A
+   
+   .light-theme:
+   --bg-primary: #F8FAFC
+   --bg-secondary: #EFF4F8
+   --bg-card: #FFFFFF
+   --text-primary: #0B1629
+   --text-body: #374151
+   --text-muted: #6B7280
+   --accent: #0066CC
+   --cta: #00A693
+   --orange: #E55A2B
+   --border: rgba(0, 102, 204, 0.15)
+   --card-glow: 0 0 24px rgba(0, 102, 204, 0.06)
+   --nav-bg: #FFFFFF
+
+E) Replace ALL hardcoded color values 
+   across ALL components with CSS variables.
+   This is what makes the theme switch work.
+
+F) The toggle button: clicking it switches 
+   between dark and light, saves to localStorage,
+   and applies immediately without page reload.
+
+═══════════════════════════════════════
+GLOBAL — SINGLE BUTTON STYLE SYSTEM
+═══════════════════════════════════════
+Create ONE consistent button system used 
+everywhere across the entire app:
+
+.btn-primary:
+  background: var(--cta)  /* #00C9B1 */
+  color: #FFFFFF
+  border: none
+  border-radius: 8px
+  padding: 10px 20px
+  font-weight: 600
+  font-size: 14px
+  cursor: pointer
+  transition: all 0.2s ease
+  display: inline-flex
+  align-items: center
+  gap: 8px
+  
+  hover: background darken by 10%
+         box-shadow: 0 0 16px rgba(0,201,177,0.3)
+
+.btn-secondary:
+  background: transparent
+  color: var(--accent)
+  border: 1px solid var(--accent)
+  border-radius: 8px
+  padding: 10px 20px
+  font-weight: 600
+  font-size: 14px
+  cursor: pointer
+  transition: all 0.2s ease
+  
+  hover: background rgba(0,212,255,0.08)
+
+.btn-danger:
+  background: transparent
+  color: #EF4444
+  border: 1px solid #EF4444
+  border-radius: 8px
+  padding: 10px 20px
+  font-weight: 600
+
+Apply these classes to EVERY button in the app.
+Remove all inline button styles.
+
+═══════════════════════════════════════
+1. AI INSIGHTS & RECOMMENDATIONS PAGE
+═══════════════════════════════════════
+Keep ALL existing functionality 100% intact.
+Only change visual design.
+
+A) PAGE HEADER — 3 buttons:
+   "Download PDF" → btn-secondary style
+   "Download HTML" → btn-secondary style  
+   "Refresh Insights" → btn-primary style
+   All 3 in one row, right-aligned.
+   Remove any orange/blue outlined styles.
+
+B) SECTION CARD — "Location & Route Configuration":
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   padding: 24px
+   box-shadow: var(--card-glow)
+
+C) INPUT FIELDS (Monitor Location, Route Origin, 
+   Route Destination):
+   background: var(--bg-secondary)
+   border: 1px solid var(--border)
+   color: var(--text-primary)
+   border-radius: 8px
+   padding: 12px 16px
+   width: 100%
+   
+   focus: border-color: var(--accent)
+          box-shadow: 0 0 0 3px rgba(0,212,255,0.1)
+
+D) ROUTE TYPE CARDS (Highway Route / Normal Route):
+   Unselected:
+     background: var(--bg-secondary)
+     border: 1px solid var(--border)
+     color: var(--text-body)
+   
+   Selected:
+     background: rgba(0,212,255,0.08)
+     border: 1px solid var(--accent)
+     color: var(--accent)
+     box-shadow: 0 0 12px rgba(0,212,255,0.12)
+
+E) TRANSPORT MODE CARDS (Auto/Air/Sea/Ground):
+   Remove ALL purple, pink, gradient backgrounds.
+   
+   Unselected:
+     background: var(--bg-secondary)
+     border: 1px solid var(--border)
+     icon color: var(--text-muted)
+     text: var(--text-body)
+   
+   Selected:
+     background: rgba(0,212,255,0.08)
+     border: 2px solid var(--accent)
+     icon color: var(--accent)
+     text: var(--accent)
+     font-weight: 600
+   
+   hover: border-color: var(--accent)
+          background: rgba(0,212,255,0.05)
+
+F) BRAIN ICON next to page title:
+   Replace with lucide-react <Brain> icon
+   color: var(--accent)
+   size: 28px
+
+G) AI OUTPUT CARDS (when insights are generated):
+   background: var(--bg-card)
+   border-left: 3px solid var(--accent)
+   border-radius: 8px
+   padding: 20px
+   margin-bottom: 16px
+   
+   Card title: var(--text-primary), font-weight 700
+   Card body: var(--text-body), line-height 1.7
+
+H) Any "Generate" or "Analyze" submit button:
+   → btn-primary style
+
+═══════════════════════════════════════
+2. SHIPMENTS PAGE
+═══════════════════════════════════════
+Keep ALL existing functionality intact.
+Restyle to match landing page energy.
+
+A) PAGE HEADER:
+   Title: var(--text-primary), 28px, bold
+   Subtitle: var(--text-body)
+   "+ Create Shipment" button → btn-primary
+
+B) STATS CARDS ROW (Total/Pending/In Transit/
+   Delivered/Delayed):
+   Remove plain dark boxes.
+   
+   New style for each card:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   padding: 20px 24px
+   
+   Number: 36px, bold, var(--text-primary)
+   Label: 12px, var(--text-muted), uppercase, 
+          letter-spacing 0.08em
+   
+   Icon colors by status:
+   Total → var(--accent) #00D4FF
+   Pending → #F59E0B (amber)
+   In Transit → #3B82F6 (blue)
+   Delivered → #10B981 (green)
+   Delayed → #EF4444 (red)
+   
+   Add subtle left border matching icon color:
+   border-left: 3px solid [status color]
+
+C) SEARCH BAR:
+   Same input style as AI Insights inputs above.
+   Search icon: var(--text-muted)
+
+D) GPS LOCATION & ROUTE OPTIMIZATION SECTION:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   padding: 24px
+   
+   Section title: var(--accent), 18px, bold
+   Step numbers (1, 2): 
+     background: var(--accent)
+     color: #050D1A
+     border-radius: 50%
+     width: 28px, height: 28px
+     font-weight: 700
+   
+   "Share My Location" button → btn-primary
+   "Optimize Route" buttons → btn-secondary
+
+E) SHIPMENT LIST CARDS:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   padding: 20px
+   margin-bottom: 12px
+   transition: border-color 0.2s
+   
+   hover: border-color: var(--accent)
+          box-shadow: var(--card-glow)
+   
+   Status badges:
+   Use colored pill badges (same as landing page):
+   Delivered: background rgba(16,185,129,0.12), 
+              color #10B981, border 1px solid rgba(16,185,129,0.3)
+   Pending:   background rgba(245,158,11,0.12),
+              color #F59E0B, border 1px solid rgba(245,158,11,0.3)
+   In Transit: background rgba(59,130,246,0.12),
+               color #3B82F6, border 1px solid rgba(59,130,246,0.3)
+
+F) All action buttons on shipment cards → 
+   btn-primary for main action, btn-secondary for secondary
+
+═══════════════════════════════════════
+3. BOOKINGS PAGE — FIX LIKES & COMMENTS
+═══════════════════════════════════════
+Keep the existing page style EXACTLY as-is.
+Only fix the broken interactive elements.
+
+A) FIX LIKE BUTTON:
+   Find the like button on booking cards.
+   It currently shows "♥ 0" but clicking does nothing.
+   
+   Fix:
+   - Add onClick handler that calls 
+     POST /api/bookings/:id/like
+   - If endpoint doesn't exist, create it:
+     POST /api/bookings/:id/like
+     Toggle like for current user (add/remove)
+     Return { liked: boolean, count: number }
+   - Update like count in UI immediately (optimistic update)
+   - Heart icon: filled red when liked, outline when not
+   - Animate: scale(1.2) on click then back to scale(1)
+
+B) FIX COMMENT BUTTON / INPUT:
+   The comment input "Add a comment..." exists but 
+   submitting does nothing.
+   
+   Fix:
+   - The send button (paper plane icon) should call
+     POST /api/bookings/:id/comments
+     Body: { content: commentText }
+   - On success: add comment to list, clear input
+   - If comment list endpoint missing, create:
+     GET /api/bookings/:id/comments
+     Returns array of comments with user, content, timestamp
+   - Show existing comments above the input box
+   - Comment style: small card, avatar initial, text, time
+
+C) FIX "PUBLISH" BUTTON:
+   Currently does nothing visually.
+   Should call PUT /api/bookings/:id 
+   with { status: 'published' } or similar.
+   Show loading state while processing.
+   On success: update the booking card status.
+
+D) FIX "SEND QUOTE" BUTTON:
+   Should open a modal/drawer with:
+   - Price field (number input)
+   - Delivery date (date picker)
+   - Service type (dropdown: Standard/Express/Priority)
+   - Message/notes (textarea)
+   - Submit button → btn-primary "Send Quote"
+   - Cancel button → btn-secondary
+   
+   On submit: POST /api/bookings/:id/quotes
+   Body: { price, deliveryDate, serviceType, message }
+   On success: close modal, show success toast,
+   update "0 quotes" counter to reflect new count.
+
+E) BUTTON STYLES on booking cards:
+   "Publish" → btn-secondary
+   "Send Quote" → btn-primary
+   Keep all other card styling EXACTLY as-is.
+
+═══════════════════════════════════════
+4. CUSTOMERS PAGE
+═══════════════════════════════════════
+Keep ALL functionality. Apply color system 
+and single button style.
+
+A) Apply var() color variables throughout:
+   - Page background: var(--bg-primary)
+   - Cards: var(--bg-card) with var(--border)
+   - Text: var(--text-primary) / var(--text-body)
+
+B) ALL buttons → btn-primary or btn-secondary.
+   Remove any custom inline button colors.
+
+C) Customer cards on hover:
+   border-color: var(--accent)
+   box-shadow: var(--card-glow)
+
+D) Status badges same pill style as Shipments above.
+
+E) Search/filter inputs same style as AI Insights.
+
+F) Keep ALL CRUD operations (create, edit, delete) 
+   working exactly as before.
+
+═══════════════════════════════════════
+5. FLEET MANAGEMENT — COLORS ONLY
+═══════════════════════════════════════
+Keep ALL functionality exactly as-is.
+Only replace colors.
+
+A) STAT CARDS (Total Vehicles / Active / 
+   Total Drivers / Utilization Rate):
+   Remove blue, green, purple, orange backgrounds.
+   
+   New style for ALL 4 cards:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   padding: 24px
+   
+   Icon/accent color per card:
+   Total Vehicles → var(--accent) #00D4FF
+   Active Vehicles → #10B981 (green — active state ok)
+   Total Drivers → var(--cta) #00C9B1
+   Utilization Rate → var(--orange) #FF6B35
+   
+   Number: 36px, bold, var(--text-primary)
+   Label: var(--text-muted), 12px uppercase
+
+B) FLEET PERFORMANCE CARD:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   border-radius: 12px
+   
+   Metric labels: var(--text-body)
+   Metric values: var(--text-primary), bold
+
+C) RECENT MAINTENANCE CARD:
+   background: var(--bg-card)
+   border: 1px solid var(--border)
+   
+   FIX raw database strings:
+   "oil_change" → "Oil Change"
+   "tire_rotation" → "Tire Rotation"
+   "brake_inspection" → "Brake Inspection"
+   Any snake_case maintenance type → 
+   Title Case with spaces.
+   
+   Apply this transformation globally:
+   const formatLabel = (str) => 
+     str.replace(/_/g, ' ')
+        .replace(/\b\w/g, l => l.toUpperCase())
+   
+   Status badges:
+   COMPLETED → green pill
+   SCHEDULED → amber pill
+   IN PROGRESS → blue pill
+
+D) TAB BAR (Fleet Overview/Vehicles/Drivers/etc):
+   Active tab: 
+     color: var(--accent)
+     border-bottom: 2px solid var(--accent)
+   Inactive: var(--text-muted)
+
+E) ALL buttons on Fleet pages → btn-primary/secondary
+
+═══════════════════════════════════════
+6. DASHBOARD — REMOVE PRICING CARD
+═══════════════════════════════════════
+A) Find the "CURRENT PLAN" card showing:
+   Starter / $49/month / 3D Elevation Locked / 
+   Live Weather Locked / AI Predictive Locked / 
+   API Access Locked / White Label Locked
+   + upgrade button
+   
+   REMOVE this entire card from the dashboard.
+   Do NOT remove the underlying subscription/billing 
+   pages — just this dashboard widget.
+
+B) In the space where the pricing card was,
+   add a "Quick Actions" card instead:
+   
+   Title: "Quick Actions"
+   Icon: Zap icon (lucide), color var(--accent)
+   
+   4 action buttons in a 2×2 grid:
+   [+ New Shipment] → navigates to /shipments
+   [+ Add Vehicle] → navigates to /fleet
+   [+ New Customer] → navigates to /customers  
+   [View AI Insights] → navigates to /ai-recommendations
+   
+   Each button: btn-secondary style, full-width,
+   with relevant lucide icon on left.
+
+C) DASHBOARD DATABASE CONNECTION:
+   Verify each dashboard stat actually queries 
+   the database and reflects real data:
+   
+   - "Active accounts" → COUNT from users table 
+     WHERE role='user' AND created_at is not null
+   - "Vehicles managed" → COUNT from vehicles table 
+     WHERE user_id = currentUserId
+   - Ground/Air/Sea shipments → COUNT from shipments 
+     table WHERE transport_mode = 'ground'/'air'/'sea'
+     AND user_id = currentUserId
+   - "Successfully delivered" → COUNT from shipments 
+     WHERE status = 'delivered' 
+     AND user_id = currentUserId
+   
+   If any of these show 0 when there IS data, 
+   fix the query. Check column names in actual DB.
+
+D) REAL-TIME BUSINESS INSIGHTS CARDS:
+   "Active Operations" card: connect to real shipment count
+   "Revenue Tracking": keep as-is (no billing data yet)
+   "Fleet Management": connect to real vehicle count
+   "Customer Growth": connect to real customer count
+   
+   Apply var() colors to all insight cards.
+
+═══════════════════════════════════════
+DOCUMENTATION FEATURE — DO NOT TOUCH
+═══════════════════════════════════════
+The Documents page and all documentation 
+features must remain completely untouched.
+Do not modify any component under /documents 
+or any /api/documents endpoint.
+Do not change any file upload, download, 
+or document generation logic.
+
+═══════════════════════════════════════
+TESTING CHECKLIST — verify after changes
+═══════════════════════════════════════
+Before marking complete, verify:
+
+□ Dark/Light toggle switches theme instantly
+□ Theme persists after page refresh
+□ AI Insights page: all 3 buttons correct style
+□ AI Insights: transport cards no purple/pink
+□ Shipments: stat cards show correct DB counts
+□ Shipments: status badges colored correctly
+□ Bookings: like button increments/decrements
+□ Bookings: comment submits and appears
+□ Bookings: Send Quote opens modal
+□ Fleet: no blue/green/purple stat card backgrounds
+□ Fleet: oil_change shows as "Oil Change"
+□ Dashboard: no pricing/plan card visible
+□ Dashboard: Quick Actions card visible
+□ Dashboard: stats reflect real DB data
+□ Documents page: completely unchanged
+□ All pages: no #REF or hardcoded colors remain
+□ No console errors on any page
+□ No features removed or broken
+
+Deploy after all checks pass:
+cd ~/FreightMindProduction && git pull origin main 
+&& cp .env client/.env && npm run build 
+&& pm2 restart freightmind

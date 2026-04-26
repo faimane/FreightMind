@@ -85,15 +85,26 @@ const getStatusIcon = (status: string) => {
 const getStatusColor = (status: string) => {
   switch (status) {
     case 'delivered':
-      return 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400';
+    case 'completed':
+      return 'bg-green-100 text-green-800 border border-green-200 dark:bg-green-500/15 dark:text-green-300 dark:border-green-500/30';
     case 'in_transit':
-      return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400';
+    case 'shipped':
+      return 'bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30';
     case 'delayed':
-      return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400';
+      return 'bg-yellow-100 text-yellow-800 border border-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-500/30';
+    case 'cancelled':
+    case 'failed':
+      return 'bg-red-100 text-red-800 border border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30';
+    case 'pending':
+    case 'processing':
+      return 'bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30';
     default:
-      return 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400';
+      return 'bg-gray-100 text-gray-800 border border-gray-200 dark:bg-white/5 dark:text-gray-300 dark:border-white/10';
   }
 };
+
+const formatStatus = (status: string) =>
+  (status || '').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
 export default function ShipmentManagementPage() {
   const { t, i18n } = useTranslation();
@@ -1194,7 +1205,7 @@ export default function ShipmentManagementPage() {
                           {shipment.trackingNumber}
                         </h3>
                         <Badge className={`ml-3 ${getStatusColor(shipment.status)}`}>
-                          {shipment.status.replace('_', ' ')}
+                          {formatStatus(shipment.status)}
                         </Badge>
 
                         <span className="ml-2">

@@ -1190,15 +1190,17 @@ export function ContextualAIInsights() {
   // DEVELOPMENT MODE: All users have AI access - premium lock removed
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
+    <div className="p-6 space-y-6 bg-gray-50 dark:bg-[#050D1A] min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Brain className="w-8 h-8 text-blue-600" />
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#00D4FF]/10 flex items-center justify-center">
+              <Brain className="w-6 h-6 text-[#00D4FF]" />
+            </div>
             {t('aiInsights.title')}
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-gray-600 dark:text-[#8BA3BE] mt-1 ml-1">
             {t('aiInsights.subtitle')}
           </p>
         </div>
@@ -1209,7 +1211,7 @@ export function ContextualAIInsights() {
             disabled={downloadPDFReport.isPending || !contextualInsights}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border-red-200 w-full sm:w-auto"
+            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30 w-full sm:w-auto"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">{downloadPDFReport.isPending ? "Generating PDF..." : "Download PDF"}</span>
@@ -1221,7 +1223,7 @@ export function ContextualAIInsights() {
             disabled={downloadHTMLReport.isPending || !contextualInsights}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 w-full sm:w-auto"
+            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 dark:bg-[#00D4FF]/10 dark:hover:bg-[#00D4FF]/20 text-blue-700 dark:text-[#00D4FF] border-blue-200 dark:border-[#00D4FF]/30 w-full sm:w-auto"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">{downloadHTMLReport.isPending ? "Generating HTML..." : "Download HTML"}</span>
@@ -1233,7 +1235,7 @@ export function ContextualAIInsights() {
             disabled={refreshInsights.isPending}
             variant="outline"
             size="sm"
-            className="flex items-center gap-2 w-full sm:w-auto"
+            className="flex items-center gap-2 border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 w-full sm:w-auto"
           >
             <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{refreshInsights.isPending ? t('aiInsights.refreshing') : t('aiInsights.refreshInsights')}</span>
@@ -1242,10 +1244,10 @@ export function ContextualAIInsights() {
         </div>
       </div>
       {/* Location and Route Controls */}
-      <Card>
+      <Card className="border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D1929]">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MapPin className="w-5 h-5" />
+          <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
+            <MapPin className="w-5 h-5 text-[#00C9B1]" />
             {t('aiInsights.locationRouteConfig')}
           </CardTitle>
         </CardHeader>
