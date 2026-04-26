@@ -1,0 +1,215 @@
+Fix two separate UI elements — they are in 
+different locations. Read carefully.
+
+═══════════════════════════════════════
+ELEMENT 1 — LANGUAGE BUTTON (top nav bar)
+═══════════════════════════════════════
+Location: top navigation bar, right side,
+next to theme toggle and user avatar.
+
+Current problem: large teal square button,
+too big, wrong style.
+
+Replace with this compact pill style:
+
+<button style={{
+  border: '1px solid rgba(0, 212, 255, 0.25)',
+  borderRadius: '6px',
+  padding: '5px 10px',
+  background: 'rgba(0, 212, 255, 0.06)',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+  cursor: 'pointer',
+  color: 'var(--fm-accent)',
+  fontSize: '12px',
+  fontWeight: '600',
+  height: '28px'
+}}>
+  {currentLanguageCode}
+  <ChevronDown size={10} color="var(--fm-accent)" />
+</button>
+
+Rules:
+- Show ONLY the 2-letter code: FR, EN, AR, ES etc
+- No flag image or emoji
+- ChevronDown icon from lucide-react, size 10
+- Height exactly 28px — matches theme toggle
+- Keep existing dropdown language list working
+- Add thin separator before and after:
+  <div style={{
+    width: '1px', height: '18px',
+    background: 'rgba(255,255,255,0.1)',
+    margin: '0 4px'
+  }} />
+
+Nav order (left → right):
+FreightMind logo | flex-grow spacer |
+[lang btn] | [separator] | [theme toggle] | 
+[separator] | [user avatar]
+
+═══════════════════════════════════════
+ELEMENT 2 — 3 ACTION BUTTONS (page header)
+═══════════════════════════════════════
+Location: AI Insights & Recommendations page,
+in the PAGE HEADER section — below the nav,
+to the right of the page title and subtitle.
+These are NOT in the nav bar.
+
+Current problem: 3 large gradient teal buttons
+with red text on Download PDF. Too big, clashing.
+
+Replace all 3 with ONE grouped icon pill 
+(Option B style):
+
+<div style={{
+  display: 'flex',
+  alignItems: 'center',
+  border: '1px solid rgba(0, 212, 255, 0.2)',
+  borderRadius: '6px',
+  padding: '2px',
+  background: 'rgba(0, 212, 255, 0.04)',
+  gap: '0px'
+}}>
+
+  {/* PDF button */}
+  <button
+    onClick={handleDownloadPDF}
+    title="Download PDF"
+    style={{
+      border: 'none',
+      background: 'transparent',
+      color: 'var(--fm-accent)',
+      width: '32px',
+      height: '28px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }}
+    onMouseEnter={e => 
+      e.currentTarget.style.background = 
+      'rgba(0,212,255,0.12)'}
+    onMouseLeave={e => 
+      e.currentTarget.style.background = 
+      'transparent'}
+  >
+    <FileDown size={14} />
+  </button>
+
+  {/* Divider */}
+  <div style={{
+    width: '1px', height: '16px',
+    background: 'rgba(0,212,255,0.15)'
+  }} />
+
+  {/* HTML button */}
+  <button
+    onClick={handleDownloadHTML}
+    title="Download HTML"
+    style={{
+      border: 'none',
+      background: 'transparent',
+      color: 'var(--fm-accent)',
+      width: '32px',
+      height: '28px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }}
+    onMouseEnter={e => 
+      e.currentTarget.style.background = 
+      'rgba(0,212,255,0.12)'}
+    onMouseLeave={e => 
+      e.currentTarget.style.background = 
+      'transparent'}
+  >
+    <Code2 size={14} />
+  </button>
+
+  {/* Divider */}
+  <div style={{
+    width: '1px', height: '16px',
+    background: 'rgba(0,212,255,0.15)'
+  }} />
+
+  {/* Refresh button */}
+  <button
+    onClick={handleRefresh}
+    title="Refresh Insights"
+    style={{
+      border: 'none',
+      background: 'transparent',
+      color: 'var(--fm-cta)',
+      width: '32px',
+      height: '28px',
+      borderRadius: '4px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }}
+    onMouseEnter={e => 
+      e.currentTarget.style.background = 
+      'rgba(0,201,177,0.12)'}
+    onMouseLeave={e => 
+      e.currentTarget.style.background = 
+      'transparent'}
+  >
+    <RefreshCw size={14} />
+  </button>
+
+</div>
+
+Import from lucide-react:
+import { FileDown, Code2, RefreshCw, 
+         ChevronDown } from 'lucide-react'
+
+Tooltip behavior:
+Each button has a title attribute —
+browser native tooltip on hover.
+No custom tooltip library needed.
+
+Icon meaning:
+- FileDown → Download PDF (arrow into file)
+- Code2 → Download HTML (code brackets)
+- RefreshCw → Refresh Insights (circular arrow)
+
+Keep ALL existing onClick handlers exactly 
+as-is — only replace the visual wrapper.
+
+═══════════════════════════════════════
+PAGE HEADER LAYOUT AFTER CHANGE
+═══════════════════════════════════════
+The AI Insights page header row should be:
+
+[🧠 icon] [Title + subtitle]    [icon pill group]
+
+Use space-between / justify-between so the 
+icon pill sits flush right, title flush left.
+
+The pill group replaces the 3 large buttons.
+Nothing else in the header changes.
+
+═══════════════════════════════════════
+VERIFY
+═══════════════════════════════════════
+□ Language button in top nav: small 28px pill,
+  shows 2-letter code, accent border, 
+  dropdown still works
+□ Separators visible in nav between elements
+□ AI page: 3 large buttons GONE
+□ AI page: one compact icon pill group visible
+  top-right of page header
+□ Hover on each icon shows native tooltip
+□ PDF icon, HTML/code icon, refresh icon 
+  all visually distinct
+□ PDF + HTML icons = accent blue #00D4FF
+□ Refresh icon = cta teal #00C9B1
+□ No red text anywhere
+□ No gradient backgrounds anywhere
+□ Works in both dark and light theme
+□ All 3 original functions still work

@@ -309,9 +309,11 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               </h1>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-1 sm:gap-2">
               <LanguageSelector />
+              <div style={{ width: '1px', height: '18px', background: 'rgba(255,255,255,0.1)', margin: '0 4px' }} />
               <DarkModeToggle />
+              <div style={{ width: '1px', height: '18px', background: 'rgba(255,255,255,0.1)', margin: '0 4px' }} />
               <div className="hidden sm:flex items-center gap-2">
                 <div className="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-full flex items-center justify-center">
                   <span className="text-white text-sm font-medium">

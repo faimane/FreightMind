@@ -33,6 +33,8 @@ import {
   Eye,
   Route,
   Download,
+  FileDown,
+  Code2,
   Plane,
   Ship,
   Car,
@@ -1205,42 +1207,46 @@ export function ContextualAIInsights() {
           </p>
         </div>
         
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-          <Button
+        <div style={{ display: 'flex', alignItems: 'center', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '6px', padding: '2px', background: 'rgba(0, 212, 255, 0.04)', gap: '0px' }}>
+          {/* PDF download */}
+          <button
             onClick={() => downloadPDFReport.mutate()}
             disabled={downloadPDFReport.isPending || !contextualInsights}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:hover:bg-red-500/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30 w-full sm:w-auto"
+            title="Download PDF"
+            style={{ border: 'none', background: 'transparent', color: 'var(--fm-accent)', width: '32px', height: '28px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (downloadPDFReport.isPending || !contextualInsights) ? 0.4 : 1 }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(0,212,255,0.12)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">{downloadPDFReport.isPending ? "Generating PDF..." : "Download PDF"}</span>
-            <span className="sm:hidden">{downloadPDFReport.isPending ? "PDF..." : "PDF"}</span>
-          </Button>
-          
-          <Button
+            <FileDown size={14} />
+          </button>
+
+          <div style={{ width: '1px', height: '16px', background: 'rgba(0,212,255,0.15)' }} />
+
+          {/* HTML download */}
+          <button
             onClick={() => downloadHTMLReport.mutate()}
             disabled={downloadHTMLReport.isPending || !contextualInsights}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 dark:bg-[#00D4FF]/10 dark:hover:bg-[#00D4FF]/20 text-blue-700 dark:text-[#00D4FF] border-blue-200 dark:border-[#00D4FF]/30 w-full sm:w-auto"
+            title="Download HTML"
+            style={{ border: 'none', background: 'transparent', color: 'var(--fm-accent)', width: '32px', height: '28px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (downloadHTMLReport.isPending || !contextualInsights) ? 0.4 : 1 }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(0,212,255,0.12)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">{downloadHTMLReport.isPending ? "Generating HTML..." : "Download HTML"}</span>
-            <span className="sm:hidden">{downloadHTMLReport.isPending ? "HTML..." : "HTML"}</span>
-          </Button>
-          
-          <Button
+            <Code2 size={14} />
+          </button>
+
+          <div style={{ width: '1px', height: '16px', background: 'rgba(0,212,255,0.15)' }} />
+
+          {/* Refresh */}
+          <button
             onClick={() => refreshInsights.mutate()}
             disabled={refreshInsights.isPending}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2 border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 w-full sm:w-auto"
+            title="Refresh Insights"
+            style={{ border: 'none', background: 'transparent', color: 'var(--fm-cta)', width: '32px', height: '28px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: refreshInsights.isPending ? 0.6 : 1 }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(0,201,177,0.12)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
           >
-            <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{refreshInsights.isPending ? t('aiInsights.refreshing') : t('aiInsights.refreshInsights')}</span>
-            <span className="sm:hidden">{refreshInsights.isPending ? t('aiInsights.refreshing') : 'Refresh'}</span>
-          </Button>
+            <RefreshCw size={14} className={refreshInsights.isPending ? 'animate-spin' : ''} />
+          </button>
         </div>
       </div>
       {/* Location and Route Controls */}
