@@ -98,7 +98,7 @@ function BottomNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#080F1E] border-t border-[rgba(0,212,255,0.1)] z-40 flex items-stretch safe-area-bottom">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 z-40 flex items-stretch safe-area-bottom" style={{ backgroundColor: 'var(--theme-nav)', borderTop: '1px solid var(--theme-border)' }}>
       {navItems.map((item) => {
         const isActive = item.path === '/' ? location === '/' : location.startsWith(item.path);
         return (
@@ -166,15 +166,18 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
       )}
 
       {/* Sidebar — mobile: full-width drawer, tablet: icon-only (w-14), desktop: full (w-64) */}
-      <aside className={`
-        bg-[#080F1E] shadow-xl border-r border-[rgba(0,212,255,0.1)] z-50
-        fixed top-16 left-0 h-[calc(100vh-4rem)] overflow-y-auto
-        transition-all duration-300 ease-in-out
-        w-64 p-4
-        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-        md:translate-x-0 md:w-14 md:p-2
-        lg:w-64 lg:p-4
-      `}>
+      <aside
+        className={`
+          shadow-xl z-50
+          fixed top-16 left-0 h-[calc(100vh-4rem)] overflow-y-auto
+          transition-all duration-300 ease-in-out
+          w-64 p-4
+          ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+          md:translate-x-0 md:w-14 md:p-2
+          lg:w-64 lg:p-4
+        `}
+        style={{ backgroundColor: 'var(--theme-nav)', borderRight: '1px solid var(--theme-border)' }}
+      >
         <nav className="space-y-1">
           {/* Main Menu */}
           {menu.map((item) => {
@@ -285,9 +288,9 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
   useTheme();
 
   return (
-    <div className="dark min-h-screen bg-[#050D1A] overflow-x-hidden">
+    <div className="min-h-screen overflow-x-hidden" style={{ backgroundColor: 'var(--theme-bg)' }}>
       {/* Top Navigation - Responsive */}
-      <div className="fixed top-0 w-full bg-[#080F1E] shadow-md z-50 border-b border-[rgba(0,212,255,0.1)]">
+      <div className="fixed top-0 w-full shadow-md z-50" style={{ backgroundColor: 'var(--theme-nav)', borderBottom: '1px solid var(--theme-border)' }}>
         <div className="px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -434,7 +437,7 @@ export function FreightMindApp() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050D1A]">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--theme-bg)' }}>
         <div className="text-center px-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00D4FF] mx-auto"></div>
           <p className="mt-4 text-[#8BA3BE]">Loading FreightMind...</p>

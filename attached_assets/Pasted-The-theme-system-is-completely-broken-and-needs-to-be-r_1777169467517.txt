@@ -1,0 +1,388 @@
+The theme system is completely broken and needs 
+to be rebuilt from scratch. Delete all previous 
+theme code and replace with this exact implementation.
+
+═══════════════════════════════════════
+STEP 1 — DELETE ALL PREVIOUS THEME CODE
+═══════════════════════════════════════
+1. Delete ThemeContext.tsx if it exists
+2. In index.css — remove ALL theme-related 
+   CSS variables and .light-theme classes
+3. In DarkModeToggle component — remove all 
+   existing onClick logic
+4. In main.tsx — remove ThemeProvider wrapper
+5. In App.tsx — remove any theme imports
+
+Report each file location before deleting.
+
+═══════════════════════════════════════
+STEP 2 — FIND EXACT FILE LOCATIONS
+═══════════════════════════════════════
+Before writing any new code, find and report:
+
+1. Exact path of main.tsx or index.tsx 
+   (the React entry point)
+2. Exact path of App.tsx
+3. Exact path of DarkModeToggle component
+4. Exact path of index.css or global CSS file
+5. What className is on the root <div> in App.tsx
+6. Does tailwind.config.js have 
+   darkMode: 'class' set?
+
+Report ALL of these before proceeding.
+
+═══════════════════════════════════════
+STEP 3 — ADD darkMode: 'class' TO TAILWIND
+═══════════════════════════════════════
+Open tailwind.config.js or tailwind.config.ts.
+
+Make sure this line exists at the TOP LEVEL 
+of the config object:
+
+  darkMode: 'class',
+
+If it says darkMode: 'media' — change to 'class'
+If it does not exist — add it.
+
+This is the foundation. Without this, 
+nothing else works.
+
+═══════════════════════════════════════
+STEP 4 — CREATE THEME STORE (simple)
+═══════════════════════════════════════
+Create file: client/src/lib/theme.ts
+
+Content:
+
+export type Theme = 'dark' | 'light'
+
+export function getStoredTheme(): Theme {
+  try {
+    const t = localStorage.getItem('fm-theme')
+    if (t === 'light' || t === 'dark') return t
+  } catch {}
+  return 'dark'
+}
+
+export function applyTheme(theme: Theme) {
+  const root = document.documentElement
+  
+  if (theme === 'dark') {
+    root.classList.add('dark')
+    root.classList.remove('light')
+    document.body.className = 'bg-[#050D1A]'
+  } else {
+    root.classList.remove('dark')
+    root.classList.add('light')
+    document.body.className = 'bg-[#F8FAFC]'
+  }
+  
+  try {
+    localStorage.setItem('fm-theme', theme)
+  } catch {}
+}
+
+export function toggleTheme(): Theme {
+  const current = getStoredTheme()
+  const next: Theme = current === 'dark' 
+    ? 'light' : 'dark'
+  applyTheme(next)
+  return next
+}
+
+═══════════════════════════════════════
+STEP 5 — APPLY THEME ON APP START
+═══════════════════════════════════════
+In main.tsx or index.tsx, BEFORE ReactDOM.render:
+
+import { getStoredTheme, applyTheme } 
+  from './lib/theme'
+
+// Apply theme BEFORE React renders
+// This prevents flash of wrong theme
+applyTheme(getStoredTheme())
+
+ReactDOM.createRoot(
+  document.getElementById('root')!
+).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)
+
+═══════════════════════════════════════
+STEP 6 — CREATE SIMPLE THEME HOOK
+═══════════════════════════════════════
+Create file: client/src/hooks/useTheme.ts
+
+Content:
+
+import { useState, useCallback } from 'react'
+import { 
+  Theme, 
+  getStoredTheme, 
+  toggleTheme as toggle,
+  applyTheme
+} from '../lib/theme'
+
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(
+    getStoredTheme
+  )
+  
+  const toggleTheme = useCallback(() => {
+    const next = toggle()
+    setTheme(next)
+  }, [])
+  
+  return { theme, toggleTheme }
+}
+
+═══════════════════════════════════════
+STEP 7 — REWRITE DarkModeToggle
+═══════════════════════════════════════
+Find the DarkModeToggle component file.
+Replace the ENTIRE component with:
+
+import { useTheme } from '../hooks/useTheme'
+// adjust import path to match file location
+
+export function DarkModeToggle() {
+  const { theme, toggleTheme } = useTheme()
+  
+  return (
+    <button
+      onClick={toggleTheme}
+      style={{
+        background: 'transparent',
+        border: '1px solid rgba(255,255,255,0.15)',
+        borderRadius: '20px',
+        padding: '6px 14px',
+        cursor: 'pointer',
+        color: theme === 'dark' ? '#FFFFFF' : '#0B1629',
+        fontSize: '13px',
+        fontWeight: '500',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px'
+      }}
+      aria-label="Toggle theme"
+    >
+      {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+    </button>
+  )
+}
+
+═══════════════════════════════════════
+STEP 8 — ADD CSS VARIABLES TO index.css
+═══════════════════════════════════════
+Open index.css (the global CSS file).
+ADD at the very top, before everything else:
+
+/* DARK THEME — default */
+:root,
+:root.dark {
+  --fm-bg: #050D1A;
+  --fm-nav: #080F1E;
+  --fm-card: #0D1929;
+  --fm-card-hover: #0F1E32;
+  --fm-border: rgba(0, 212, 255, 0.15);
+  --fm-text: #FFFFFF;
+  --fm-text-body: #8BA3BE;
+  --fm-text-muted: #4A6380;
+  --fm-accent: #00D4FF;
+  --fm-cta: #00C9B1;
+  --fm-orange: #FF6B35;
+  --fm-glow: 0 0 24px rgba(0, 212, 255, 0.08);
+  --fm-input: #080F1E;
+}
+
+/* LIGHT THEME */
+:root.light {
+  --fm-bg: #F8FAFC;
+  --fm-nav: #FFFFFF;
+  --fm-card: #FFFFFF;
+  --fm-card-hover: #F0F4F8;
+  --fm-border: rgba(0, 102, 204, 0.2);
+  --fm-text: #0B1629;
+  --fm-text-body: #374151;
+  --fm-text-muted: #6B7280;
+  --fm-accent: #0066CC;
+  --fm-cta: #00A693;
+  --fm-orange: #E55A2B;
+  --fm-glow: 0 0 24px rgba(0, 102, 204, 0.06);
+  --fm-input: #F0F4F8;
+}
+
+/* GLOBAL BASE STYLES */
+* {
+  transition: background-color 0.2s ease,
+              color 0.2s ease,
+              border-color 0.2s ease;
+}
+
+body {
+  background-color: var(--fm-bg);
+  color: var(--fm-text);
+}
+
+/* BUTTON SYSTEM */
+.btn-primary {
+  background-color: var(--fm-cta);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.9);
+  box-shadow: 0 0 16px rgba(0, 201, 177, 0.3);
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--fm-accent);
+  border: 1px solid var(--fm-accent);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background-color: rgba(0, 212, 255, 0.08);
+}
+
+.btn-danger {
+  background-color: transparent;
+  color: #EF4444;
+  border: 1px solid #EF4444;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+═══════════════════════════════════════
+STEP 9 — UPDATE ALL PAGE COMPONENTS
+═══════════════════════════════════════
+The reason pages don't change is they use 
+hardcoded Tailwind classes instead of 
+CSS variables. 
+
+For EVERY page component — run this 
+search and replace:
+
+BACKGROUNDS:
+Replace: bg-[#0d1117], bg-[#161b22], 
+         bg-gray-900, bg-gray-800,
+         bg-[#0B1629], bg-[#050D1A],
+         bg-[#0D1929], bg-[#080F1E]
+With:    style={{ backgroundColor: 
+                  'var(--fm-card)' }}
+         or for page wrapper:
+         style={{ backgroundColor: 
+                  'var(--fm-bg)' }}
+
+TEXT COLORS:
+Replace: text-white, text-gray-100 
+         on headings
+With:    style={{ color: 'var(--fm-text)' }}
+
+Replace: text-gray-400, text-gray-500,
+         text-gray-300 on body text
+With:    style={{ color: 
+                  'var(--fm-text-body)' }}
+
+BORDERS:
+Replace: border-gray-700, border-gray-800
+With:    style={{ border: 
+         '1px solid var(--fm-border)' }}
+
+Do this for these files specifically:
+- Dashboard page component
+- Shipments page component  
+- Customers page component
+- Fleet Management page component
+- AI Insights page component
+- Settings page component
+- Sidebar/navigation component
+- Top navigation bar component
+
+═══════════════════════════════════════
+STEP 10 — FIX NAVIGATION/SIDEBAR
+═══════════════════════════════════════
+The sidebar and topnav must also respond 
+to theme. Find the nav components and:
+
+Sidebar background:
+style={{ backgroundColor: 'var(--fm-nav)' }}
+
+Sidebar nav item text:
+style={{ color: 'var(--fm-text-body)' }}
+
+Sidebar active item:
+style={{ 
+  backgroundColor: 'rgba(0,212,255,0.08)',
+  color: 'var(--fm-accent)'
+}}
+
+Top nav background:
+style={{ backgroundColor: 'var(--fm-nav)' }}
+
+Top nav border bottom:
+style={{ borderBottom: 
+  '1px solid var(--fm-border)' }}
+
+═══════════════════════════════════════
+STEP 11 — TEST PROCEDURE
+═══════════════════════════════════════
+After ALL steps complete:
+
+TEST 1 — Dark mode default:
+□ Load app fresh (no localStorage)
+□ Background should be #050D1A (very dark navy)
+□ Cards should be #0D1929 (slightly lighter)
+□ All text readable (white on dark)
+□ Moon/Dark icon showing in toggle
+
+TEST 2 — Switch to light:
+□ Click toggle → changes to ☀️ Light
+□ Background becomes #F8FAFC (light grey-white)
+□ Cards become #FFFFFF (white)
+□ All text becomes dark #0B1629
+□ Sidebar becomes white
+□ ALL text still readable
+
+TEST 3 — Persistence:
+□ Switch to light → refresh page
+□ Light mode still active after refresh
+□ Switch to dark → refresh page  
+□ Dark mode still active after refresh
+
+TEST 4 — No invisible text:
+□ In dark mode: no white text on white bg
+□ In light mode: no dark text on dark bg
+□ Dashboard title visible in BOTH modes
+
+Report results of each test.
+Fix any failures before deploying.
+
+Deploy when all 4 tests pass:
+cd ~/FreightMindProduction && git pull 
+origin main && cp .env client/.env 
+&& npm run build && pm2 restart freightmind

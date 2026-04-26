@@ -85,8 +85,9 @@
   --fm-space-2xl: 3rem;
 }
 
-/* ─── Brand Theme Tokens (dark default) ─── */
-:root {
+/* ─── Brand Theme Tokens — DARK (default) ─── */
+:root,
+:root.dark {
   --theme-bg:           #050D1A;
   --theme-nav:          #080F1E;
   --theme-card:         #0D1929;
@@ -103,10 +104,24 @@
   --theme-input-bg:     #080F1E;
   --theme-danger:       #EF4444;
   --theme-danger-hover: #DC2626;
+  /* fm-* aliases for new components */
+  --fm-bg: #050D1A;
+  --fm-nav: #080F1E;
+  --fm-card: #0D1929;
+  --fm-card-hover: #0F1E32;
+  --fm-border: rgba(0, 212, 255, 0.15);
+  --fm-text: #FFFFFF;
+  --fm-text-body: #8BA3BE;
+  --fm-text-muted: #4A6380;
+  --fm-accent: #00D4FF;
+  --fm-cta: #00C9B1;
+  --fm-orange: #FF6B35;
+  --fm-glow: 0 0 24px rgba(0, 212, 255, 0.08);
+  --fm-input: #080F1E;
 }
 
-/* Light theme overrides */
-.light-theme {
+/* ─── Brand Theme Tokens — LIGHT ─── */
+:root.light {
   --theme-bg:           #F8FAFC;
   --theme-nav:          #FFFFFF;
   --theme-card:         #FFFFFF;
@@ -123,6 +138,20 @@
   --theme-input-bg:     #F0F4F8;
   --theme-danger:       #EF4444;
   --theme-danger-hover: #DC2626;
+  /* fm-* aliases for new components */
+  --fm-bg: #F8FAFC;
+  --fm-nav: #FFFFFF;
+  --fm-card: #FFFFFF;
+  --fm-card-hover: #F0F4F8;
+  --fm-border: rgba(0, 102, 204, 0.2);
+  --fm-text: #0B1629;
+  --fm-text-body: #374151;
+  --fm-text-muted: #6B7280;
+  --fm-accent: #0066CC;
+  --fm-cta: #00A693;
+  --fm-orange: #E55A2B;
+  --fm-glow: 0 0 24px rgba(0, 102, 204, 0.06);
+  --fm-input: #F0F4F8;
 }
 
 /* Dark Mode Variables */

@@ -6,7 +6,10 @@ import './index.css'
 import './i18n'
 import './paypal-error-suppression'
 import { BUILD_INFO } from "./buildInfo";
-import { ThemeProvider } from './contexts/ThemeContext';
+import { getStoredTheme, applyTheme } from './lib/theme';
+
+// Apply theme BEFORE React renders to prevent flash of wrong theme
+applyTheme(getStoredTheme());
 
 // Attach build info for debugging (no UI change)
 (window as any).__FREIGHTMIND_BUILD__ = BUILD_INFO;
@@ -68,8 +71,6 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>
+    <App />
   </StrictMode>,
 )
