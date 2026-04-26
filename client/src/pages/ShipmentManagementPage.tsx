@@ -609,7 +609,7 @@ export default function ShipmentManagementPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div style={{ minHeight: "100vh", backgroundColor: "var(--theme-bg)" }}>
         <div className="mx-auto max-w-7xl px-4 py-8">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-gray-200 rounded w-1/4"></div>
@@ -631,7 +631,7 @@ export default function ShipmentManagementPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div style={{ minHeight: "100vh", backgroundColor: "var(--theme-bg)" }}>
         <div className="mx-auto max-w-7xl px-4 py-8">
           <Card>
             <CardContent className="text-center py-8">
@@ -652,7 +652,7 @@ export default function ShipmentManagementPage() {
   const docShipment = filteredShipments?.find((s: any) => s.id === activeDocumentShipmentId);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--theme-bg)" }}>
       <div className="mx-auto max-w-7xl px-4 py-8">
         {/* Header */}
         <PageHeader

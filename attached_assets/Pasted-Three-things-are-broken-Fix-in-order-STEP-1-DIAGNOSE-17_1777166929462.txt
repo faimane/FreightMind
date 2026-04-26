@@ -1,0 +1,410 @@
+Three things are broken. Fix in order:
+
+═══════════════════════════════════════
+STEP 1 — DIAGNOSE ALL THREE ISSUES
+═══════════════════════════════════════
+Before touching anything, report:
+
+1. THEME: Find DarkModeToggle component.
+   Paste the exact current onClick code.
+   Then inspect <html> in browser — what 
+   classes exist on it right now?
+
+2. CUSTOMERS: Find CustomersPage component.
+   Are CSS variables (var(--theme-card) etc) 
+   actually used in JSX classNames?
+   Or are Tailwind hardcoded classes still 
+   there (bg-gray-900, bg-[#0d1117] etc)?
+
+3. FLEET: Find FleetManagement component.
+   Same question — are var() variables used
+   or still hardcoded Tailwind colors?
+
+Report findings before proceeding.
+
+═══════════════════════════════════════
+STEP 2 — FIX THEME (ROOT CAUSE)
+═══════════════════════════════════════
+
+A) Create new file:
+   client/src/contexts/ThemeContext.tsx
+
+   Full content:
+
+   import { createContext, useContext, 
+            useState, useEffect, ReactNode } 
+   from 'react'
+
+   type Theme = 'dark' | 'light'
+   
+   interface ThemeContextType {
+     theme: Theme
+     toggleTheme: () => void
+   }
+   
+   const ThemeContext = createContext<ThemeContextType>({
+     theme: 'dark',
+     toggleTheme: () => {}
+   })
+   
+   export function ThemeProvider({ 
+     children 
+   }: { children: ReactNode }) {
+     const [theme, setTheme] = useState<Theme>(() => {
+       try {
+         const saved = localStorage.getItem('fm-theme')
+         return (saved as Theme) || 'dark'
+       } catch { return 'dark' }
+     })
+     
+     useEffect(() => {
+       const root = document.documentElement
+       const body = document.body
+       
+       if (theme === 'light') {
+         root.classList.add('light-theme')
+         root.classList.remove('dark')
+         body.style.backgroundColor = '#F8FAFC'
+         body.style.color = '#0B1629'
+       } else {
+         root.classList.remove('light-theme')
+         root.classList.add('dark')
+         body.style.backgroundColor = '#050D1A'
+         body.style.color = '#FFFFFF'
+       }
+       
+       try {
+         localStorage.setItem('fm-theme', theme)
+       } catch {}
+     }, [theme])
+     
+     // Apply saved theme on first load
+     useEffect(() => {
+       const root = document.documentElement
+       const saved = localStorage.getItem('fm-theme')
+       if (saved === 'light') {
+         root.classList.add('light-theme')
+         root.classList.remove('dark')
+       } else {
+         root.classList.add('dark')
+         root.classList.remove('light-theme')
+       }
+     }, [])
+     
+     const toggleTheme = () => {
+       setTheme(prev => prev === 'dark' ? 'light' : 'dark')
+     }
+     
+     return (
+       <ThemeContext.Provider value={{ theme, toggleTheme }}>
+         {children}
+       </ThemeContext.Provider>
+     )
+   }
+   
+   export const useTheme = () => useContext(ThemeContext)
+
+B) In client/src/main.tsx — wrap everything:
+   
+   import { ThemeProvider } from 
+     './contexts/ThemeContext'
+   
+   ReactDOM.createRoot(document.getElementById('root')!)
+     .render(
+       <React.StrictMode>
+         <ThemeProvider>
+           <App />
+         </ThemeProvider>
+       </React.StrictMode>
+     )
+
+C) Find DarkModeToggle component.
+   Replace its entire onClick with:
+   
+   import { useTheme } from 
+     '../contexts/ThemeContext'
+   
+   const { theme, toggleTheme } = useTheme()
+   
+   onClick={toggleTheme}
+   
+   Button display:
+   {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+
+D) Add to client/src/index.css:
+   Replace whatever theme CSS exists with:
+
+   :root {
+     --theme-bg: #050D1A;
+     --theme-nav: #080F1E;
+     --theme-card: #0D1929;
+     --theme-card-hover: #0F1E32;
+     --theme-border: rgba(0, 212, 255, 0.15);
+     --theme-text: #FFFFFF;
+     --theme-text-body: #8BA3BE;
+     --theme-text-muted: #4A6380;
+     --theme-accent: #00D4FF;
+     --theme-cta: #00C9B1;
+     --theme-orange: #FF6B35;
+     --theme-glow: 0 0 24px rgba(0,212,255,0.08);
+     --theme-input-bg: #080F1E;
+   }
+
+   .light-theme {
+     --theme-bg: #F8FAFC;
+     --theme-nav: #FFFFFF;
+     --theme-card: #FFFFFF;
+     --theme-card-hover: #F0F4F8;
+     --theme-border: rgba(0, 102, 204, 0.2);
+     --theme-text: #0B1629;
+     --theme-text-body: #374151;
+     --theme-text-muted: #6B7280;
+     --theme-accent: #0066CC;
+     --theme-cta: #00A693;
+     --theme-orange: #E55A2B;
+     --theme-glow: 0 0 24px rgba(0,102,204,0.06);
+     --theme-input-bg: #F0F4F8;
+   }
+
+═══════════════════════════════════════
+STEP 3 — FIX CUSTOMERS PAGE
+═══════════════════════════════════════
+Open CustomersPage component file.
+
+The problem: it uses hardcoded Tailwind 
+color classes that ignore CSS variables.
+
+Do a full replacement:
+
+A) Page wrapper:
+   REMOVE: bg-gray-900, bg-[#0d1117], 
+           or any hardcoded bg class
+   ADD: style={{ backgroundColor: 
+        'var(--theme-bg)', 
+        minHeight: '100vh' }}
+
+B) All cards/panels:
+   REMOVE: hardcoded bg classes
+   ADD: style={{ 
+     backgroundColor: 'var(--theme-card)',
+     border: '1px solid var(--theme-border)',
+     borderRadius: '12px'
+   }}
+
+C) All headings:
+   ADD: style={{ color: 'var(--theme-text)' }}
+
+D) All body text / labels:
+   ADD: style={{ color: 'var(--theme-text-body)' }}
+
+E) All muted text:
+   ADD: style={{ color: 'var(--theme-text-muted)' }}
+
+F) Search input:
+   ADD: style={{
+     backgroundColor: 'var(--theme-input-bg)',
+     border: '1px solid var(--theme-border)',
+     color: 'var(--theme-text)',
+     borderRadius: '8px',
+     padding: '10px 16px'
+   }}
+
+G) Customer row/card hover:
+   ADD onMouseEnter/onMouseLeave to toggle:
+   border: '1px solid var(--theme-accent)'
+   boxShadow: 'var(--theme-glow)'
+
+H) Status badges — replace hardcoded colors:
+   Active:
+     backgroundColor: 'rgba(16,185,129,0.12)'
+     color: '#10B981'
+     border: '1px solid rgba(16,185,129,0.3)'
+   
+   Inactive:
+     backgroundColor: 'rgba(239,68,68,0.12)'
+     color: '#EF4444'
+     border: '1px solid rgba(239,68,68,0.3)'
+
+I) ALL buttons:
+   Primary (Add Customer, Save):
+     className="btn-primary"
+   Secondary (Edit, View, Cancel):
+     className="btn-secondary"
+   Delete:
+     className="btn-danger"
+
+J) Table headers (if table layout):
+   backgroundColor: 'var(--theme-nav)'
+   color: 'var(--theme-text-muted)'
+   fontSize: '11px'
+   textTransform: 'uppercase'
+   letterSpacing: '0.08em'
+
+═══════════════════════════════════════
+STEP 4 — FIX FLEET MANAGEMENT
+═══════════════════════════════════════
+Open FleetManagement component file.
+
+A) Page wrapper:
+   style={{ backgroundColor: 'var(--theme-bg)' }}
+
+B) STAT CARDS — remove ALL colored backgrounds:
+   Find the 4 stat cards:
+   Total Vehicles, Active Vehicles, 
+   Total Drivers, Utilization Rate
+   
+   REMOVE: bg-blue-600, bg-green-500, 
+           bg-purple-600, bg-orange-500,
+           or any className with color
+   
+   Replace ALL 4 with identical base style:
+   style={{
+     backgroundColor: 'var(--theme-card)',
+     border: '1px solid var(--theme-border)',
+     borderRadius: '12px',
+     padding: '24px'
+   }}
+   
+   Keep ONLY the icon color different per card:
+   Total Vehicles icon: color #00D4FF
+   Active Vehicles icon: color #10B981
+   Total Drivers icon: color #00C9B1
+   Utilization Rate icon: color #FF6B35
+   
+   Stat number style:
+   style={{
+     fontSize: '36px',
+     fontWeight: '800',
+     color: 'var(--theme-text)'
+   }}
+   
+   Stat label style:
+   style={{
+     fontSize: '12px',
+     color: 'var(--theme-text-muted)',
+     textTransform: 'uppercase',
+     letterSpacing: '0.08em'
+   }}
+
+C) FLEET PERFORMANCE card:
+   style={{
+     backgroundColor: 'var(--theme-card)',
+     border: '1px solid var(--theme-border)',
+     borderRadius: '12px'
+   }}
+   
+   Metric labels: color: 'var(--theme-text-body)'
+   Metric values: color: 'var(--theme-text)', 
+                  fontWeight: '600'
+
+D) RECENT MAINTENANCE card:
+   Same card style as above.
+   
+   Fix snake_case labels — find where 
+   maintenance type is rendered and wrap with:
+   
+   const formatLabel = (str: string) => 
+     str.replace(/_/g, ' ')
+        .replace(/\b\w/g, (l: string) => 
+          l.toUpperCase())
+   
+   Apply: {formatLabel(maintenance.type)}
+   
+   Status badge styles:
+   COMPLETED:
+     backgroundColor: 'rgba(16,185,129,0.12)'
+     color: '#10B981'
+     border: '1px solid rgba(16,185,129,0.3)'
+     borderRadius: '20px'
+     padding: '4px 12px'
+     fontSize: '11px'
+     fontWeight: '600'
+   
+   SCHEDULED:
+     backgroundColor: 'rgba(245,158,11,0.12)'
+     color: '#F59E0B'
+     border: '1px solid rgba(245,158,11,0.3)'
+     same border-radius/padding/font as above
+   
+   IN PROGRESS:
+     backgroundColor: 'rgba(59,130,246,0.12)'
+     color: '#3B82F6'
+     border: '1px solid rgba(59,130,246,0.3)'
+     same border-radius/padding/font as above
+
+E) TAB BAR (Fleet Overview/Vehicles/Drivers/
+   Shipment Assignment/Maintenance):
+   
+   Tab container:
+   backgroundColor: 'var(--theme-nav)'
+   borderRadius: '8px'
+   padding: '4px'
+   
+   Active tab:
+   backgroundColor: 'var(--theme-card)'
+   color: 'var(--theme-accent)'
+   borderBottom: '2px solid var(--theme-accent)'
+   fontWeight: '600'
+   
+   Inactive tab:
+   color: 'var(--theme-text-muted)'
+   backgroundColor: 'transparent'
+
+F) ALL buttons on Fleet pages:
+   Add/Create → className="btn-primary"
+   Edit/View → className="btn-secondary"
+   Delete/Remove → className="btn-danger"
+
+G) Vehicle cards, Driver cards:
+   backgroundColor: 'var(--theme-card)'
+   border: '1px solid var(--theme-border)'
+   borderRadius: '12px'
+   
+   On hover:
+   border: '1px solid var(--theme-accent)'
+   boxShadow: 'var(--theme-glow)'
+
+═══════════════════════════════════════
+STEP 5 — APPLY SAME TO REMAINING PAGES
+═══════════════════════════════════════
+Apply the exact same var() replacement 
+pattern to these pages that may still 
+have hardcoded colors:
+
+- Dashboard page
+- Shipments page  
+- AI Insights page
+- Warehouses page
+- Documents page (styling only, 
+  DO NOT touch any document logic)
+- Settings page
+- Billing page
+
+For each: replace hardcoded bg colors 
+with var(--theme-card), var(--theme-bg).
+Replace hardcoded text colors with 
+var(--theme-text), var(--theme-text-body).
+
+═══════════════════════════════════════
+STEP 6 — VERIFY
+═══════════════════════════════════════
+After all changes:
+
+1. Click theme toggle → entire app 
+   switches instantly
+2. Refresh page → theme stays the same
+3. Customers page → cards visible in 
+   both dark and light
+4. Fleet stat cards → no blue/green/
+   purple/orange backgrounds
+5. Fleet maintenance → "Oil Change" 
+   not "oil_change"
+6. No console errors
+7. All existing features still work
+
+Report which steps passed and which failed.
+
+Deploy after all pass:
+cd ~/FreightMindProduction && git pull 
+origin main && cp .env client/.env 
+&& npm run build && pm2 restart freightmind

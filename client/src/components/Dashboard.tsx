@@ -187,7 +187,7 @@ export function Dashboard() {
 
   return (
     <DashboardErrorBoundary>
-    <div className="p-4 md:p-6 space-y-6 max-w-full">
+    <div className="p-4 md:p-6 space-y-6 max-w-full" style={{ backgroundColor: 'var(--theme-bg)', minHeight: '100vh' }}>
       {/* Welcome banner for empty state */}
       {!metricsLoading && !realMetrics?.totalShipments && (
         <div className="mb-2 p-4 rounded-lg border border-teal-800 bg-teal-900/20">

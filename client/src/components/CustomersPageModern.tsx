@@ -599,10 +599,10 @@ export function CustomersPageModern() {
           { label: t('customers.status.active').toLowerCase(), value: customers.filter((c: Customer) => c.status === 'active').length },
         ]}
         primaryAction={
-          <Button onClick={() => setShowCreateForm(true)} className="h-10 bg-teal-500 hover:bg-teal-600 text-white gap-1">
+          <button onClick={() => setShowCreateForm(true)} className="btn-primary gap-1 h-10">
             <Plus className="w-4 h-4" />
             <span>{t('customers.addNew')}</span>
-          </Button>
+          </button>
         }
         moreMenu={
           <ActionMenu
@@ -847,211 +847,185 @@ export function CustomersPageModern() {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {paginatedCustomers.map((customer: Customer) => (
-            <Card key={customer.id} className="group hover:shadow-xl hover:shadow-blue-100/50 transition-all duration-300 border-l-4 border-l-blue-500 hover:border-l-blue-600 bg-gradient-to-br from-white to-gray-50/30">
-              <CardHeader className="pb-4">
-                <div className="flex justify-between items-start">
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
-                      {customer.name}
-                    </CardTitle>
-                    <p className="text-sm text-gray-600 mt-1 font-medium">{customer.customerId}</p>
-                  </div>
-                  <Badge 
-                    variant={customer.status === 'active' ? 'active' : 'default'}
-                    className={customer.status === 'active' 
-                      ? 'bg-green-100 text-green-800 border border-green-200 dark:bg-green-500/20 dark:text-green-300 dark:border-green-500/30 shadow-sm' 
-                      : 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-white/5 dark:text-gray-400 dark:border-white/10'
-                    }
-                  >
-                    {t(`customers.status.${customer.status}`)}
-                  </Badge>
+            <div
+              key={customer.id}
+              className="group rounded-xl transition-all duration-300 p-5 space-y-3"
+              style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.border = '1px solid var(--theme-accent)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'var(--theme-glow)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.border = '1px solid var(--theme-border)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'; }}
+            >
+              <div className="flex justify-between items-start">
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-semibold truncate" style={{ color: 'var(--theme-text)' }}>
+                    {customer.name}
+                  </h3>
+                  <p className="text-sm mt-0.5 font-medium" style={{ color: 'var(--theme-text-muted)' }}>{customer.customerId}</p>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-3 pt-0">
-                <div className="space-y-2">
-                  {customer.company && (
-                    <div className="flex items-center text-sm text-gray-600">
-                      <Building className="w-4 h-4 mr-2 text-purple-500 flex-shrink-0" />
-                      <span className="truncate">{customer.company}</span>
-                    </div>
-                  )}
-                  {customer.contactPerson && (
-                    <div className="flex items-center text-sm text-gray-600">
-                      <Users className="w-4 h-4 mr-2 text-blue-500 flex-shrink-0" />
-                      <span className="truncate">{customer.contactPerson}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Mail className="w-4 h-4 mr-2 text-blue-500 flex-shrink-0" />
-                    <span className="truncate">{customer.email}</span>
-                  </div>
-                  {customer.phone && (
-                    <div className="flex items-center text-sm text-gray-600">
-                      <Phone className="w-4 h-4 mr-2 text-green-500 flex-shrink-0" />
-                      <span>{customer.phone}</span>
-                    </div>
-                  )}
-                  {customer.address && (
-                    <div className="flex items-center text-sm text-gray-600">
-                      <MapPin className="w-4 h-4 mr-2 text-red-500 flex-shrink-0" />
-                      <span className="truncate">{customer.address}</span>
-                    </div>
-                  )}
-                </div>
-                
-                <div className="border-t border-gray-100 pt-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="text-center p-2 bg-blue-50 rounded-lg">
-                      <div className="flex items-center justify-center gap-1 mb-1">
-                        <Package className="w-4 h-4 text-blue-600" />
-                      </div>
-                      <div className="text-lg font-semibold text-blue-700">
-                        {customer.shipmentCount || 0}
-                      </div>
-                      <div className="text-xs text-blue-600">{t('customers.table.shipments')}</div>
-                    </div>
-                    <div className="text-center p-2 bg-green-50 rounded-lg">
-                      <div className="flex items-center justify-center gap-1 mb-1">
-                        <DollarSign className="w-4 h-4 text-green-600" />
-                      </div>
-                      <div className="text-lg font-semibold text-green-700">
-                        ${customer.totalValue ? customer.totalValue.toLocaleString() : '0'}
-                      </div>
-                      <div className="text-xs text-green-600">{t('customers.table.value')}</div>
-                    </div>
-                  </div>
-                </div>
+                <span style={customer.status === 'active'
+                  ? { backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '20px', padding: '3px 10px', fontSize: '11px', fontWeight: '600', flexShrink: 0 }
+                  : { backgroundColor: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '20px', padding: '3px 10px', fontSize: '11px', fontWeight: '600', flexShrink: 0 }
+                }>
+                  {t(`customers.status.${customer.status}`)}
+                </span>
+              </div>
 
-                <div className="text-xs text-gray-400 text-center border-t border-gray-100 pt-2">
-                  {t('customers.table.joined')}: {new Date(customer.createdAt).toLocaleDateString()}
+              <div className="space-y-1.5">
+                {customer.company && (
+                  <div className="flex items-center text-sm gap-2" style={{ color: 'var(--theme-text-body)' }}>
+                    <Building className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--theme-accent)' }} />
+                    <span className="truncate">{customer.company}</span>
+                  </div>
+                )}
+                {customer.contactPerson && (
+                  <div className="flex items-center text-sm gap-2" style={{ color: 'var(--theme-text-body)' }}>
+                    <Users className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--theme-accent)' }} />
+                    <span className="truncate">{customer.contactPerson}</span>
+                  </div>
+                )}
+                <div className="flex items-center text-sm gap-2" style={{ color: 'var(--theme-text-body)' }}>
+                  <Mail className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--theme-accent)' }} />
+                  <span className="truncate">{customer.email}</span>
                 </div>
+                {customer.phone && (
+                  <div className="flex items-center text-sm gap-2" style={{ color: 'var(--theme-text-body)' }}>
+                    <Phone className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#10B981' }} />
+                    <span>{customer.phone}</span>
+                  </div>
+                )}
+                {customer.address && (
+                  <div className="flex items-center text-sm gap-2" style={{ color: 'var(--theme-text-body)' }}>
+                    <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#FF6B35' }} />
+                    <span className="truncate">{customer.address}</span>
+                  </div>
+                )}
+              </div>
 
-                {/* ACTION BUTTONS */}
-                <div className="border-t border-gray-100 pt-3 flex gap-2 justify-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('Edit clicked for customer:', customer.id);
-                      handleEdit(customer);
-                    }}
-                    className="flex items-center gap-1"
-                  >
-                    <Edit className="w-3 h-3" />
-                    Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('Delete clicked for customer:', customer.id);
-                      handleDelete(customer);
-                    }}
-                    className="flex items-center gap-1 text-red-600 hover:text-red-700 border-red-200 hover:border-red-300"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Delete
-                  </Button>
+              <div className="grid grid-cols-2 gap-3 pt-2" style={{ borderTop: '1px solid var(--theme-border)' }}>
+                <div className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(0,212,255,0.06)' }}>
+                  <Package className="w-4 h-4 mx-auto mb-1" style={{ color: 'var(--theme-accent)' }} />
+                  <div className="text-lg font-semibold" style={{ color: 'var(--theme-text)' }}>
+                    {customer.shipmentCount || 0}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('customers.table.shipments')}</div>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="text-center p-2 rounded-lg" style={{ backgroundColor: 'rgba(0,201,177,0.06)' }}>
+                  <DollarSign className="w-4 h-4 mx-auto mb-1" style={{ color: 'var(--theme-cta)' }} />
+                  <div className="text-lg font-semibold" style={{ color: 'var(--theme-text)' }}>
+                    ${customer.totalValue ? customer.totalValue.toLocaleString() : '0'}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{t('customers.table.value')}</div>
+                </div>
+              </div>
+
+              <div className="text-xs text-center pt-1" style={{ color: 'var(--theme-text-muted)', borderTop: '1px solid var(--theme-border)' }}>
+                {t('customers.table.joined')}: {new Date(customer.createdAt).toLocaleDateString()}
+              </div>
+
+              <div className="flex gap-2 justify-center pt-1">
+                <button
+                  className="btn-secondary flex items-center gap-1 text-xs py-1.5 px-3"
+                  onClick={(e) => { e.stopPropagation(); handleEdit(customer); }}
+                >
+                  <Edit className="w-3 h-3" />
+                  Edit
+                </button>
+                <button
+                  className="btn-danger flex items-center gap-1 text-xs py-1.5 px-3"
+                  onClick={(e) => { e.stopPropagation(); handleDelete(customer); }}
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Delete
+                </button>
+              </div>
+            </div>
           ))}
         </div>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
+        <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', overflow: 'hidden' }}>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead style={{ backgroundColor: 'var(--theme-nav)' }}>
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       {t('customers.table.customer')}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       {t('customers.table.contact')}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       {t('customers.table.location')}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       {t('customers.table.activity')}
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left" style={{ fontSize: '11px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: '600' }}>
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody>
                   {paginatedCustomers.map((customer: Customer) => (
-                    <tr key={customer.id} className="hover:bg-gray-50">
+                    <tr key={customer.id} style={{ borderTop: '1px solid var(--theme-border)' }}
+                      onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'var(--theme-card-hover)'}
+                      onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.backgroundColor = 'transparent'}
+                    >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div>
-                          <div className="text-sm font-medium text-gray-900">{customer.name}</div>
-                          <div className="text-sm text-gray-500">{customer.customerId}</div>
+                          <div className="text-sm font-medium" style={{ color: 'var(--theme-text)' }}>{customer.name}</div>
+                          <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{customer.customerId}</div>
                           {customer.company && (
-                            <div className="text-sm text-gray-500">{customer.company}</div>
+                            <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{customer.company}</div>
                           )}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div>
-                          <div className="text-sm text-gray-900">{customer.email}</div>
+                          <div className="text-sm" style={{ color: 'var(--theme-text-body)' }}>{customer.email}</div>
                           {customer.phone && (
-                            <div className="text-sm text-gray-500">{customer.phone}</div>
+                            <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{customer.phone}</div>
                           )}
                           {customer.contactPerson && (
-                            <div className="text-sm text-gray-500">{customer.contactPerson}</div>
+                            <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{customer.contactPerson}</div>
                           )}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{customer.address}</div>
+                        <div className="text-sm" style={{ color: 'var(--theme-text-body)' }}>{customer.address}</div>
                         {customer.city && (
-                          <div className="text-sm text-gray-500">{customer.city}, {customer.country}</div>
+                          <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{customer.city}, {customer.country}</div>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">{customer.shipmentCount || 0} shipments</div>
+                        <div className="text-sm" style={{ color: 'var(--theme-text-body)' }}>{customer.shipmentCount || 0} shipments</div>
                         {customer.totalValue && (
-                          <div className="text-sm text-gray-500">${customer.totalValue.toLocaleString()}</div>
+                          <div className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>${customer.totalValue.toLocaleString()}</div>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={customer.status === 'active' ? 'active' : 'default'}>
+                        <span style={customer.status === 'active'
+                          ? { backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '20px', padding: '3px 10px', fontSize: '11px', fontWeight: '600' }
+                          : { backgroundColor: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '20px', padding: '3px 10px', fontSize: '11px', fontWeight: '600' }
+                        }>
                           {customer.status}
-                        </Badge>
+                        </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex items-center gap-2 justify-end">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              console.log('Table Edit clicked for customer:', customer.id);
-                              handleEdit(customer);
-                            }}
-                            className="text-blue-600 hover:text-blue-700"
+                          <button
+                            className="btn-secondary p-1.5"
+                            onClick={(e) => { e.stopPropagation(); handleEdit(customer); }}
                           >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              console.log('Table Delete clicked for customer:', customer.id);
-                              handleDelete(customer);
-                            }}
-                            className="text-red-600 hover:text-red-700"
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            className="btn-danger p-1.5"
+                            onClick={(e) => { e.stopPropagation(); handleDelete(customer); }}
                           >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1059,8 +1033,7 @@ export function CustomersPageModern() {
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+        </div>
       )}
 
       {/* Pagination */}

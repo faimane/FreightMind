@@ -346,25 +346,25 @@ export function FleetManagement() {
     <div className="space-y-6">
       {/* Navigation — scrollable on mobile */}
       <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-        <div className="flex space-x-1.5 bg-gray-50 dark:bg-gray-800 rounded-xl p-1.5 min-w-max sm:min-w-0">
+        <div className="flex space-x-1.5 rounded-xl p-1.5 min-w-max sm:min-w-0" style={{ backgroundColor: 'var(--theme-nav)' }}>
           {[
-            { id: 'overview', name: t('fleet.fleetOverview', 'Fleet Overview'), icon: <BarChart3 size={18} />, color: 'text-blue-600' },
-            { id: 'vehicles', name: t('fleet.vehicles', 'Vehicles'), icon: <Truck size={18} />, color: 'text-green-600' },
-            { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={18} />, color: 'text-purple-600' },
-            { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={18} />, color: 'text-orange-600' },
-            { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={18} />, color: 'text-emerald-600' },
-            { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={18} />, color: 'text-red-600' }
+            { id: 'overview', name: t('fleet.fleetOverview', 'Fleet Overview'), icon: <BarChart3 size={18} /> },
+            { id: 'vehicles', name: t('fleet.vehicles', 'Vehicles'), icon: <Truck size={18} /> },
+            { id: 'drivers', name: t('fleet.drivers', 'Drivers'), icon: <UserCheck size={18} /> },
+            { id: 'assignment', name: t('fleet.shipmentAssignment', 'Shipment Assignment'), icon: <Package size={18} /> },
+            { id: 'assigned', name: t('fleet.assignedShipments', 'Assigned Shipments'), icon: <CheckCircle size={18} /> },
+            { id: 'maintenance', name: t('fleet.maintenance', 'Maintenance'), icon: <Wrench size={18} /> }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center space-x-1.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap min-h-[44px] ${
-                activeTab === tab.id
-                  ? `bg-white dark:bg-gray-700 ${tab.color} shadow-md border border-gray-200 dark:border-gray-600`
-                  : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-gray-700/50'
-              }`}
+              className="flex items-center space-x-1.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap min-h-[44px]"
+              style={activeTab === tab.id
+                ? { backgroundColor: 'var(--theme-card)', color: 'var(--theme-accent)', borderBottom: '2px solid var(--theme-accent)', fontWeight: '600' }
+                : { color: 'var(--theme-text-muted)', backgroundColor: 'transparent' }
+              }
             >
-              <span className={activeTab === tab.id ? tab.color : 'text-gray-500 dark:text-gray-400'}>{tab.icon}</span>
+              <span>{tab.icon}</span>
               <span className="hidden sm:inline">{tab.name}</span>
             </button>
           ))}
@@ -376,116 +376,107 @@ export function FleetManagement() {
         <div className="space-y-6">
           {/* KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-            <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-blue-100 text-sm font-medium">{t('fleet.metrics.totalVehicles', 'Total Vehicles')}</p>
-                    <p className="text-3xl font-bold">{analytics?.totalVehicles || 0}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-400/20 rounded-lg flex items-center justify-center">
-                    🚛
-                  </div>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p style={{ fontSize: '12px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('fleet.metrics.totalVehicles', 'Total Vehicles')}</p>
+                  <p style={{ fontSize: '36px', fontWeight: '800', color: 'var(--theme-text)' }}>{analytics?.totalVehicles || 0}</p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(0,212,255,0.1)' }}>
+                  <Truck className="w-6 h-6" style={{ color: '#00D4FF' }} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="bg-gradient-to-r from-green-500 to-green-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-green-100 text-sm font-medium">{t('fleet.metrics.activeVehicles', 'Active Vehicles')}</p>
-                    <p className="text-3xl font-bold">{analytics?.activeVehicles || 0}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-green-400/20 rounded-lg flex items-center justify-center">
-                    ✅
-                  </div>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p style={{ fontSize: '12px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('fleet.metrics.activeVehicles', 'Active Vehicles')}</p>
+                  <p style={{ fontSize: '36px', fontWeight: '800', color: 'var(--theme-text)' }}>{analytics?.activeVehicles || 0}</p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(16,185,129,0.1)' }}>
+                  <CheckCircle className="w-6 h-6" style={{ color: '#10B981' }} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="bg-gradient-to-r from-purple-500 to-purple-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-purple-100 text-sm font-medium">{t('fleet.metrics.totalDrivers', 'Total Drivers')}</p>
-                    <p className="text-3xl font-bold">{analytics?.totalDrivers || 0}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-purple-400/20 rounded-lg flex items-center justify-center">
-                    👨‍💼
-                  </div>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p style={{ fontSize: '12px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('fleet.metrics.totalDrivers', 'Total Drivers')}</p>
+                  <p style={{ fontSize: '36px', fontWeight: '800', color: 'var(--theme-text)' }}>{analytics?.totalDrivers || 0}</p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(0,201,177,0.1)' }}>
+                  <Users className="w-6 h-6" style={{ color: '#00C9B1' }} />
+                </div>
+              </div>
+            </div>
 
-            <Card className="bg-gradient-to-r from-orange-500 to-orange-600 text-white border-0">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-orange-100 text-sm font-medium">{t('fleet.metrics.utilizationRate', 'Utilization Rate')}</p>
-                    <p className="text-3xl font-bold">{analytics?.utilizationRate || 0}%</p>
-                  </div>
-                  <div className="w-12 h-12 bg-orange-400/20 rounded-lg flex items-center justify-center">
-                    📈
-                  </div>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p style={{ fontSize: '12px', color: 'var(--theme-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('fleet.metrics.utilizationRate', 'Utilization Rate')}</p>
+                  <p style={{ fontSize: '36px', fontWeight: '800', color: 'var(--theme-text)' }}>{analytics?.utilizationRate || 0}%</p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'rgba(255,107,53,0.1)' }}>
+                  <TrendingUp className="w-6 h-6" style={{ color: '#FF6B35' }} />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Performance Metrics */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('fleet.fleetPerformance', 'Fleet Performance')}</CardTitle>
-                <CardDescription>{t('fleet.keyPerformanceIndicators', 'Key performance indicators')}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span>{t('fleet.averageFuelEfficiency', 'Average Fuel Efficiency')}</span>
-                    <span className="font-semibold">{analytics?.avgFuelEfficiency || 0} L/100km</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span>{t('fleet.safetyScore', 'Safety Score')}</span>
-                    <span className="font-semibold">{analytics?.safetyScore || 0}/100</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span>{t('fleet.maintenanceCostMonthly', 'Maintenance Cost (Monthly)')}</span>
-                    <span className="font-semibold">${Number(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
-                  </div>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="mb-4">
+                <h3 className="text-base font-semibold" style={{ color: 'var(--theme-text)' }}>{t('fleet.fleetPerformance', 'Fleet Performance')}</h3>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{t('fleet.keyPerformanceIndicators', 'Key performance indicators')}</p>
+              </div>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <span style={{ color: 'var(--theme-text-body)' }}>{t('fleet.averageFuelEfficiency', 'Average Fuel Efficiency')}</span>
+                  <span style={{ color: 'var(--theme-text)', fontWeight: '600' }}>{analytics?.avgFuelEfficiency || 0} L/100km</span>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="flex justify-between items-center">
+                  <span style={{ color: 'var(--theme-text-body)' }}>{t('fleet.safetyScore', 'Safety Score')}</span>
+                  <span style={{ color: 'var(--theme-text)', fontWeight: '600' }}>{analytics?.safetyScore || 0}/100</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span style={{ color: 'var(--theme-text-body)' }}>{t('fleet.maintenanceCostMonthly', 'Maintenance Cost (Monthly)')}</span>
+                  <span style={{ color: 'var(--theme-text)', fontWeight: '600' }}>${Number(analytics?.totalMaintenanceCost || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('fleet.recentMaintenance', 'Recent Maintenance')}</CardTitle>
-                <CardDescription>{t('fleet.latestMaintenanceActivities', 'Latest maintenance activities')}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {maintenance.slice(0, 5).map((record: MaintenanceRecord) => {
-                    const matchedVehicle = (vehicles as Vehicle[]).find(v => v.id === record.vehicleId);
-                    const vehicleLabel = matchedVehicle
-                      ? `${matchedVehicle.licensePlate} — ${matchedVehicle.make} ${matchedVehicle.model}`
-                      : '—';
-                    return (
-                    <div key={record.id} className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-white/5 rounded-lg">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">{record.description || record.type}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{vehicleLabel}</p>
-                      </div>
-                      <Badge className={getStatusColor(record.status)}>
-                        {formatLabel(record.status)}
-                      </Badge>
+            <div style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px', padding: '24px' }}>
+              <div className="mb-4">
+                <h3 className="text-base font-semibold" style={{ color: 'var(--theme-text)' }}>{t('fleet.recentMaintenance', 'Recent Maintenance')}</h3>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{t('fleet.latestMaintenanceActivities', 'Latest maintenance activities')}</p>
+              </div>
+              <div className="space-y-3">
+                {maintenance.slice(0, 5).map((record: MaintenanceRecord) => {
+                  const matchedVehicle = (vehicles as Vehicle[]).find(v => v.id === record.vehicleId);
+                  const vehicleLabel = matchedVehicle
+                    ? `${matchedVehicle.licensePlate} — ${matchedVehicle.make} ${matchedVehicle.model}`
+                    : '—';
+                  const statusStyle = record.status === 'completed'
+                    ? { backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '20px', padding: '4px 12px', fontSize: '11px', fontWeight: '600' }
+                    : record.status === 'scheduled'
+                    ? { backgroundColor: 'rgba(245,158,11,0.12)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '20px', padding: '4px 12px', fontSize: '11px', fontWeight: '600' }
+                    : { backgroundColor: 'rgba(59,130,246,0.12)', color: '#3B82F6', border: '1px solid rgba(59,130,246,0.3)', borderRadius: '20px', padding: '4px 12px', fontSize: '11px', fontWeight: '600' };
+                  return (
+                  <div key={record.id} className="flex items-center space-x-3 p-3 rounded-lg" style={{ backgroundColor: 'rgba(255,255,255,0.03)' }}>
+                    <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: 'var(--theme-accent)' }}></div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate" style={{ color: 'var(--theme-text)' }}>{record.description || formatLabel(record.type)}</p>
+                      <p className="text-xs" style={{ color: 'var(--theme-text-muted)' }}>{vehicleLabel}</p>
                     </div>
-                  );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+                    <span style={statusStyle}>{formatLabel(record.status)}</span>
+                  </div>
+                );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -516,7 +507,7 @@ export function FleetManagement() {
           {vehiclesLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1,2,3,4,5,6].map(i => (
-                <div key={i} className="bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10 rounded-2xl p-5 animate-pulse">
+                <div key={i} className="rounded-2xl p-5 animate-pulse" style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)' }}>
                   <div className="h-4 bg-gray-100 dark:bg-white/5 rounded w-2/3 mb-2" />
                   <div className="h-3 bg-gray-100 dark:bg-white/5 rounded w-1/2 mb-4" />
                   <div className="grid grid-cols-2 gap-2 mb-4">
@@ -538,25 +529,28 @@ export function FleetManagement() {
               <div
                 key={vehicle.id}
                 onClick={() => setSelectedVehicle(vehicle)}
-                className="bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10 rounded-2xl p-5 hover:border-teal-500/30 cursor-pointer transition-all shadow-sm dark:shadow-none"
+                className="rounded-2xl p-5 cursor-pointer transition-all"
+                style={{ backgroundColor: 'var(--theme-card)', border: '1px solid var(--theme-border)', borderRadius: '12px' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.border = '1px solid var(--theme-accent)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'var(--theme-glow)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.border = '1px solid var(--theme-border)'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'; }}
               >
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <p className="font-semibold text-gray-900 dark:text-white">
+                    <p className="font-semibold" style={{ color: 'var(--theme-text)' }}>
                       {vehicle.make} {vehicle.model}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">
+                    <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>
                       {vehicle.licensePlate}{vehicle.year ? ` · ${vehicle.year}` : ''}
                     </p>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full font-semibold border ${
+                  <span className="text-xs px-2 py-1 rounded-full font-semibold" style={
                     vehicle.status === 'active'
-                      ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30'
+                      ? { backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)' }
                       : vehicle.status === 'maintenance'
-                      ? 'bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-500/30'
-                      : 'bg-gray-50 dark:bg-white/5 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10'
-                  }`}>
-                    {vehicle.status}
+                      ? { backgroundColor: 'rgba(245,158,11,0.12)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.3)' }
+                      : { backgroundColor: 'rgba(255,255,255,0.05)', color: 'var(--theme-text-muted)', border: '1px solid var(--theme-border)' }
+                  }>
+                    {formatLabel(vehicle.status)}
                   </span>
                 </div>
 

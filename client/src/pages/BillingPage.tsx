@@ -209,7 +209,7 @@ export default function BillingPage() {
   const currentPlanId = subscriptionStatus?.subscriptionPlan || 'starter';
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--theme-bg)" }}>
       <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-10 max-w-7xl">
 
         {/* Affiliate welcome banner */}
