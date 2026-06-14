@@ -1192,7 +1192,8 @@ export function ContextualAIInsights() {
   // DEVELOPMENT MODE: All users have AI access - premium lock removed
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50 dark:bg-[#050D1A] min-h-screen">
+    <div className="p-4 sm:p-6 min-h-screen" style={{ background: 'var(--theme-bg)' }}>
+      <div className="space-y-3.5 max-w-[1400px] mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -1250,15 +1251,15 @@ export function ContextualAIInsights() {
         </div>
       </div>
       {/* Location and Route Controls */}
-      <Card className="border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D1929]">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
-            <MapPin className="w-5 h-5 text-[#00C9B1]" />
+      <Card style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-[15px]" style={{ color: 'var(--theme-text)' }}>
+            <MapPin className="w-4 h-4" style={{ color: 'var(--theme-cta)' }} />
             {t('aiInsights.locationRouteConfig')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1">
               <AddressAutocomplete
                 id="monitor-location"
@@ -1582,19 +1583,19 @@ export function ContextualAIInsights() {
                   </span>
                 )}
               </div>
-              <div className="flex flex-col sm:flex-row items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
                 <Button 
                   onClick={() => downloadPDFReport.mutate()}
                   disabled={downloadPDFReport.isPending || !contextualInsights?.insights?.length}
                   size="sm"
                   variant="outline"
-                  className="transition-all duration-200 w-full sm:w-auto"
+                  className="transition-all duration-200 w-full sm:w-auto min-h-[40px]"
                 >
                   <Download className={`w-4 h-4 mr-2 ${downloadPDFReport.isPending ? 'animate-pulse' : ''}`} />
                   <span className="hidden sm:inline">{downloadPDFReport.isPending ? t('aiInsights.downloadingReport') : t('aiInsights.downloadReport')}</span>
                   <span className="sm:hidden">Report</span>
                 </Button>
-                <Button 
+                <button
                   onClick={() => {
                     // Refresh all data including elevation analysis and route analysis
                     queryClient.invalidateQueries({ queryKey: ['/api/context/weather'] });
@@ -1605,13 +1606,13 @@ export function ContextualAIInsights() {
                     refreshInsights.mutate();
                   }}
                   disabled={refreshInsights.isPending}
-                  size="sm"
-                  className="transition-all duration-200 w-full sm:w-auto"
+                  className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 rounded-md px-4 text-[13px] font-medium transition-all duration-200 disabled:opacity-50"
+                  style={{ background: '#0B1629', color: '#00D4FF' }}
                 >
                   <RefreshCw className={`w-4 h-4 mr-2 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
                   <span className="hidden sm:inline">{t('aiInsights.refreshData')}</span>
                   <span className="sm:hidden">Refresh</span>
-                </Button>
+                </button>
               </div>
             </div>
           </div>
@@ -1620,86 +1621,86 @@ export function ContextualAIInsights() {
 
       {/* AI Route Brief — surgical route-specific corridor analysis */}
       {(routeData.origin && routeData.destination && routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3) && (
-        <Card className="border-2 border-teal-200 shadow-md bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/40 dark:to-cyan-950/40">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-teal-800 dark:text-teal-200">
-              <Brain className="w-5 h-5 text-teal-600" />
-              AI Route Brief
-              <span className="text-sm font-normal text-teal-600 dark:text-teal-400 ml-1">
-                {routeData.origin} → {routeData.destination}
+        <div className="overflow-hidden" style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+          {/* Navy header bar */}
+          <div className="flex items-center gap-3 px-5 py-4" style={{ background: '#0B1629' }}>
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(0,212,255,0.12)' }}>
+              <Brain className="w-5 h-5" style={{ color: '#00D4FF' }} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-white leading-tight">AI Route Brief</h2>
+              <p className="text-xs truncate" style={{ color: '#8BA3BE' }}>{routeData.origin} → {routeData.destination}</p>
+            </div>
+            {routeAnalysis?.cached && (
+              <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0" style={{ background: 'rgba(0,201,177,0.15)', color: '#00C9B1' }}>
+                <CheckCircle className="w-3 h-3" /> cached
               </span>
-              {routeAnalysis?.cached && (
-                <span className="ml-auto text-xs font-normal bg-teal-100 dark:bg-teal-900 text-teal-600 dark:text-teal-300 px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <CheckCircle className="w-3 h-3" /> cached
-                </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            )}
+          </div>
+          <div className="p-5">
             {routeAnalysisLoading ? (
               <div className="space-y-3 animate-pulse">
-                <div className="flex items-center gap-2 text-teal-700 dark:text-teal-300 text-sm mb-2">
+                <div className="flex items-center gap-2 text-sm mb-2" style={{ color: 'var(--theme-cta)' }}>
                   <RefreshCw className="w-4 h-4 animate-spin" />
                   <span>Analyzing {routeData.origin} → {routeData.destination}…</span>
                 </div>
                 {[1,2,3,4].map(i => (
-                  <div key={i} className="h-4 bg-teal-100 dark:bg-teal-900/50 rounded" style={{ width: `${75 + i * 5}%` }} />
+                  <div key={i} className="h-4 rounded" style={{ width: `${75 + i * 5}%`, background: 'var(--theme-card-hover)' }} />
                 ))}
               </div>
             ) : routeAnalysis?.validationFailed ? (
-              <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 rounded-lg" style={{ background: 'rgba(184,117,23,0.10)', border: '1px solid rgba(184,117,23,0.3)' }}>
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: '#B87517' }} />
                 <div>
-                  <p className="text-sm font-medium text-amber-800 dark:text-amber-200">Analysis not available for this route</p>
-                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">{routeAnalysis.error || 'Insufficient corridor-specific data to generate surgical recommendations.'}</p>
+                  <p className="text-sm font-medium" style={{ color: '#B87517' }}>Analysis not available for this route</p>
+                  <p className="text-xs mt-1" style={{ color: 'var(--theme-text-body)' }}>{routeAnalysis.error || 'Insufficient corridor-specific data to generate surgical recommendations.'}</p>
                 </div>
               </div>
             ) : routeAnalysis?.analysis ? (
               <div className="space-y-4">
-                {routeAnalysis.analysis.split('\n\n').filter((p: string) => p.trim()).map((paragraph: string, idx: number) => {
-                  const icons = [Route, Truck, Fuel, Clock, TrendingUp, AlertTriangle];
-                  const Icon = icons[idx % icons.length];
-                  const isCritical = /hazmat|prohibit|forbidden|danger|closure|strike|theft/i.test(paragraph);
-                  const isWarning = /caution|delay|congest|peak|avoid|restriction/i.test(paragraph);
-                  return (
-                    <div key={idx} className={`flex gap-3 p-3 rounded-lg border ${
-                      isCritical ? 'bg-red-50 border-red-200 dark:bg-red-950/30 dark:border-red-800' :
-                      isWarning  ? 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800' :
-                                   'bg-white border-teal-100 dark:bg-gray-900/50 dark:border-teal-900'
-                    }`}>
-                      <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${
-                        isCritical ? 'text-red-600' : isWarning ? 'text-amber-600' : 'text-teal-600'
-                      }`} />
-                      <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">{paragraph.trim()}</p>
-                    </div>
-                  );
-                })}
-                <div className="flex items-center justify-between pt-2 border-t border-teal-100 dark:border-teal-900">
-                  <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {routeAnalysis.analysis.split('\n\n').filter((p: string) => p.trim()).map((paragraph: string, idx: number) => {
+                    const icons = [Route, Truck, Fuel, Clock, TrendingUp, AlertTriangle];
+                    const Icon = icons[idx % icons.length];
+                    const isCritical = /hazmat|prohibit|forbidden|danger|closure|strike|theft/i.test(paragraph);
+                    const isWarning = /caution|delay|congest|peak|avoid|restriction/i.test(paragraph);
+                    const accents = ['#185FA5', '#B87517', '#0F6E56', '#D85A30'];
+                    const accent = isCritical ? '#A32D2D' : isWarning ? '#B87517' : accents[idx % accents.length];
+                    return (
+                      <div key={idx} className="flex gap-3 p-3 rounded-lg h-full" style={{ background: 'var(--theme-card-hover)', borderLeft: `3px solid ${accent}` }}>
+                        <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: accent }} />
+                        <p className="text-[13px] leading-relaxed" style={{ color: 'var(--theme-text-body)' }}>{paragraph.trim()}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center justify-between pt-2" style={{ borderTop: '0.5px solid var(--theme-border)' }}>
+                  <span className="text-xs flex items-center gap-1" style={{ color: 'var(--theme-text-muted)' }}>
                     <Clock className="w-3 h-3" />
                     {routeAnalysis.generatedAt ? `Generated ${new Date(routeAnalysis.generatedAt).toLocaleTimeString()}` : 'AI-powered analysis'}
                   </span>
                   <button
                     onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode] })}
-                    className="text-xs text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1"
+                    className="text-xs hover:underline flex items-center gap-1"
+                    style={{ color: 'var(--theme-cta)' }}
                   >
                     <RefreshCw className="w-3 h-3" /> Refresh
                   </button>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+              <p className="text-sm italic" style={{ color: 'var(--theme-text-muted)' }}>
                 Enter a route above to generate surgical corridor-specific analysis.
               </p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Real-time Context Cards */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-3.5">
         {/* Conditional Analysis Card - Elevation for ground/auto, Airport/Harbor for air/sea */}
-        <Card className={
+        <Card className={`order-3 ${
           (() => {
             const elevationInsight = contextualInsights?.insights?.find((insight: ContextualInsight) => insight.type === 'elevation');
             return elevationInsight ? (
@@ -1708,7 +1709,7 @@ export function ContextualAIInsights() {
               ''
             ) : '';
           })()
-        }>
+        }`}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               {transportMode === 'air' ? (
@@ -2016,95 +2017,90 @@ export function ContextualAIInsights() {
           </CardContent>
         </Card>
 
-        {/* Weather Widget */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+        {/* Weather + Air Quality (environmental context) */}
+        <Card className="order-1" style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-[15px]" style={{ color: 'var(--theme-text)' }}>
               {weatherData && getWeatherIcon(weatherData.description)}
-{t('aiInsights.weatherConditions')}
+              {t('aiInsights.weatherConditions')}
             </CardTitle>
-            <CardDescription className="text-base">{selectedLocation}</CardDescription>
+            <CardDescription>{selectedLocation}</CardDescription>
           </CardHeader>
           <CardContent>
             {weatherLoading ? (
               <div className="animate-pulse space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="h-4 rounded w-3/4" style={{ background: 'var(--theme-card-hover)' }}></div>
+                <div className="h-4 rounded w-1/2" style={{ background: 'var(--theme-card-hover)' }}></div>
               </div>
             ) : weatherData ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-3xl font-bold text-blue-900">{weatherData.temperature}°C</span>
+                  <span className="text-3xl font-bold" style={{ color: 'var(--theme-accent)' }}>{weatherData.temperature}°C</span>
                   <Badge variant={weatherData.riskLevel === 'high' ? 'warning' : 'default'} className="text-sm">
 {t('aiInsights.riskLevel', { level: t(`aiInsights.risk.${weatherData.riskLevel}`) })}
                   </Badge>
                 </div>
-                <p className="text-base font-semibold text-slate-700 capitalize">{weatherData.description}</p>
+                <p className="text-base font-semibold capitalize" style={{ color: 'var(--theme-text-body)' }}>{weatherData.description}</p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="flex items-center gap-1 text-blue-700">
-                    <Wind className="w-3 h-3 text-blue-600" />
+                  <div className="flex items-center gap-1" style={{ color: 'var(--theme-text-body)' }}>
+                    <Wind className="w-3 h-3" style={{ color: 'var(--theme-accent)' }} />
                     <span className="font-medium">{weatherData.windSpeed} km/h</span>
                   </div>
-                  <div className="flex items-center gap-1 text-blue-700">
-                    <Droplets className="w-3 h-3 text-blue-600" />
+                  <div className="flex items-center gap-1" style={{ color: 'var(--theme-text-body)' }}>
+                    <Droplets className="w-3 h-3" style={{ color: 'var(--theme-accent)' }} />
                     <span className="font-medium">{weatherData.humidity}%</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-base">{t('aiInsights.noWeatherData')}</p>
+              <p className="text-base" style={{ color: 'var(--theme-text-muted)' }}>{t('aiInsights.noWeatherData')}</p>
             )}
-          </CardContent>
-        </Card>
 
-        {/* Air Quality Index */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="w-5 h-5 text-purple-600" />
-              {t('aiInsights.airQualityIndex')}
-            </CardTitle>
-            <CardDescription className="text-base">{selectedLocation}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {aqiLoading ? (
-              <div className="animate-pulse space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            {/* Air Quality — folded into environmental context */}
+            <div className="mt-4 pt-4" style={{ borderTop: '0.5px solid var(--theme-border)' }}>
+              <div className="flex items-center gap-2 mb-2">
+                <Activity className="w-4 h-4" style={{ color: '#854F0B' }} />
+                <span className="text-[13px] font-semibold" style={{ color: 'var(--theme-text)' }}>{t('aiInsights.airQualityIndex')}</span>
               </div>
-            ) : airQualityData ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold">{airQualityData.aqi}</span>
-                  <div className={`w-4 h-4 rounded-full ${getAQIColor(airQualityData.aqi)}`}></div>
+              {aqiLoading ? (
+                <div className="animate-pulse space-y-2">
+                  <div className="h-4 rounded w-3/4" style={{ background: 'var(--theme-card-hover)' }}></div>
+                  <div className="h-4 rounded w-1/2" style={{ background: 'var(--theme-card-hover)' }}></div>
                 </div>
-                <p className="text-base text-gray-600">{airQualityData.category}</p>
-                <p className="text-sm text-gray-500">{airQualityData.healthAdvice}</p>
-                <div className="grid grid-cols-2 gap-1 text-sm">
-                  <div>PM2.5: {airQualityData.pm25}</div>
-                  <div>PM10: {airQualityData.pm10}</div>
+              ) : airQualityData ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold" style={{ color: 'var(--theme-text)' }}>{airQualityData.aqi}</span>
+                    <div className={`w-4 h-4 rounded-full ${getAQIColor(airQualityData.aqi)}`}></div>
+                  </div>
+                  <p className="text-base" style={{ color: 'var(--theme-text-body)' }}>{airQualityData.category}</p>
+                  <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{airQualityData.healthAdvice}</p>
+                  <div className="grid grid-cols-2 gap-1 text-sm" style={{ color: 'var(--theme-text-body)' }}>
+                    <div>PM2.5: {airQualityData.pm25}</div>
+                    <div>PM10: {airQualityData.pm10}</div>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <p className="text-gray-500 text-base">{t('aiInsights.noAirQualityData')}</p>
-            )}
+              ) : (
+                <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>{t('aiInsights.noAirQualityData')}</p>
+              )}
+            </div>
           </CardContent>
         </Card>
 
         {/* Traffic Conditions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Route className="w-5 h-5 text-orange-600" />
+        <Card className="order-2" style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-[15px]" style={{ color: 'var(--theme-text)' }}>
+              <Route className="w-4 h-4" style={{ color: '#D85A30' }} />
               {t('aiInsights.trafficAnalysis')}
             </CardTitle>
-            <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
+            <CardDescription>{routeData.origin} → {routeData.destination}</CardDescription>
           </CardHeader>
           <CardContent>
             {trafficLoading ? (
               <div className="animate-pulse space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                <div className="h-4 rounded w-3/4" style={{ background: 'var(--theme-card-hover)' }}></div>
+                <div className="h-4 rounded w-1/2" style={{ background: 'var(--theme-card-hover)' }}></div>
               </div>
             ) : trafficData ? (
               <div className="space-y-4">
@@ -2112,23 +2108,23 @@ export function ContextualAIInsights() {
                   <Badge className={`${getTrafficColor(trafficData.congestionLevel)} text-sm`}>
                     {t(`aiInsights.traffic.${trafficData.congestionLevel}`)} {t('aiInsights.traffic.label')}
                   </Badge>
-                  <span className="text-base text-gray-600 font-medium">
+                  <span className="text-base font-medium" style={{ color: 'var(--theme-text-body)' }}>
                     +{trafficData.estimatedDelay}{t('aiInsights.minutesDelay')}
                   </span>
                 </div>
-                <div className="text-base space-y-2">
+                <div className="text-base space-y-2" style={{ color: 'var(--theme-text-body)' }}>
                   <div className="flex items-center gap-2">
-                    <Clock className="w-5 h-5" />
+                    <Clock className="w-5 h-5" style={{ color: 'var(--theme-accent)' }} />
                     <span className="font-medium">{t('aiInsights.travelTime')}: {Math.floor(trafficData.travelTime / 60)}h {trafficData.travelTime % 60}m</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Truck className="w-5 h-5" />
+                    <Truck className="w-5 h-5" style={{ color: 'var(--theme-accent)' }} />
                     <span className="font-medium">{t('aiInsights.speedReduction')}: {trafficData.speedReduction}%</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-base">{t('aiInsights.noTrafficData')}</p>
+              <p className="text-base" style={{ color: 'var(--theme-text-muted)' }}>{t('aiInsights.noTrafficData')}</p>
             )}
           </CardContent>
         </Card>
@@ -2136,32 +2132,38 @@ export function ContextualAIInsights() {
 
       {/* Fuel Cost Estimate — ground/auto transport only, needs elevation data */}
       {elevationAnalysis && elevationAnalysis.totalDistance > 0 && (
-        <Card className="border-2 border-teal-200">
-          <CardHeader>
+        <Card className="overflow-hidden" style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+          <div className="px-5 py-4" style={{ background: '#0B1629' }}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2">
-                <Fuel className="w-5 h-5 text-teal-600" />
-                Fuel Cost Estimate
-              </CardTitle>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(0,201,177,0.12)' }}>
+                  <Fuel className="w-5 h-5" style={{ color: '#00C9B1' }} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-semibold text-white leading-tight">Fuel Cost Estimate</h2>
+                  <p className="text-xs truncate" style={{ color: '#8BA3BE' }}>{routeData.origin} → {routeData.destination}</p>
+                </div>
+              </div>
               {/* Unit system toggle */}
-              <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1 self-start sm:self-auto">
+              <div className="flex items-center gap-1 rounded-lg p-1 self-start sm:self-auto" style={{ background: 'rgba(255,255,255,0.08)' }}>
                 <button
                   onClick={() => setUnitSystem('metric')}
-                  className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${unitSystem === 'metric' ? 'bg-white shadow text-teal-700' : 'text-gray-500 hover:text-gray-700'}`}
+                  className="px-3 py-1 rounded-md text-sm font-medium transition-colors"
+                  style={unitSystem === 'metric' ? { background: '#00C9B1', color: '#0B1629' } : { color: '#8BA3BE' }}
                 >
                   Metric (km/L)
                 </button>
                 <button
                   onClick={() => setUnitSystem('imperial')}
-                  className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${unitSystem === 'imperial' ? 'bg-white shadow text-teal-700' : 'text-gray-500 hover:text-gray-700'}`}
+                  className="px-3 py-1 rounded-md text-sm font-medium transition-colors"
+                  style={unitSystem === 'imperial' ? { background: '#00C9B1', color: '#0B1629' } : { color: '#8BA3BE' }}
                 >
                   Imperial (MPG)
                 </button>
               </div>
             </div>
-            <CardDescription className="text-base">{routeData.origin} → {routeData.destination}</CardDescription>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <CardContent className="pt-5">
             {(() => {
               const terrainMult = elevationAnalysis.terrainMultiplier ?? 1.0;
               const distKm = elevationAnalysis.totalDistance;
@@ -2215,57 +2217,73 @@ export function ContextualAIInsights() {
                 <div className="space-y-4">
                   {/* Vehicle type selector */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Vehicle Type</label>
+                    <label className="text-sm font-medium" style={{ color: 'var(--theme-text-body)' }}>Vehicle Type</label>
                     <div className="grid grid-cols-2 gap-2">
-                      {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => (
+                      {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => {
+                        const active = vehicleType === key;
+                        return (
                         <button
                           key={key}
                           onClick={() => setVehicleType(key)}
-                          className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors text-left ${
-                            vehicleType === key
-                              ? 'bg-teal-50 border-teal-400 text-teal-800'
-                              : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
-                          }`}
+                          className="px-3 py-2 rounded-lg text-sm font-medium border transition-colors text-left"
+                          style={active
+                            ? { background: 'rgba(0,201,177,0.12)', borderColor: 'var(--theme-cta)', color: 'var(--theme-cta)' }
+                            : { background: 'var(--theme-card-hover)', borderColor: 'var(--theme-border)', color: 'var(--theme-text-body)' }}
                         >
                           {vp.label}
                         </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Market switcher pills */}
-                  <div className="space-y-1">
-                    <p className="text-[11px] text-[#C4CCD6]">Select market</p>
-                    <div className="flex gap-1.5 flex-wrap">
-                      {(['US', 'EU', 'UK', 'AU'] as const).map((mktKey) => {
-                        const PILL_LABELS = { US: 'US $/gal', EU: 'EU €/L', UK: 'UK £/L', AU: 'AU A$/L' } as const;
-                        return (
-                          <button
-                            key={mktKey}
-                            onClick={() => setSelectedMarket(mktKey)}
-                            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
-                              effectiveMarket === mktKey
-                                ? 'bg-[#00C9B1] text-white border-[#00C9B1]'
-                                : 'bg-transparent text-gray-500 border-gray-300 hover:border-gray-400 hover:text-gray-700'
-                            }`}
-                          >
-                            {PILL_LABELS[mktKey]}
-                          </button>
                         );
                       })}
                     </div>
                   </div>
 
+                  {/* Market switcher pills */}
+                  <div className="space-y-1">
+                    <p className="text-[11px]" style={{ color: 'var(--theme-text-muted)' }}>Select market</p>
+                    <div className="flex gap-1.5 flex-wrap items-center">
+                      <button
+                        onClick={() => setSelectedMarket(null)}
+                        className="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors"
+                        style={selectedMarket === null
+                          ? { background: '#00C9B1', color: '#0B1629', borderColor: '#00C9B1' }
+                          : { background: 'transparent', color: 'var(--theme-text-muted)', borderColor: 'var(--theme-border)' }}
+                      >
+                        Auto
+                      </button>
+                      {(['US', 'EU', 'UK', 'AU'] as const).map((mktKey) => {
+                        const PILL_LABELS = { US: 'US $/gal', EU: 'EU €/L', UK: 'UK £/L', AU: 'AU A$/L' } as const;
+                        const active = selectedMarket === mktKey;
+                        return (
+                          <button
+                            key={mktKey}
+                            onClick={() => setSelectedMarket(mktKey)}
+                            className="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors"
+                            style={active
+                              ? { background: '#00C9B1', color: '#0B1629', borderColor: '#00C9B1' }
+                              : { background: 'transparent', color: 'var(--theme-text-muted)', borderColor: 'var(--theme-border)' }}
+                          >
+                            {PILL_LABELS[mktKey]}
+                          </button>
+                        );
+                      })}
+                      {selectedMarket === null && (
+                        <span className="text-[11px] ml-1" style={{ color: 'var(--theme-text-muted)' }}>
+                          Auto-detected: {effectiveMarket}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Fuel price row */}
                   <div className="flex items-center justify-between text-sm flex-wrap gap-2">
-                    <span className="text-gray-600">
+                    <span style={{ color: 'var(--theme-text-body)' }}>
                       {fuelPricesLoading ? (
-                        <span className="text-gray-400 italic">Loading prices…</span>
+                        <span className="italic" style={{ color: 'var(--theme-text-muted)' }}>Loading prices…</span>
                       ) : (
                         <>
-                          Current diesel: <strong>{currencySymbol}{activePricePerUnit.toFixed(2)}</strong>{priceLabel}
+                          Current diesel: <strong style={{ color: 'var(--theme-text)' }}>{currencySymbol}{activePricePerUnit.toFixed(2)}</strong>{priceLabel}
                           {!useCustomPrice && fuelPrices && (
-                            <span className="ml-1 text-xs text-gray-400">
+                            <span className="ml-1 text-xs" style={{ color: 'var(--theme-text-muted)' }}>
                               · {fuelPrices.source === 'live' ? 'Live' : fuelPrices.source === 'partial' ? 'Partial' : 'Estimate'}
                               · {new Date(fuelPrices.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
@@ -2275,7 +2293,8 @@ export function ContextualAIInsights() {
                     </span>
                     <button
                       onClick={() => setUseCustomPrice(!useCustomPrice)}
-                      className="text-xs text-teal-600 hover:text-teal-800 underline flex items-center gap-1"
+                      className="text-xs underline flex items-center gap-1"
+                      style={{ color: 'var(--theme-cta)' }}
                     >
                       <Settings2 className="w-3 h-3" />
                       {useCustomPrice ? 'Use live price' : 'Edit manually'}
@@ -2284,7 +2303,7 @@ export function ContextualAIInsights() {
 
                   {useCustomPrice && (
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-600">{currencySymbol}</span>
+                      <span className="text-sm" style={{ color: 'var(--theme-text-body)' }}>{currencySymbol}</span>
                       <input
                         type="number"
                         step="0.01"
@@ -2292,9 +2311,10 @@ export function ContextualAIInsights() {
                         value={customFuelPrice}
                         onChange={(e) => setCustomFuelPrice(e.target.value)}
                         placeholder={livePricePerUnit.toFixed(2)}
-                        className="w-28 h-8 text-sm border border-gray-300 rounded-md px-2 focus:outline-none focus:ring-1 focus:ring-teal-400"
+                        className="w-28 h-8 text-sm rounded-md px-2 focus:outline-none focus:ring-1"
+                        style={{ background: 'var(--theme-input-bg)', border: '1px solid var(--theme-border)', color: 'var(--theme-text)' }}
                       />
-                      <span className="text-sm text-gray-500">per {fuelUnit === 'gallons' ? 'gallon' : 'liter'}</span>
+                      <span className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>per {fuelUnit === 'gallons' ? 'gallon' : 'liter'}</span>
                     </div>
                   )}
 
@@ -2306,37 +2326,37 @@ export function ContextualAIInsights() {
                     </div>
                     <div className="p-4 space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Distance</span>
-                        <span className="font-medium text-gray-800">{distanceDisplay}</span>
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Distance</span>
+                        <span className="font-medium" style={{ color: 'var(--theme-text)' }}>{distanceDisplay}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Vehicle</span>
-                        <span className="font-medium text-gray-800">{profile.label}</span>
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Vehicle</span>
+                        <span className="font-medium" style={{ color: 'var(--theme-text)' }}>{profile.label}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Base efficiency</span>
-                        <span className="font-medium text-gray-800">{baseEfficiency} {efficiencyUnit}</span>
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Base efficiency</span>
+                        <span className="font-medium" style={{ color: 'var(--theme-text)' }}>{baseEfficiency} {efficiencyUnit}</span>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-gray-500">Terrain-adjusted</span>
-                        <span className={`font-medium flex items-center gap-1 ${terrainPenaltyPct >= 10 ? 'text-orange-600' : 'text-gray-800'}`}>
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Terrain-adjusted</span>
+                        <span className="font-medium flex items-center gap-1" style={{ color: terrainPenaltyPct >= 10 ? '#D85A30' : 'var(--theme-text)' }}>
                           {adjEfficiency} {efficiencyUnit}
                           {terrainPenaltyPct >= 5 && <span>⚠️</span>}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Fuel needed</span>
-                        <span className="font-medium text-gray-800">{fuelNeeded} {fuelUnit}</span>
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Fuel needed</span>
+                        <span className="font-medium" style={{ color: 'var(--theme-text)' }}>{fuelNeeded} {fuelUnit}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Price</span>
-                        <span className="font-medium text-gray-800">
+                        <span style={{ color: 'var(--theme-text-muted)' }}>Price</span>
+                        <span className="font-medium" style={{ color: 'var(--theme-text)' }}>
                           {currencySymbol}{activePricePerUnit.toFixed(2)}/{fuelUnit === 'gallons' ? 'gal' : 'L'}
-                          <span className="text-xs text-gray-400 ml-1">{useCustomPrice ? '(custom)' : '(live)'}</span>
+                          <span className="text-xs ml-1" style={{ color: 'var(--theme-text-muted)' }}>{useCustomPrice ? '(custom)' : '(live)'}</span>
                         </span>
                       </div>
-                      <div className="border-t pt-3 mt-1 flex justify-between items-center">
-                        <span className="font-bold text-gray-900 text-base">ESTIMATED COST</span>
+                      <div className="pt-3 mt-1 flex justify-between items-center" style={{ borderTop: '0.5px solid var(--theme-border)' }}>
+                        <span className="font-bold text-base" style={{ color: 'var(--theme-text)' }}>ESTIMATED COST</span>
                         <span className="font-bold text-2xl text-[#00C9B1]">{currencySymbol}{totalCost.toFixed(2)}</span>
                       </div>
                       {terrainPenaltyPct > 0 && (
@@ -2357,23 +2377,25 @@ export function ContextualAIInsights() {
       )}
 
       {/* Contextual AI Insights */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Target className="w-5 h-5 text-green-600" />
-            {t('aiInsights.smartRecommendations')}
-          </CardTitle>
-          <CardDescription>
-            {t('aiInsights.smartRecommendationsDesc')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card className="overflow-hidden" style={{ background: 'var(--theme-card)', border: '0.5px solid var(--theme-border)', borderRadius: 'var(--fm-radius-lg)' }}>
+        <div className="px-5 py-4" style={{ background: '#0B1629' }}>
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(15,110,86,0.22)' }}>
+              <Target className="w-5 h-5" style={{ color: '#34D399' }} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-white leading-tight">{t('aiInsights.smartRecommendations')}</h2>
+              <p className="text-xs truncate" style={{ color: '#8BA3BE' }}>{t('aiInsights.smartRecommendationsDesc')}</p>
+            </div>
+          </div>
+        </div>
+        <CardContent className="pt-5">
           {insightsLoading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  <div className="h-4 rounded w-3/4 mb-2" style={{ background: 'var(--theme-card-hover)' }}></div>
+                  <div className="h-3 rounded w-1/2" style={{ background: 'var(--theme-card-hover)' }}></div>
                 </div>
               ))}
             </div>
@@ -2381,9 +2403,10 @@ export function ContextualAIInsights() {
             <div className="space-y-6">
               {/* Critical Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'critical').length > 0 && (
-                <div>
-                  <h4 className="flex items-center gap-2 text-base font-semibold text-red-700 mb-4">
-                    <AlertTriangle className="w-5 h-5" />
+                <div className="pl-4" style={{ borderLeft: '2px solid #A32D2D' }}>
+                  <h4 className="flex items-center gap-2 text-base font-semibold mb-4" style={{ color: '#A32D2D' }}>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#A32D2D' }} />
+                    <AlertTriangle className="w-4 h-4" />
                     {t('aiInsights.criticalAlerts')}
                   </h4>
                   <div className="space-y-4">
@@ -2398,9 +2421,10 @@ export function ContextualAIInsights() {
 
               {/* Warning Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'warning').length > 0 && (
-                <div>
-                  <h4 className="flex items-center gap-2 text-base font-semibold text-orange-700 mb-4">
-                    <AlertTriangle className="w-5 h-5" />
+                <div className="pl-4" style={{ borderLeft: '2px solid #B87517' }}>
+                  <h4 className="flex items-center gap-2 text-base font-semibold mb-4" style={{ color: '#B87517' }}>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#B87517' }} />
+                    <AlertTriangle className="w-4 h-4" />
                     {t('aiInsights.recommendations')}
                   </h4>
                   <div className="space-y-4">
@@ -2415,9 +2439,10 @@ export function ContextualAIInsights() {
 
               {/* Info Insights */}
               {contextualInsights.insights.filter((i: ContextualInsight) => i.severity === 'info').length > 0 && (
-                <div>
-                  <h4 className="flex items-center gap-2 text-base font-semibold text-blue-700 mb-4">
-                    <CheckCircle className="w-5 h-5" />
+                <div className="pl-4" style={{ borderLeft: '2px solid #185FA5' }}>
+                  <h4 className="flex items-center gap-2 text-base font-semibold mb-4" style={{ color: '#185FA5' }}>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#185FA5' }} />
+                    <CheckCircle className="w-4 h-4" />
                     {t('aiInsights.optimizations')}
                   </h4>
                   <div className="space-y-4">
@@ -2432,9 +2457,9 @@ export function ContextualAIInsights() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <TrendingUp className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">{t('aiInsights.noInsightsTitle')}</h3>
-              <p className="text-gray-600 mb-4">{t('aiInsights.noInsightsDesc')}</p>
+              <TrendingUp className="w-12 h-12 mx-auto mb-3" style={{ color: 'var(--theme-text-muted)' }} />
+              <h3 className="text-lg font-medium mb-2" style={{ color: 'var(--theme-text)' }}>{t('aiInsights.noInsightsTitle')}</h3>
+              <p className="mb-4" style={{ color: 'var(--theme-text-body)' }}>{t('aiInsights.noInsightsDesc')}</p>
               <Button 
                 onClick={() => refreshInsights.mutate()}
                 disabled={refreshInsights.isPending}
@@ -2446,6 +2471,7 @@ export function ContextualAIInsights() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
