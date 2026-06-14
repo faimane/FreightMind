@@ -1,0 +1,287 @@
+Redesign the AI Recommendations page (ContextualAIInsights.tsx or equivalent) with a new visual layout. DO NOT add, remove, or modify any functionality, API calls, data fetching logic, or business logic. Only change the presentation layer.
+
+---
+
+## GLOBAL LAYOUT — sections in this exact order
+
+1. Page header (title + badge)
+2. Route configuration bar (compact single line)
+3. AI Route Brief ← hero section, most prominent
+4. Elevation Analysis ← dedicated full-width card
+5. Fuel Cost Estimate ← full-width with Metric/Imperial toggle
+6. Route Analysis synthesis ← timeline (if segment data exists)
+
+Weather and Traffic cards are REMOVED as standalone sections.
+Their data is absorbed into the AI Route Brief as dedicated blocks (see section 3).
+
+---
+
+## 1. ROUTE CONFIGURATION BAR
+
+Compact single-line card (background-primary, 0.5px border, border-radius-lg):
+- Fields inline: Monitor Location → Origin → Destination → Mode
+- Each field: 11px muted label above, 13px font-weight-500 value below
+- Arrow separators between fields
+- "Analyze route" button flush right: background #0B1629, color #00D4FF, 13px
+
+---
+
+## 2. EMPTY STATE
+
+When no route data is loaded, show centered empty state inside main content area:
+- Icon: cpu or trending-up (muted, 32px)
+- Title: "No insights available" (16px 500)
+- Subtitle: "Enter a route above to generate intelligent insights" (13px muted)
+- Button: "Refresh Analysis" — gradient teal #00C9B1 → blue #185FA5, white text, bolt icon
+- Do NOT render any section cards in empty state
+- Route configuration bar stays visible at all times
+
+---
+
+## 3. AI ROUTE BRIEF — HERO SECTION
+
+Most prominent card on the page. Dark navy header, 6-block grid body.
+
+### Header bar — background #0B1629
+- Left: brain icon (color #00D4FF, 20px) + title "AI Route Brief" (white, 16px 500) + subtitle "Full analysis · [transport mode] · 6 axes" (muted 11px)
+- Right: route string in #00D4FF (11px) + distance and travel time below in muted
+
+### Body — 3×2 grid (2 columns, 3 rows)
+
+Each block style:
+- background: slightly lighter than page bg (color-background-secondary equivalent in dark theme)
+- border-right: 0.5px rgba(255,255,255,0.06) — removed on even blocks
+- border-bottom: 0.5px rgba(255,255,255,0.06) — removed on last row
+- padding: 16px 18px
+
+Each block internal structure:
+1. Accent row: colored left bar (3px wide, 20px tall, border-radius 2px) + icon + block title (13px 500 white)
+2. Text body: 12px, color muted (#a0b4c8 equivalent), line-height 1.6. Important values wrapped in <strong> (white)
+3. Pills or meta row at bottom
+
+### 6 blocks in order (left→right, top→bottom):
+
+**Block 1 — Infrastructure** (accent #185FA5, icon: road, icon-color #60a8f0)
+- Content: primary road corridor, tunnel/bridge recommendations, HGV clearance details
+- Pills: route path, restriction status, tunnel name
+- Pill colors: green = no restriction, blue = road/route, amber = toll/tunnel
+
+**Block 2 — Regulatory & compliance** (accent #B87517, icon: file-certificate, icon-color #f0a030)
+- Content: license requirements, toll estimates, city restriction zones, tachograph rules
+- Pills: toll amount, city zone name, document required
+- Pill colors: amber = toll/cost, red = restriction, blue = document
+
+**Block 3 — Weather conditions** (accent #0F6E56, icon: cloud, icon-color #4dd4a8)
+- Content: pull from existing weather API data. Temperature at origin and destination. Precipitation. Visibility. Risk level.
+- If no weather data: show "Weather data unavailable for this route" in muted text. Do NOT show an empty card.
+- Meta row: origin temp, destination temp, wind speed, risk pill (green/amber/red)
+
+**Block 4 — Traffic conditions** (accent #D85A30, icon: traffic-lights, icon-color #f07070)
+- Content: pull from existing traffic API data. Traffic level (light/moderate/heavy). ETA delay. Travel time. Speed reduction.
+- If no traffic data: show "Traffic data unavailable" in muted text.
+- Meta row: travel time value, delay value, traffic level pill
+
+**Block 5 — Fuel strategy** (accent #185FA5, icon: gas-station, icon-color #60a8f0)
+- Content: estimated fuel consumption, terrain penalty percentage, total cost estimate, recommended refuel stop
+- Values: pull from existing fuel cost calculation logic already in the codebase
+- Pills: terrain penalty, refuel location, estimated total
+
+**Block 6 — Optimal timing** (accent #D85A30, icon: clock, icon-color #f07070)
+- Content: recommended departure window, arrival deadline (if city ZTL or delivery window applies), mandatory rest stop location and timing
+- Pills: teal = recommended departure, red = deadline, blue = rest stop
+
+### Pill style reference:
+- Green: background rgba(15,110,86,0.18), color #4dd4a8, border rgba(15,110,86,0.3)
+- Amber: background rgba(184,117,23,0.18), color #f0a030, border rgba(184,117,23,0.3)
+- Blue: background rgba(24,95,165,0.18), color #60a8f0, border rgba(24,95,165,0.3)
+- Red: background rgba(163,45,45,0.18), color #f07070, border rgba(163,45,45,0.3)
+- Teal: background rgba(0,201,177,0.15), color #00C9B1, border rgba(0,201,177,0.3)
+- All pills: font-size 11px, padding 3px 9px, border-radius 20px, font-weight 500, border 0.5px
+
+---
+
+## 4. ELEVATION ANALYSIS — FULL WIDTH CARD
+
+Header: background #0B1629, mountain icon (muted) + "Elevation analysis" (white 13px 500) + route + route type badge right-aligned (muted 11px)
+
+Body padding: 14px 16px
+
+### 4-stat grid (4 columns equal width):
+Each stat cell: background rgba(255,255,255,0.04), border 0.5px rgba(255,255,255,0.07), border-radius 10px, padding 10px, text-center
+- Distance: color #60a8f0 (blue)
+- Max elevation: color #c084f5 (purple)
+- Uphill gain: color #f07070 (red), prefix +
+- Downhill loss: color #4dd4a8 (green), prefix -
+Stat value: 18px 500. Label: 10px muted below.
+
+### SVG elevation profile chart (height 72px, full width):
+- viewBox="0 0 700 72" preserveAspectRatio="none"
+- Smooth polyline in #185FA5, stroke-width 1.5, stroke-linejoin round
+- Gradient fill below line: #185FA5 at 28% opacity top → 2% bottom
+- Red circle (r=3.5, fill #f07070) at peak point with label "Xm · [location]" in #f07070 font-size 9px
+- Baseline at y=70, rgba(255,255,255,0.07)
+- Location labels at bottom: origin, midpoint (Alpine/mountain section), destination — font-size 8px, rgba(255,255,255,0.25)
+- Draw curve based on actual elevation data: flat route = nearly horizontal, hilly = visible peaks
+
+### Fuel efficiency insight box:
+background rgba(255,255,255,0.04), border 0.5px rgba(255,255,255,0.07), border-radius 10px, padding 10px 14px
+- scale icon (amber #f0a030) + text from existing elevationAnalysis.fuelEfficiencyInsight field
+
+### Terrain banner:
+background rgba(0,201,177,0.08), border 0.5px rgba(0,201,177,0.25), border-radius 8px, padding 8px 12px
+- flame icon + terrain penalty text in #00C9B1 12px
+- Pull value from existing terrain multiplier calculation
+
+---
+
+## 5. FUEL COST ESTIMATE — FULL WIDTH CARD
+
+### Header bar — background #0B1629
+- Left: gas-station icon (#00C9B1 18px) + title "Fuel Cost Estimate" (white 14px 500) + route subtitle (muted 11px)
+- Right: Metric/Imperial toggle — two buttons side by side, border-radius 20px container, border 0.5px rgba(255,255,255,0.15)
+  - Inactive: transparent bg, muted text
+  - Active: background #00C9B1, color #0B1629, font-weight 500
+  - Keep existing toggle logic — only restyle
+
+### Body — 2-column layout (1fr 1fr, gap 20px), background matches dark theme
+
+**Left column — Vehicle type selector**
+Label: "Vehicle type" (11px muted)
+2×2 button grid, gap 7px:
+- Light Truck (<3.5t)
+- Medium Truck (3.5–7.5t)
+- Heavy Truck (>7.5t)
+- Van / Small Vehicle
+
+Button default: background rgba(255,255,255,0.04), border 0.5px rgba(255,255,255,0.12), color muted, 12px, border-radius 8px, padding 10px 12px, text-align left
+Button selected: border 1.5px #00C9B1, background rgba(0,201,177,0.08), color #00C9B1, font-weight 500
+Keep existing vehicle selection logic.
+
+**Right column — Market switcher + live price + breakdown**
+
+Market switcher label: "Select market" (11px muted)
+Pills row (flex, gap 6px, flex-wrap wrap):
+1. Auto pill — background #185FA5, color white, font-weight 500, globe/search icon. When active: show "Auto-detected: [COUNTRY]" as plain muted text after the pills.
+2. US $/gal
+3. EU €/L
+4. UK £/L
+5. AU A$/L
+
+Auto pill behavior: automatically detect market based on route destination country. Use existing auto-detection logic. If no logic exists: default to US for North America/Australia, EU for European destinations.
+Selected non-auto pill: background #00C9B1, color #0B1629, font-weight 500.
+Default pill: background rgba(255,255,255,0.04), border 0.5px rgba(255,255,255,0.15), muted.
+
+Live price row (flex, align-items center, gap 6px, font-size 11px):
+- Green dot (7px, background #0F6E56)
+- "Current diesel: [PRICE]/[UNIT] ([MARKET])" — price in white font-weight 500
+- Live badge: background rgba(15,110,86,0.15), color #4dd4a8, padding 2px 7px, border-radius 10px, font-size 10px, shows timestamp
+- Edit manually link flush right: color #00C9B1, edit icon + text
+
+Breakdown box (background rgba(255,255,255,0.04), border 0.5px rgba(255,255,255,0.08), border-radius 10px, padding 12px 14px):
+Title row: chart-bar icon (#00C9B1) + "FUEL COST BREAKDOWN" (10px uppercase, letter-spacing 0.07em, muted)
+Data rows (flex, space-between, font-size 12px, padding 4px 0):
+- Label: muted color
+- Value: white font-weight 500
+Rows: Distance / Vehicle / Base efficiency / Terrain-adjusted (add ⚠ amber icon if terrain penalty > 0) / Fuel needed / Price (with live badge inline)
+Divider (border-top 0.5px rgba(255,255,255,0.1)) + total row:
+- Left: "ESTIMATED COST" (12px 500 white uppercase)
+- Right: total value in #00C9B1, font-size 26px 500
+
+Below 2-column layout — terrain banner full width:
+background rgba(0,201,177,0.08), border 0.5px rgba(0,201,177,0.25), border-radius 8px, padding 9px 12px
+mountain icon + terrain penalty sentence in #00C9B1 12px
+Pull from existing terrain penalty calculation.
+
+---
+
+## 6. ROUTE ANALYSIS SYNTHESIS — TIMELINE (if segment data exists)
+
+Full-width card. Header: route icon + "Route analysis · synthesis" (white 13px 500) + right: segment count + confidence (muted 11px)
+
+Timeline rows — border-bottom 0.5px rgba(255,255,255,0.06) between each, none on last:
+Each row: icon dot (26px circle) + info column (flex 1) + impact badge
+
+Dot styles:
+- Departure: #E6F1FB bg, #185FA5 text (number "0")
+- Routing OK: #EAF3DE bg, #3B6D11 text (checkmark ✓)
+- Compliance/cost warning: #FAEEDA bg, #854F0B text (€ or !)
+- Cost summary: #E1F5EE bg, #0F6E56 text ($)
+
+Info column: title (12px 500 white) + description (11px muted, margin-top 1px)
+Impact badge right: 11px 500
+- Negative/delay: color #A32D2D
+- Positive/optimal: color #0F6E56
+- Warning/compliance: color #854F0B
+
+Populate rows from existing segment/route analysis data. Do not invent data. If no segment data, hide this section entirely.
+
+---
+
+## RESPONSIVENESS
+
+### Mobile < 768px
+- Route config bar: stack fields vertically, button full width below
+- AI Brief grid: 2 columns → 1 column (all 6 blocks stacked)
+- Brief header route string: truncate with ellipsis
+- Elevation stats: 4 columns → 2 columns
+- Fuel body: 2 columns → 1 column stacked (vehicle selector first, then market+breakdown)
+- Vehicle type grid: 2×2 → 1×4
+- Market pills: flex-wrap already handles wrapping
+- Touch targets: minimum height 40px on all buttons and pills
+
+### Tablet 768px–1024px
+- AI Brief: 2 columns maintained, reduced block padding (14px 14px)
+- Elevation stats: 4 columns maintained
+- Fuel body: 2 columns maintained, ratio 45%/55%
+- Route config: remains single row, long city names truncate
+
+### Desktop ≥ 1024px
+- Full layout as specified above
+- AI Brief: 2×3 grid equal columns
+- Elevation stats: 4 equal columns
+- Fuel body: 2 equal columns (1fr 1fr)
+
+### General rules
+- Use Tailwind responsive prefixes (sm: md: lg:) matching existing codebase patterns
+- No fixed pixel widths on cards — use % or grid/flex with minmax
+- No horizontal scroll at any breakpoint
+- Minimum font-size 11px everywhere
+- Sidebar responsiveness: do NOT modify — handled by existing app shell
+
+---
+
+## COLORS
+
+- Page bg: existing dark theme background (#0d1b2e equivalent)
+- Card bg: #111d2e
+- Header bars: #0B1629
+- Borders: 0.5px rgba(255,255,255,0.06–0.12)
+- Text primary: #ffffff
+- Text muted: #8ca0b8
+- Text body: #a0b4c8
+- Teal primary: #00C9B1
+- Teal bright: #00D4FF
+- Blue: #185FA5 / text #60a8f0
+- Green: #0F6E56 / text #4dd4a8
+- Amber: #B87517 / text #f0a030
+- Red: #A32D2D / text #f07070
+- Orange: #D85A30 / text #f09060
+- Purple (elevation): #c084f5
+
+---
+
+## WHAT NOT TO CHANGE
+
+- Do NOT modify useQuery, useEffect, fetch, or any API call
+- Do NOT change TypeScript types or interfaces
+- Do NOT change fuel cost math, terrain multipliers, elevation processing
+- Do NOT remove any data field — if shown before, must still be shown
+- Do NOT change Metric/Imperial toggle logic — only restyle
+- Do NOT change vehicle type selection logic — only restyle
+- Do NOT change market auto-detection logic if it exists — only restyle
+- Do NOT change routing, auth, or non-UI code
+- Page must remain fully functional after this redesign
+
+---
+
+After all changes: run `npm run build`. Fix any TypeScript errors. Page must render correctly at all breakpoints with real route data.
