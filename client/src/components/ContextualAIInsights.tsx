@@ -1210,18 +1210,44 @@ export function ContextualAIInsights() {
     return { ...map[kind], fontSize: '11px', padding: '3px 9px', borderRadius: '20px', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' };
   };
 
-  // AI analysis: backend prompt emits ordered paragraphs (§1 Infra, §2 Regulatory, §3 Fuel, §4 Timing, §5 Market, §6 Risks)
-  const analysisParas: string[] = routeAnalysis?.analysis
-    ? routeAnalysis.analysis
+  // AI analysis: parse labeled sections from raw text.
+  // Supports "Label::" (primary), "**Label**:" (markdown bold), and "Label:" (single colon).
+  // Falls back to paragraph-position order when no labels are found.
+  const _analysisText: string = routeAnalysis?.analysis || '';
+  const _ALL_LABELS = ['Infrastructure', 'Regulatory', 'Fuel Strategy', 'Weather', 'Traffic', 'Optimal Timing'];
+  // Regex that matches any label delimiter variant at a line start
+  const _LABEL_RE = new RegExp(
+    `(?:^|\\n)[ \\t]*(?:\\*{1,2})?` +
+    `(${_ALL_LABELS.map(l => l.replace(/\s+/g, '[\\s_-]+')).join('|')})` +
+    `(?:\\*{1,2})?[ \\t]*:{1,2}[ \\t]*`,
+    'gi'
+  );
+  const _sectionMap: Record<string, string> = {};
+  const _labeledParts = _analysisText.split(_LABEL_RE).map((s: string) => s.trim());
+  // split with capturing group → [prelude, label1, content1, label2, content2, …]
+  if (_labeledParts.length > 1) {
+    for (let _i = 1; _i < _labeledParts.length; _i += 2) {
+      const _key = (_labeledParts[_i] || '').toLowerCase().replace(/[\s_-]+/g, '_');
+      const _val = (_labeledParts[_i + 1] || '').trim();
+      if (_key && _val) _sectionMap[_key] = _val;
+    }
+  }
+  const _hasLabels = Object.keys(_sectionMap).length >= 2;
+  const _getSec = (lbl: string) => _sectionMap[lbl.toLowerCase().replace(/[\s_-]+/g, '_')] || '';
+  // Position-based fallback (AI omitted labels — split on double-newline)
+  const _fallbackParas: string[] = _analysisText
+    ? _analysisText
         .split('\n\n')
         .map((p: string) => p.trim().replace(/^(?:§\s*)?\d+[.):]\s*/, '').replace(/^\*\*([^*]+)\*\*[:\-\s]*/, '$1: ').trim())
         .filter(Boolean)
     : [];
-  const joinParas = (...idx: number[]) => idx.map(i => analysisParas[i]).filter(Boolean).join('\n\n');
-  const briefInfra = analysisParas[0] || '';
-  const briefRegulatory = analysisParas[1] || '';
-  const briefFuelText = joinParas(2, 4);
-  const briefTimingText = analysisParas.length > 4 ? joinParas(3, 5, 6, 7) : (analysisParas[3] || '');
+  const briefInfra      = _hasLabels ? _getSec('infrastructure')  : (_fallbackParas[0] || '');
+  const briefRegulatory = _hasLabels ? _getSec('regulatory')       : (_fallbackParas[1] || '');
+  const briefFuelText   = _hasLabels ? _getSec('fuel_strategy')    : [_fallbackParas[2], _fallbackParas[4]].filter(Boolean).join('\n\n');
+  const briefTimingText = _hasLabels ? _getSec('optimal_timing')
+    : (_fallbackParas.length > 4
+        ? [_fallbackParas[3], _fallbackParas[5], _fallbackParas[6], _fallbackParas[7]].filter(Boolean).join('\n\n')
+        : (_fallbackParas[3] || ''));
 
   // Lifted fuel calculation (math identical to prior in-card IIFE) so AI Brief + Fuel card share it
   const fuel = (elevationAnalysis && elevationAnalysis.totalDistance > 0) ? (() => {
