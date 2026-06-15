@@ -1,0 +1,27 @@
+In the AI Recommendations page (ContextualAIInsights.tsx or equivalent), remove the following UI sections completely from the rendered output:
+
+1. The "Additional smart recommendations" section (header with the target/crosshair icon, subtitle "AI-optimized suggestions for your route")
+2. The "Recommendations" subsection inside it (orange dot + warning triangle + "Recommendations" label, with the amber left border)
+3. All recommendation alert cards inside that section:
+   - "Traffic congestion detected on route" cards (TRAFFIC badge, impact/ETA/confidence rows, "View Route" button)
+   - "Weather conditions affecting route" cards (WEATHER badge, impact/ETA/confidence rows, "View Route" button)
+   - Any other alert cards rendered inside this same section (OPTIMIZATION badge, etc.)
+4. The "Optimisations" subsection (teal dot + checkmark icon + "Optimisations"/"Optimizations" label) and all cards inside it
+
+## HOW TO REMOVE SAFELY
+
+- Do NOT delete any data fetching logic, useQuery hooks, API calls, or data processing functions that feed these sections — only remove the JSX rendering of these specific UI blocks
+- Do NOT delete any TypeScript types, interfaces, or utility functions
+- Do NOT remove any other section on the page (AI Brief, Elevation, Fuel Cost, Route Analysis timeline, Weather card, Traffic card)
+- Search for the JSX that renders these specific section headers and their children, then wrap the entire block in {false && (...)} or delete only the JSX return block — whichever approach causes zero TypeScript errors
+- If these sections are rendered via a .map() over a recommendations array, wrap the entire .map() block in {false && (...)} — do NOT delete the array or its data source
+- If these sections are inside a conditional like {data && <Section />}, change it to {false && <Section />} — do not touch the data variable
+- Preserve all imports even if they appear unused after removal — removing imports can cause other components to break if they are re-exported
+
+## VERIFICATION
+
+After removal:
+1. Run npm run build — zero TypeScript errors expected
+2. The page must still render: route config bar, AI Route Brief (6 blocks), Elevation Analysis, Fuel Cost Estimate, Route Analysis timeline
+3. No console errors related to undefined variables or missing components
+4. The removed sections must simply not appear in the DOM — no empty containers, no blank space where they were
