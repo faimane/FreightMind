@@ -1,0 +1,3 @@
+- [Theme CSS variables](theme-css-vars.md) — sidebar and nav must use CSS vars (--theme-*) not hardcoded dark hex colors; bracket notation works in Tailwind JIT.
+- [Translation key structure](translation-keys.md) — dashboard.metrics, dashboard.insights, dashboard.activities, dashboard.quickActionLabels subsections added; aiInsights section has 134+ keys.
+- [ContextualAIInsights dark palette](contextual-insights-palette.md) — component intentionally uses fixed dark palette via C.* constants; strings inside still need t() wrapping.

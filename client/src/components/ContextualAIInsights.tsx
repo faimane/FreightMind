@@ -1470,7 +1470,7 @@ export function ContextualAIInsights() {
                 style={{ background: 'linear-gradient(135deg, #00C9B1 0%, #185FA5 100%)', color: '#fff' }}
               >
                 <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-                Analyze route
+                {t('aiInsights.analyzeRoute')}
               </button>
             </div>
           </div>
@@ -1591,9 +1591,9 @@ export function ContextualAIInsights() {
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'rgba(0,212,255,0.08)', border: `0.5px solid ${C.borderStrong}` }}>
             <TrendingUp className="w-8 h-8" style={{ color: C.textMuted }} />
           </div>
-          <h2 className="text-base font-medium mb-2" style={{ color: C.textPrimary }}>No insights available</h2>
+          <h2 className="text-base font-medium mb-2" style={{ color: C.textPrimary }}>{t('aiInsights.noInsightsAvailable')}</h2>
           <p className="text-[13px] max-w-md mb-6" style={{ color: C.textMuted }}>
-            Enter a route above to generate intelligent insights
+            {t('aiInsights.enterRouteToGenerate')}
           </p>
           <button
             onClick={() => refreshInsights.mutate()}
@@ -1602,7 +1602,7 @@ export function ContextualAIInsights() {
             style={{ background: 'linear-gradient(135deg, #00C9B1 0%, #185FA5 100%)' }}
           >
             <Zap className="w-4 h-4" />
-            Refresh Analysis
+            {t('aiInsights.refreshAnalysisBtn')}
           </button>
         </div>
       )}
@@ -1751,11 +1751,11 @@ export function ContextualAIInsights() {
                 {fuel && (
                   <div className="flex items-center gap-5 mt-2.5 pt-2.5" style={{ borderTop: `0.5px solid ${C.borderFaint}` }}>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>Est. fuel cost</div>
+                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>{t('aiInsights.estFuelCost')}</div>
                       <div className="text-[15px] font-bold" style={{ color: C.greenText }}>{fuel.currencySymbol}{fuel.totalCost.toLocaleString()}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>Terrain penalty</div>
+                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>{t('aiInsights.terrainPenalty')}</div>
                       <div className="text-[15px] font-bold" style={{ color: fuel.terrainPenaltyPct > 0 ? C.amberText : C.greenText }}>+{fuel.terrainPenaltyPct}%</div>
                     </div>
                   </div>
@@ -2060,11 +2060,11 @@ export function ContextualAIInsights() {
                     <div className="rounded-lg p-3 text-center" style={{ background: 'rgba(255,255,255,0.03)', border: `0.5px solid ${C.borderFaint}` }}>
                       <div className="text-lg font-bold" style={{ color: C.blueText }}>{distance ? `${distance}` : '...'} km</div>
                       <div className="text-xs mt-1" style={{ color: C.textMuted }}>{t('aiInsights.distance')}</div>
-                      <div className="text-[10px] mt-0.5" style={{ color: C.textMuted }}>Driving route</div>
+                      <div className="text-[10px] mt-0.5" style={{ color: C.textMuted }}>{t('aiInsights.drivingRoute')}</div>
                     </div>
                     <div className="rounded-lg p-3 text-center" style={{ background: 'rgba(255,255,255,0.03)', border: `0.5px solid ${C.borderFaint}` }}>
                       <div className="text-lg font-bold" style={{ color: C.purple }}>{maxEl != null ? `${maxEl} m` : '...'}</div>
-                      <div className="text-xs mt-1" style={{ color: C.textMuted }}>Max Elevation</div>
+                      <div className="text-xs mt-1" style={{ color: C.textMuted }}>{t('aiInsights.maxElevation')}</div>
                     </div>
                     <div className="rounded-lg p-3 text-center" style={{ background: 'rgba(255,255,255,0.03)', border: `0.5px solid ${C.borderFaint}` }}>
                       <div className="text-lg font-bold" style={{ color: C.redText }}>+{gain} m</div>
@@ -2139,7 +2139,7 @@ export function ContextualAIInsights() {
                   <Fuel className="w-5 h-5" style={{ color: C.teal }} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-[15px] font-semibold leading-tight" style={{ color: C.textPrimary }}>Fuel Cost Estimate</h2>
+                  <h2 className="text-[15px] font-semibold leading-tight" style={{ color: C.textPrimary }}>{t('aiInsights.fuelCostEstimate')}</h2>
                   <p className="text-xs truncate" style={{ color: C.textMuted }}>{routeData.origin} → {routeData.destination}</p>
                 </div>
               </div>
@@ -2166,7 +2166,7 @@ export function ContextualAIInsights() {
             <div className="grid lg:grid-cols-2 gap-5">
               {/* Left column: vehicle type selector */}
               <div>
-                <label className="text-[11px]" style={{ color: C.textMuted }}>Vehicle type</label>
+                <label className="text-[11px]" style={{ color: C.textMuted }}>{t('aiInsights.vehicleTypeLabel')}</label>
                 <div className="grid grid-cols-2 gap-[7px] mt-2">
                   {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => {
                     const active = vehicleType === key;
@@ -2190,7 +2190,7 @@ export function ContextualAIInsights() {
               <div className="space-y-3">
                 {/* Market switcher */}
                 <div>
-                  <p className="text-[11px] mb-2" style={{ color: C.textMuted }}>Select market</p>
+                  <p className="text-[11px] mb-2" style={{ color: C.textMuted }}>{t('aiInsights.selectMarket')}</p>
                   <div className="flex gap-1.5 flex-wrap items-center">
                     <button
                       onClick={() => setSelectedMarket(null)}
@@ -2199,7 +2199,7 @@ export function ContextualAIInsights() {
                         ? { background: C.blue, color: C.textPrimary, borderColor: C.blue, fontWeight: 500 }
                         : { background: 'rgba(255,255,255,0.04)', color: C.textMuted, border: `0.5px solid rgba(255,255,255,0.15)` }}
                     >
-                      Auto
+                      {t('aiInsights.autoLabel')}
                     </button>
                     {(['US', 'EU', 'UK', 'AU'] as const).map((mktKey) => {
                       const PILL_LABELS = { US: 'US $/gal', EU: 'EU €/L', UK: 'UK £/L', AU: 'AU A$/L' } as const;
@@ -2219,7 +2219,7 @@ export function ContextualAIInsights() {
                     })}
                     {selectedMarket === null && (
                       <span className="text-[11px] ml-1" style={{ color: C.textMuted }}>
-                        Auto-detected: {fuel.effectiveMarket}
+                        {t('aiInsights.autoDetected')}: {fuel.effectiveMarket}
                       </span>
                     )}
                   </div>
@@ -2278,7 +2278,7 @@ export function ContextualAIInsights() {
                 <div className="rounded-[10px] p-[12px_14px] text-[12px]" style={{ background: 'rgba(255,255,255,0.04)', border: `0.5px solid rgba(255,255,255,0.08)` }}>
                   <div className="flex items-center gap-1.5 mb-3">
                     <Gauge className="w-3.5 h-3.5" style={{ color: C.teal }} />
-                    <span className="text-[10px] uppercase tracking-[0.07em]" style={{ color: C.textMuted }}>Fuel Cost Breakdown</span>
+                    <span className="text-[10px] uppercase tracking-[0.07em]" style={{ color: C.textMuted }}>{t('aiInsights.fuelCostBreakdown')}</span>
                   </div>
                   <div className="space-y-[4px]">
                     <div className="flex justify-between py-[4px]">
@@ -2301,7 +2301,7 @@ export function ContextualAIInsights() {
                       </span>
                     </div>
                     <div className="flex justify-between py-[4px]">
-                      <span style={{ color: C.textMuted }}>Fuel needed</span>
+                      <span style={{ color: C.textMuted }}>{t('aiInsights.fuelNeeded')}</span>
                       <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.fuelNeeded} {fuel.fuelUnit}</span>
                     </div>
                     <div className="flex justify-between items-center py-[4px]">
@@ -2313,7 +2313,7 @@ export function ContextualAIInsights() {
                     </div>
                   </div>
                   <div className="flex justify-between items-center pt-3 mt-1" style={{ borderTop: `0.5px solid rgba(255,255,255,0.1)` }}>
-                    <span className="text-[12px] font-medium uppercase" style={{ color: C.textPrimary }}>Estimated Cost</span>
+                    <span className="text-[12px] font-medium uppercase" style={{ color: C.textPrimary }}>{t('aiInsights.estimatedCostLabel')}</span>
                     <span className="font-medium" style={{ color: C.teal, fontSize: '26px' }}>{fuel.currencySymbol}{fuel.totalCost.toFixed(2)}</span>
                   </div>
                 </div>
@@ -2330,7 +2330,7 @@ export function ContextualAIInsights() {
                 <div className="rounded-lg px-4 py-3 mt-4 flex items-center gap-3" style={{ background: bg, border: `0.5px solid ${bd}` }}>
                   <TrendingUp className="w-5 h-5 shrink-0" style={{ color: tone }} />
                   <p className="text-[12.5px] font-medium" style={{ color: C.textBody }}>
-                    <strong style={{ color: tone }}>Terrain penalty: +{pct}% fuel usage</strong>
+                    <strong style={{ color: tone }}>{t('aiInsights.terrainPenalty')}: +{pct}% fuel usage</strong>
                     {pct >= 20 && ' — steep mountain route'}
                     {pct >= 10 && pct < 20 && ' — hilly route'}
                     {pct > 0 && pct < 10 && ' — mild hills'}
@@ -2351,7 +2351,7 @@ export function ContextualAIInsights() {
                 <Route className="w-5 h-5" style={{ color: C.tealBright }} />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[15px] font-semibold leading-tight" style={{ color: C.textPrimary }}>Route Synthesis</h2>
+                <h2 className="text-[15px] font-semibold leading-tight" style={{ color: C.textPrimary }}>{t('aiInsights.routeSynthesis')}</h2>
                 <p className="text-xs truncate" style={{ color: C.textMuted }}>{segmentCount} checkpoints{segmentConfidence != null ? ` · ${Math.min(Math.round(segmentConfidence <= 1 ? segmentConfidence * 100 : segmentConfidence), 100)}% confidence` : ''} · {routeData.origin} → {routeData.destination}</p>
               </div>
             </div>
@@ -2368,7 +2368,7 @@ export function ContextualAIInsights() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,201,177,0.15)', color: C.teal }}>0 km</span>
-                  <span className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Departure · {routeData.origin}</span>
+                  <span className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>{t('aiInsights.departureDot')} · {routeData.origin}</span>
                 </div>
               </div>
 
@@ -2427,20 +2427,20 @@ export function ContextualAIInsights() {
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(15,110,86,0.18)', color: C.greenText }}>
                     {fuel ? `${fuel.distKm} km` : 'Arrival'}
                   </span>
-                  <span className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Arrival · {routeData.destination}</span>
+                  <span className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>{t('aiInsights.arrivalDot')} · {routeData.destination}</span>
                 </div>
                 {fuel && (
                   <div className="mt-2 rounded-lg p-3 flex items-center gap-5 flex-wrap" style={{ background: 'rgba(0,201,177,0.06)', border: `0.5px solid ${C.borderFaint}` }}>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>Est. fuel cost</div>
+                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>{t('aiInsights.estFuelCost')}</div>
                       <div className="text-[15px] font-bold" style={{ color: C.teal }}>{fuel.currencySymbol}{fuel.totalCost.toLocaleString()}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>Fuel needed</div>
+                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>{t('aiInsights.fuelNeeded')}</div>
                       <div className="text-[15px] font-bold" style={{ color: C.textPrimary }}>{fuel.fuelNeeded} {fuel.fuelUnit}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>Terrain penalty</div>
+                      <div className="text-[10px] uppercase tracking-wide" style={{ color: C.textMuted }}>{t('aiInsights.terrainPenalty')}</div>
                       <div className="text-[15px] font-bold" style={{ color: fuel.terrainPenaltyPct > 0 ? C.amberText : C.greenText }}>+{fuel.terrainPenaltyPct}%</div>
                     </div>
                   </div>

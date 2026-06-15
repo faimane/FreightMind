@@ -26,21 +26,22 @@ import {
 } from 'lucide-react';
 
 function QuickActionsCard() {
+  const { t } = useTranslation();
   const actions = [
-    { label: 'New Shipment', icon: Package, href: '/shipments', color: 'text-blue-400', bg: 'bg-blue-500/10 hover:bg-blue-500/20' },
-    { label: 'Fleet View', icon: Truck, href: '/fleet', color: 'text-orange-400', bg: 'bg-orange-500/10 hover:bg-orange-500/20' },
-    { label: 'AI Insights', icon: Brain, href: '/contextual-insights', color: 'text-cyan-400', bg: 'bg-cyan-500/10 hover:bg-cyan-500/20' },
-    { label: 'Customers', icon: Users, href: '/customers', color: 'text-emerald-400', bg: 'bg-emerald-500/10 hover:bg-emerald-500/20' },
+    { label: t('dashboard.quickActionLabels.newShipment'), icon: Package, href: '/shipments', color: 'text-blue-400', bg: 'bg-blue-500/10 hover:bg-blue-500/20' },
+    { label: t('dashboard.quickActionLabels.fleetView'), icon: Truck, href: '/fleet', color: 'text-orange-400', bg: 'bg-orange-500/10 hover:bg-orange-500/20' },
+    { label: t('dashboard.quickActionLabels.aiInsights'), icon: Brain, href: '/contextual-insights', color: 'text-cyan-400', bg: 'bg-cyan-500/10 hover:bg-cyan-500/20' },
+    { label: t('dashboard.quickActionLabels.customers'), icon: Users, href: '/customers', color: 'text-emerald-400', bg: 'bg-emerald-500/10 hover:bg-emerald-500/20' },
   ];
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 h-full">
+    <div className="rounded-xl border p-5 h-full" style={{ background: 'var(--theme-card)', borderColor: 'var(--theme-border)' }}>
       <div className="flex items-center gap-2 mb-4">
         <div className="w-8 h-8 rounded-lg bg-[#00C9B1]/10 flex items-center justify-center">
           <Zap className="w-4 h-4 text-[#00C9B1]" />
         </div>
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-medium">Quick Actions</p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Jump to key sections</p>
+          <p className="text-xs uppercase tracking-wider font-medium" style={{ color: 'var(--theme-text-muted)' }}>{t('dashboard.quickActions')}</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--theme-text-muted)' }}>{t('dashboard.quickActionsDesc')}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -192,7 +193,7 @@ export function Dashboard() {
       {!metricsLoading && !realMetrics?.totalShipments && (
         <div className="mb-2 p-4 rounded-lg border border-teal-800 bg-teal-900/20">
           <p className="text-teal-400 text-sm text-center">
-            🚛 Welcome to FreightMind — Add your first truck to see live statistics
+            🚛 {t('dashboard.welcomeMessage')}
           </p>
         </div>
       )}
@@ -204,7 +205,7 @@ export function Dashboard() {
             {t('dashboard.title', 'Real-Time Business Dashboard')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Live metrics and KPIs from your logistics operations
+            {t('dashboard.subtitle')}
           </p>
         </div>
         
@@ -216,7 +217,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Total Shipments
+              {t('dashboard.metrics.totalShipments')}
             </CardTitle>
             <Package className="h-4 w-4 text-blue-600" />
           </CardHeader>
@@ -238,9 +239,9 @@ export function Dashboard() {
                   </>
                 )
               ) : (
-                <span className="text-gray-500">No change</span>
+                <span className="text-gray-500">{t('dashboard.metrics.noChange')}</span>
               )}
-              <span className="text-gray-500">vs last month</span>
+              <span className="text-gray-500">{t('dashboard.metrics.vsLastMonth')}</span>
             </div>
           </CardContent>
         </Card>
@@ -249,7 +250,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Active Shipments
+              {t('dashboard.metrics.activeShipments')}
             </CardTitle>
             <Activity className="h-4 w-4 text-orange-600" />
           </CardHeader>
@@ -258,7 +259,7 @@ export function Dashboard() {
               {realMetrics?.activeShipments?.toLocaleString() || '0'}
             </div>
             <div className="text-xs text-gray-500">
-              Currently in transit
+              {t('dashboard.metrics.currentlyInTransit')}
             </div>
           </CardContent>
         </Card>
@@ -267,7 +268,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Total Revenue
+              {t('dashboard.metrics.totalRevenue')}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -276,7 +277,7 @@ export function Dashboard() {
               ${realMetrics?.totalRevenue?.toLocaleString() || '0'}
             </div>
             <div className="text-xs text-gray-500">
-              Recent: ${realMetrics?.recentRevenue?.toLocaleString() || '0'}
+              {t('dashboard.metrics.recentLabel')}: ${realMetrics?.recentRevenue?.toLocaleString() || '0'}
             </div>
           </CardContent>
         </Card>
@@ -285,7 +286,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              On-Time Delivery
+              {t('dashboard.metrics.onTimeDelivery')}
             </CardTitle>
             <Clock className="h-4 w-4 text-purple-600" />
           </CardHeader>
@@ -294,7 +295,7 @@ export function Dashboard() {
               {realMetrics?.onTimeDeliveryRate?.toFixed(1) || '0.0'}%
             </div>
             <div className="text-xs text-gray-500">
-              Avg: {realMetrics?.avgDeliveryTime || '0'} days
+              {t('dashboard.metrics.avgDeliveryTime')}: {realMetrics?.avgDeliveryTime || '0'} {t('dashboard.metrics.days')}
             </div>
           </CardContent>
         </Card>
@@ -303,7 +304,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Total Customers
+              {t('dashboard.metrics.totalCustomers')}
             </CardTitle>
             <Users className="h-4 w-4 text-cyan-600" />
           </CardHeader>
@@ -312,7 +313,7 @@ export function Dashboard() {
               {realMetrics?.totalCustomers?.toLocaleString() || '0'}
             </div>
             <div className="text-xs text-gray-500">
-              Active accounts
+              {t('dashboard.metrics.activeAccounts')}
             </div>
           </CardContent>
         </Card>
@@ -321,7 +322,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Fleet Size
+              {t('dashboard.metrics.fleetSize')}
             </CardTitle>
             <Truck className="h-4 w-4 text-red-600" />
           </CardHeader>
@@ -330,7 +331,7 @@ export function Dashboard() {
               {realMetrics?.totalVehicles?.toLocaleString() || '0'}
             </div>
             <div className="text-xs text-gray-500">
-              Vehicles managed
+              {t('dashboard.metrics.vehiclesManaged')}
             </div>
           </CardContent>
         </Card>
@@ -339,7 +340,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Transport Mix
+              {t('dashboard.metrics.transportMix')}
             </CardTitle>
             <BarChart3 className="h-4 w-4 text-indigo-600" />
           </CardHeader>
@@ -347,19 +348,19 @@ export function Dashboard() {
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-1">
-                  <Truck className="h-3 w-3" /> Ground
+                  <Truck className="h-3 w-3" /> {t('dashboard.metrics.groundTransport')}
                 </span>
                 <span className="font-medium">{realMetrics?.transportModes?.ground || 0}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-1">
-                  <Plane className="h-3 w-3" /> Air
+                  <Plane className="h-3 w-3" /> {t('dashboard.metrics.airTransport')}
                 </span>
                 <span className="font-medium">{realMetrics?.transportModes?.air || 0}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="flex items-center gap-1">
-                  <Ship className="h-3 w-3" /> Sea
+                  <Ship className="h-3 w-3" /> {t('dashboard.metrics.seaTransport')}
                 </span>
                 <span className="font-medium">{realMetrics?.transportModes?.sea || 0}</span>
               </div>
@@ -371,7 +372,7 @@ export function Dashboard() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              Completed Shipments
+              {t('dashboard.metrics.completedShipments')}
             </CardTitle>
             <CheckCircle className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -380,7 +381,7 @@ export function Dashboard() {
               {realMetrics?.completedShipments?.toLocaleString() || '0'}
             </div>
             <div className="text-xs text-gray-500">
-              Successfully delivered
+              {t('dashboard.metrics.successfullyDelivered')}
             </div>
           </CardContent>
         </Card>
@@ -399,10 +400,10 @@ export function Dashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5" />
-                Real-Time Business Insights
+                {t('dashboard.insights.title')}
               </CardTitle>
               <CardDescription>
-                Live analytics based on your actual business data
+                {t('dashboard.insights.description')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -412,7 +413,7 @@ export function Dashboard() {
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle className="h-4 w-4 text-green-600" />
                     <span className="font-medium text-green-800 dark:text-green-400">
-                      {realMetrics?.totalShipments && realMetrics.totalShipments > 0 ? 'Active Operations' : 'Ready to Start'}
+                      {realMetrics?.totalShipments && realMetrics.totalShipments > 0 ? t('dashboard.insights.activeOperations') : t('dashboard.insights.readyToStart')}
                     </span>
                   </div>
                   <p className="text-sm text-green-700 dark:text-green-300">
@@ -427,7 +428,7 @@ export function Dashboard() {
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
                     <DollarSign className="h-4 w-4 text-blue-600" />
-                    <span className="font-medium text-blue-800 dark:text-blue-400">Revenue Tracking</span>
+                    <span className="font-medium text-blue-800 dark:text-blue-400">{t('dashboard.insights.revenueTracking')}</span>
                   </div>
                   <p className="text-sm text-blue-700 dark:text-blue-300">
                     {realMetrics?.totalRevenue && realMetrics.totalRevenue > 0
@@ -441,7 +442,7 @@ export function Dashboard() {
                 <div className="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
                     <Truck className="h-4 w-4 text-purple-600" />
-                    <span className="font-medium text-purple-800 dark:text-purple-400">Fleet Management</span>
+                    <span className="font-medium text-purple-800 dark:text-purple-400">{t('dashboard.insights.fleetManagement')}</span>
                   </div>
                   <p className="text-sm text-purple-700 dark:text-purple-300">
                     {realMetrics?.totalVehicles && realMetrics.totalVehicles > 0
@@ -455,7 +456,7 @@ export function Dashboard() {
                 <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
                     <Users className="h-4 w-4 text-orange-600" />
-                    <span className="font-medium text-orange-800 dark:text-orange-400">Customer Growth</span>
+                    <span className="font-medium text-orange-800 dark:text-orange-400">{t('dashboard.insights.customerGrowth')}</span>
                   </div>
                   <p className="text-sm text-orange-700 dark:text-orange-300">
                     {realMetrics?.totalCustomers && realMetrics.totalCustomers > 0
@@ -475,10 +476,10 @@ export function Dashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="h-5 w-5" />
-            Recent Activities
+            {t('dashboard.activities.title')}
           </CardTitle>
           <CardDescription>
-            Latest system activities and updates
+            {t('dashboard.activities.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -519,8 +520,8 @@ export function Dashboard() {
             ) : (
               <div className="text-center py-8 text-gray-500">
                 <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p>No recent activities</p>
-                <p className="text-xs">Start creating shipments to see activity here</p>
+                <p>{t('dashboard.activities.noActivities')}</p>
+                <p className="text-xs">{t('dashboard.activities.noActivitiesDesc')}</p>
               </div>
             )}
           </div>

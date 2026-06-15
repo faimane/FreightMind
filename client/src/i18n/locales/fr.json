@@ -12,9 +12,11 @@
     "analytics": "Analyses",
     "recommendations": "Recommandations IA",
     "billing": "Facturation",
+    "subscription": "Plans d'abonnement",
     "settings": "Paramètres",
     "profile": "Profil",
-    "logout": "Déconnexion"
+    "logout": "Déconnexion",
+    "accountSection": "COMPTE"
   },
   "auth": {
     "platformDescription": "Plateforme de Gestion Logistique Intelligente",
@@ -87,7 +89,20 @@
       "customersDescription": "Clients avec expéditions actives",
       "onTimeDescription": "Pourcentage de livraisons à temps",
       "vsPreviousPeriod": "vs période précédente",
-      "progressToTarget": "Progression vers l'objectif"
+      "progressToTarget": "Progression vers l'objectif",
+      "completedShipments": "Expéditions terminées",
+      "transportMix": "Modes de transport",
+      "fleetSize": "Taille de la flotte",
+      "currentlyInTransit": "En transit",
+      "vsLastMonth": "vs mois dernier",
+      "noChange": "Aucun changement",
+      "activeAccounts": "Comptes actifs",
+      "vehiclesManaged": "Véhicules gérés",
+      "successfullyDelivered": "Livré avec succès",
+      "recentLabel": "Récent",
+      "groundTransport": "Terrestre",
+      "airTransport": "Aérien",
+      "seaTransport": "Maritime"
     },
     "charts": {
       "revenueTrend": "Tendance des revenus",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "Distribution des expéditions",
       "shipmentDescription": "Répartition actuelle du statut des expéditions",
       "revenue": "Revenus"
+    },
+    "quickActionsDesc": "Accéder aux sections clés",
+    "subtitle": "Métriques et KPI en direct de vos opérations logistiques",
+    "welcomeMessage": "Bienvenue sur FreightMind — Ajoutez votre premier camion pour voir les statistiques en direct",
+    "insights": {
+      "title": "Aperçus commerciaux en temps réel",
+      "description": "Analyses en direct basées sur vos données commerciales réelles",
+      "activeOperations": "Opérations actives",
+      "readyToStart": "Prêt à démarrer",
+      "revenueTracking": "Suivi des revenus",
+      "fleetManagement": "Gestion de flotte",
+      "customerGrowth": "Croissance client"
+    },
+    "activities": {
+      "title": "Activités récentes",
+      "description": "Dernières activités système et mises à jour",
+      "noActivities": "Aucune activité récente",
+      "noActivitiesDesc": "Commencez à créer des expéditions pour voir l'activité ici"
+    },
+    "quickActionLabels": {
+      "newShipment": "Nouvelle expédition",
+      "fleetView": "Vue flotte",
+      "aiInsights": "Aperçus IA",
+      "customers": "Clients"
     }
   },
   "shipments": {
@@ -1072,7 +1111,33 @@
     "sustainability": "Métriques de Durabilité",
     "futureDatePlanning": "Planification de Date Future",
     "optional": "Optionnel",
-    "futureDateDesc": "Sélectionnez une date pour les prévisions météo (jusqu'à 5 jours à l'avance)"
+    "futureDateDesc": "Sélectionnez une date pour les prévisions météo (jusqu'à 5 jours à l'avance)",
+    "cargoWeight": "Poids de la cargaison (kg)",
+    "calculatingCost": "Calcul du coût et de l'empreinte carbone...",
+    "forecastMode": "Mode Prévision",
+    "planningFor": "Planification pour",
+    "clearDate": "Effacer la date",
+    "additionalRecommendations": "Recommandations intelligentes supplémentaires",
+    "analyzeRoute": "Analyser l'itinéraire",
+    "selectMarket": "Sélectionner le marché",
+    "fuelCostBreakdown": "Détail du coût de carburant",
+    "fuelCostEstimate": "Estimation du coût de carburant",
+    "estimatedCostLabel": "Coût estimé",
+    "autoDetected": "Détecté automatiquement",
+    "drivingRoute": "Itinéraire routier",
+    "maxElevation": "Altitude maximale",
+    "routeSynthesis": "Synthèse de l'itinéraire",
+    "departureDot": "Départ",
+    "arrivalDot": "Arrivée",
+    "estFuelCost": "Coût carburant est.",
+    "fuelNeeded": "Carburant nécessaire",
+    "terrainPenalty": "Pénalité de terrain",
+    "noInsightsAvailable": "Aucun aperçu disponible",
+    "enterRouteToGenerate": "Saisissez un itinéraire ci-dessus pour générer des aperçus intelligents",
+    "refreshAnalysisBtn": "Actualiser l'analyse",
+    "terrainMultiplier": "Multiplicateur de terrain",
+    "vehicleTypeLabel": "Type de véhicule",
+    "autoLabel": "Auto"
   },
   "shipment": {
     "createShipment": "Créer Expédition",

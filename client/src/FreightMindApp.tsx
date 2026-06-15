@@ -107,8 +107,8 @@ function BottomNav() {
             onClick={() => setLocation(item.path)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
               isActive
-                ? 'text-[#00D4FF]'
-                : 'text-[#8BA3BE] hover:text-white'
+                ? 'text-[var(--theme-accent)]'
+                : 'text-[var(--theme-text-body)] hover:text-white'
             }`}
             aria-label={item.label}
           >
@@ -146,7 +146,7 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
 
   const accountMenu = [
     { label: t('navigation.billing'), icon: <CreditCard size={20} />, path: "/billing", color: "text-green-600" },
-    { label: 'Subscription', icon: <Star size={20} />, path: "/subscription", color: "text-blue-600" },
+    { label: t('navigation.subscription'), icon: <Star size={20} />, path: "/subscription", color: "text-blue-600" },
     { label: t('navigation.settings'), icon: <Settings size={20} />, path: "/settings", color: "text-gray-600" },
   ];
 
@@ -193,14 +193,14 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                 title={item.label}
                 className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isLocked
-                    ? 'text-[#4A6380] opacity-60 hover:bg-[#0D1929]/50'
+                    ? 'text-[var(--theme-text-muted)] opacity-60 hover:bg-[var(--theme-card)]'
                     : isActive
-                      ? 'bg-[#0D1929] text-white shadow-lg border border-[rgba(0,212,255,0.2)]'
-                      : 'text-[#8BA3BE] hover:bg-[#0D1929] hover:text-white'
+                      ? 'bg-[var(--theme-card)] text-white shadow-lg border border-[var(--theme-border)]'
+                      : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-white'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
-                  isLocked ? 'text-[#4A6380]' : isActive ? 'text-[#00D4FF]' : 'text-[#00C9B1] group-hover:text-[#00D4FF]'
+                  isLocked ? 'text-[var(--theme-text-muted)]' : isActive ? 'text-[var(--theme-accent)]' : 'text-[var(--theme-cta)] group-hover:text-[var(--theme-accent)]'
                 }`}>
                   {item.icon}
                 </div>
@@ -211,8 +211,8 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
           })}
 
           {/* Account Section */}
-          <div className="mt-4 mb-1 text-xs text-[#4A6380] tracking-widest px-2 hidden lg:block">ACCOUNT</div>
-          <div className="mt-4 mb-1 border-t border-[rgba(0,212,255,0.1)] lg:hidden" />
+          <div className="mt-4 mb-1 text-xs tracking-widest px-2 hidden lg:block" style={{ color: 'var(--theme-text-muted)' }}>{t('navigation.accountSection')}</div>
+          <div className="mt-4 mb-1 border-t border-[var(--theme-border)] lg:hidden" />
           {accountMenu.map((item) => {
             const isActive = location === item.path;
             return (
@@ -222,8 +222,8 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                 title={item.label}
                 className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isActive
-                    ? 'bg-[#0D1929] text-white shadow-lg border border-[rgba(0,212,255,0.2)]'
-                    : 'text-[#8BA3BE] hover:bg-[#0D1929] hover:text-white'
+                    ? 'bg-[var(--theme-card)] text-white shadow-lg border border-[var(--theme-border)]'
+                    : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-white'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
@@ -237,7 +237,7 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
           })}
 
           {/* Logout Button */}
-          <div className="mt-4 pt-3 border-t border-[rgba(0,212,255,0.1)]">
+          <div className="mt-4 pt-3 border-t border-[var(--theme-border)]">
             <div
               onClick={async () => {
                 try {
@@ -297,12 +297,12 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
               {/* Hamburger — mobile only, inside header */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[#0D1929] transition-colors"
+                className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg hover:bg-[var(--theme-card)] transition-colors"
                 aria-label="Toggle navigation menu"
               >
                 {isMobileMenuOpen
-                  ? <X size={20} className="text-[#8BA3BE]" />
-                  : <Menu size={20} className="text-[#8BA3BE]" />}
+                  ? <X size={20} className="text-[var(--theme-text-body)]" />
+                  : <Menu size={20} className="text-[var(--theme-text-body)]" />}
               </button>
               <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-500 to-blue-600 bg-clip-text text-transparent">
                 FreightMind

@@ -12,9 +12,11 @@
     "analytics": "Analytics",
     "recommendations": "AI Recommendations",
     "billing": "Billing",
+    "subscription": "Subscription Plans",
     "settings": "Settings",
     "profile": "Profile",
-    "logout": "Logout"
+    "logout": "Logout",
+    "accountSection": "ACCOUNT"
   },
   "language": {
     "select": "Select Language",
@@ -34,7 +36,7 @@
     "phone": "Phone",
     "address": "Address",
     "emailRequired": "Email *",
-    "fullNameRequired": "Full Name *", 
+    "fullNameRequired": "Full Name *",
     "passwordRequired": "Password *",
     "confirmPasswordRequired": "Confirm Password *",
     "enterEmail": "Enter your email",
@@ -82,7 +84,7 @@
     "manageFleet": "Manage Fleet",
     "metrics": {
       "totalRevenue": "Total Revenue",
-      "totalShipments": "Total Shipments", 
+      "totalShipments": "Total Shipments",
       "activeCustomers": "Active Customers",
       "onTimeDelivery": "On-Time Delivery",
       "avgDeliveryTime": "Avg Delivery Time",
@@ -96,7 +98,20 @@
       "customersDescription": "Customers with active shipments",
       "onTimeDescription": "Percentage of on-time deliveries",
       "vsPreviousPeriod": "vs previous period",
-      "progressToTarget": "Progress to target"
+      "progressToTarget": "Progress to target",
+      "completedShipments": "Completed Shipments",
+      "transportMix": "Transport Mix",
+      "fleetSize": "Fleet Size",
+      "currentlyInTransit": "Currently in transit",
+      "vsLastMonth": "vs last month",
+      "noChange": "No change",
+      "activeAccounts": "Active accounts",
+      "vehiclesManaged": "Vehicles managed",
+      "successfullyDelivered": "Successfully delivered",
+      "recentLabel": "Recent",
+      "groundTransport": "Ground",
+      "airTransport": "Air",
+      "seaTransport": "Sea"
     },
     "charts": {
       "revenueTrend": "Revenue Trend",
@@ -104,6 +119,30 @@
       "shipmentDistribution": "Shipment Distribution",
       "shipmentDescription": "Current shipment status breakdown",
       "revenue": "Revenue"
+    },
+    "quickActionsDesc": "Jump to key sections",
+    "subtitle": "Live metrics and KPIs from your logistics operations",
+    "welcomeMessage": "Welcome to FreightMind — Add your first truck to see live statistics",
+    "insights": {
+      "title": "Real-Time Business Insights",
+      "description": "Live analytics based on your actual business data",
+      "activeOperations": "Active Operations",
+      "readyToStart": "Ready to Start",
+      "revenueTracking": "Revenue Tracking",
+      "fleetManagement": "Fleet Management",
+      "customerGrowth": "Customer Growth"
+    },
+    "activities": {
+      "title": "Recent Activities",
+      "description": "Latest system activities and updates",
+      "noActivities": "No recent activities",
+      "noActivitiesDesc": "Start creating shipments to see activity here"
+    },
+    "quickActionLabels": {
+      "newShipment": "New Shipment",
+      "fleetView": "Fleet View",
+      "aiInsights": "AI Insights",
+      "customers": "Customers"
     }
   },
   "shipment": {
@@ -115,7 +154,7 @@
     "track": "Track Shipment",
     "status": {
       "pending": "Pending",
-      "active": "Active", 
+      "active": "Active",
       "completed": "Completed",
       "cancelled": "Cancelled",
       "inTransit": "In Transit",
@@ -236,9 +275,9 @@
     "created": "Customer Created",
     "createdDesc": "Customer has been successfully created",
     "updated": "Customer Updated",
-    "updatedDesc": "Customer information has been updated",
+    "updatedDesc": "Customer information has been successfully updated",
     "deleted": "Customer Deleted",
-    "deletedDesc": "Customer has been removed from database",
+    "deletedDesc": "Customer has been successfully deleted",
     "status": {
       "active": "Active",
       "inactive": "Inactive",
@@ -266,14 +305,6 @@
     },
     "form": {
       "name": "Customer Name",
-      "nameRequired": "Customer name is required",
-      "emailRequired": "Email address is required",
-      "phoneRequired": "Phone number is required",
-      "addressRequired": "Address is required",
-      "companyOptional": "Company (Optional)",
-      "contactOptional": "Contact Person (Optional)",
-      "selectCountry": "Select Country",
-      "enterCity": "Enter City",
       "namePlaceholder": "Enter customer name",
       "emailPlaceholder": "customer@example.com",
       "phonePlaceholder": "+1 234 567 8900",
@@ -281,8 +312,7 @@
       "contactPersonPlaceholder": "Contact person",
       "cityPlaceholder": "City",
       "addressPlaceholder": "Full address",
-      "countryPlaceholder": "Country",
-      "processing": "Creating..."
+      "countryPlaceholder": "Country"
     },
     "table": {
       "customer": "Customer",
@@ -334,19 +364,6 @@
       "createFailed": "Failed to create customer",
       "importFailed": "Failed to import customers"
     },
-    "form": {
-      "processing": "Creating...",
-      "name": "Company Name",
-      "email": "Email",
-      "phone": "Phone",
-      "address": "Address",
-      "city": "City",
-      "country": "Country"
-    },
-    "updated": "Customer Updated",
-    "updatedDesc": "Customer information has been successfully updated",
-    "deleted": "Customer Deleted",
-    "deletedDesc": "Customer has been successfully deleted",
     "editDesc": "Update customer information",
     "confirmDelete": "Delete Customer",
     "confirmDeleteDesc": "Are you sure you want to delete this customer? This action cannot be undone.",
@@ -362,24 +379,13 @@
       "updateFailedDesc": "Failed to update customer. Please try again.",
       "deleteFailed": "Deletion Failed",
       "deleteFailedDesc": "Failed to delete customer. Please try again."
-    },
-    "form": {
-      "name": "Customer Name",
-      "namePlaceholder": "Enter customer name",
-      "emailPlaceholder": "customer@example.com",
-      "phonePlaceholder": "+1 234 567 8900",
-      "companyPlaceholder": "Company name",
-      "contactPersonPlaceholder": "Contact person",
-      "cityPlaceholder": "City",
-      "addressPlaceholder": "Full address",
-      "countryPlaceholder": "Country"
     }
   },
   "bookingFeed": {
-    "title": "Booking Feed", 
+    "title": "Booking Feed",
     "subtitle": "Latest shipping bookings and updates",
     "booking": "booking",
-    "bookings": "bookings", 
+    "bookings": "bookings",
     "searchPlaceholder": "Search bookings...",
     "submitProposal": "Submit Proposal",
     "proposalDescription": "Submit your proposal for this booking: {{origin}} → {{destination}}",
@@ -392,7 +398,7 @@
     }
   },
   "fleet.fleetOverview": "Fleet Overview",
-  "fleet.vehicles": "Vehicles", 
+  "fleet.vehicles": "Vehicles",
   "fleet.drivers": "Drivers",
   "fleet.shipmentAssignment": "Shipment Assignment",
   "fleet.assignedShipments": "Assigned Shipments",
@@ -406,593 +412,6 @@
   "fleet.maintenanceCostMonthly": "Maintenance Cost (Monthly)",
   "fleet.recentMaintenance": "Recent Maintenance",
   "fleet.latestMaintenanceActivities": "Latest Maintenance Activities",
-  "fleet": {
-    "title": "Fleet Management",
-    "subtitle": "Manage your vehicle fleet and maintenance schedules",
-    "vehicles": "Vehicles",
-    "drivers": "Drivers",
-    "routes": "Routes",
-    "maintenance": "Maintenance",
-    "addVehicle": "Add Vehicle",
-    "addDriver": "Add Driver",
-    "availableVehicles": "Available Vehicles",
-    "unassignedShipments": "Unassigned Shipments",
-    "assign": "Assign",
-    "assignShipment": "Assign Shipment",
-    "selectVehicle": "Select Vehicle",
-    "selectVehiclePlaceholder": "Choose a vehicle...",
-    "confirmAssignment": "Confirm Assignment",
-    "assigning": "Assigning...",
-    "weight": "Weight",
-    "noAvailableVehicles": "No vehicles available",
-    "noUnassignedShipments": "All shipments are assigned",
-    "status": {
-      "available": "Available",
-      "active": "Active",
-      "assigned": "Assigned",
-      "maintenance": "Maintenance",
-      "inactive": "Inactive"
-    },
-    "vehicleStatus": {
-      "active": "Active",
-      "maintenance": "In Maintenance",
-      "inactive": "Inactive"
-    },
-    "priority": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High",
-      "urgent": "Urgent"
-    },
-    "metrics": {
-      "activeVehicles": "Active Vehicles",
-      "routeEfficiency": "Route Efficiency",
-      "utilizationRate": "Utilization Rate",
-      "onTimeDelivery": "On-Time Delivery"
-    },
-    "assignment": {
-      "success": "Assignment Successful",
-      "successDesc": "Shipment successfully assigned to vehicle",
-      "error": "Assignment Error",
-      "errorDesc": "Failed to assign shipment to vehicle"
-    },
-    "driverStatus": {
-      "available": "Available",
-      "onRoute": "On Route", 
-      "offline": "Offline"
-    },
-    "placeholders": {
-      "searchVehicleLocations": "Search vehicle locations...",
-      "searchVehiclesOrDrivers": "Search vehicles or drivers...",
-      "selectVehicleType": "Select vehicle type",
-      "selectBrand": "Select brand",
-      "selectModel": "Select model",
-      "filterByStatus": "Filter by status"
-    },
-    "tryAdjustingFilters": "Try adjusting your search or filters.",
-    "vehicleCategory": "Vehicle Category",
-    "vehicleTypes": {
-      "trucks": "Trucks",
-      "vans": "Vans", 
-      "motorcycles": "Motorcycles",
-      "drones": "Drones",
-      "boats": "Boats",
-      "aircraft": "Aircraft"
-    },
-    "vehicleType": "Vehicle Type",
-    "brand": "Brand",
-    "model": "Model",
-    "licensePlate": "License Plate",
-    "year": "Year",
-    "vin": "VIN Number",
-    "capacity": "Capacity (tons)",
-    "noVehiclesFound": "No vehicles found",
-    "statusFilters": {
-      "allStatus": "All Status"
-    },
-    "currentMileage": "Current Mileage",
-    "fuelType": "Fuel Type",
-    "fuelTypes": {
-      "diesel": "Diesel",
-      "petrol": "Petrol", 
-      "electric": "Electric",
-      "hybrid": "Hybrid"
-    },
-    "registrationDate": "Registration Date",
-    "insuranceExpiry": "Insurance Expiry",
-    "lastMaintenance": "Last Maintenance",
-    "nextMaintenance": "Next Maintenance",
-    "metrics": {
-      "totalVehicles": "Total Vehicles",
-      "activeVehicles": "Active Vehicles",
-      "totalDrivers": "Total Drivers",
-      "utilizationRate": "Utilization Rate",
-      "routeEfficiency": "Route Efficiency",
-      "onTimeDeliveryRate": "On-Time Delivery Rate",
-      "onTimeDelivery": "On-Time Delivery",
-      "fleetUtilization": "Fleet Utilization",
-      "maintenanceDue": "Maintenance Due"
-    },
-    "fleetOverview": "Fleet Overview",
-    "shipmentAssignment": "Shipment Assignment",
-    "assignedShipments": "Assigned Shipments",
-    "fleetPerformance": "Fleet Performance",
-    "keyPerformanceIndicators": "Key performance indicators",
-    "averageFuelEfficiency": "Average Fuel Efficiency",
-    "safetyScore": "Safety Score",
-    "maintenanceCostMonthly": "Maintenance Cost (Monthly)",
-    "recentMaintenance": "Recent Maintenance",
-    "latestMaintenanceActivities": "Latest maintenance activities",
-    "vehicles": "Vehicles",
-    "drivers": "Drivers", 
-    "maintenance": "Maintenance",
-    "fleetOverview": "Fleet Overview",
-    "shipmentAssignment": "Shipment Assignment",
-    "assignedShipments": "Assigned Shipments",
-    "fleetPerformance": "Fleet Performance",
-    "keyPerformanceIndicators": "Key Performance Indicators",
-    "averageFuelEfficiency": "Average Fuel Efficiency",
-    "safetyScore": "Safety Score",
-    "maintenanceCostMonthly": "Maintenance Cost (Monthly)",
-    "recentMaintenance": "Recent Maintenance",
-    "latestMaintenanceActivities": "Latest Maintenance Activities",
-    "availableVehicles": "Available Vehicles",
-    "unassignedShipments": "Unassigned Shipments",
-    "assign": "Assign",
-    "assignShipment": "Assign Shipment",
-    "weight": "Weight",
-    "noAvailableVehicles": "No available vehicles",
-    "noUnassignedShipments": "All shipments are assigned",
-    "availableVehicles": "Available Vehicles",
-    "unassignedShipments": "Unassigned Shipments",
-    "assign": "Assign",
-    "assignShipment": "Assign Shipment",
-    "weight": "Weight",
-    "noAvailableVehicles": "No available vehicles",
-    "noUnassignedShipments": "All shipments are assigned",
-    "vehicleAdded": "Vehicle Added",
-    "vehicleAddedSuccess": "Vehicle has been successfully added to the fleet.",
-    "vehicleAddError": "Failed to add vehicle. Please try again.",
-    "addingVehicle": "Adding Vehicle...",
-    "addVehicle": "Add Vehicle",
-    "status": {
-      "label": "Status"
-    },
-    "gpsEnabled": "GPS Enabled",
-    "gpsDisabled": "GPS Disabled",
-    "manage": "Manage",
-    "maintenanceSchedule": "Maintenance Schedule",
-    "schedule": "Schedule"
-  },
-  "warehouses": {
-    "title": "Warehouse Management",
-    "inventory": "Inventory",
-    "capacity": "Capacity",
-    "utilization": "Utilization",
-    "addWarehouse": "Add Warehouse",
-    "location": "Location",
-    "totalCapacity": "Total Capacity",
-    "usedSpace": "Used Space",
-    "availableSpace": "Available Space",
-    "stockInformation": "Stock Information",
-    "currentStock": "Current Stock",
-    "minimumStock": "Minimum Stock",
-    "maximumStock": "Maximum Stock",
-    "reorderPoint": "Reorder Point",
-    "locationDetails": "Location Details",
-    "warehouse": "Warehouse",
-    "zone": "Zone",
-    "aisle": "Aisle",
-    "shelf": "Shelf",
-    "bin": "Bin",
-    "description": "Description",
-    "financialInformation": "Financial Information",
-    "unitPrice": "Unit Price",
-    "totalValue": "Total Value",
-    "additionalInformation": "Additional Information",
-    "barcode": "Barcode",
-    "category": "Category",
-    "lastRestocked": "Last Restocked",
-    "supplier": "Supplier",
-    "expirationDate": "Expiration Date",
-    "sku": "SKU",
-    "inStock": "IN STOCK",
-    "outOfStock": "OUT OF STOCK",
-    "lowStock": "LOW STOCK",
-    "notAssigned": "Not assigned",
-    "invalidDate": "Invalid Date",
-    "adjustStock": "Adjust Stock",
-    "close": "Close",
-    "itemDetails": "Item Details",
-    "status": {
-      "inStock": "In Stock",
-      "lowStock": "Low Stock", 
-      "outOfStock": "Out of Stock",
-      "discontinued": "Discontinued"
-    },
-    "search": "Search inventory...",
-    "addItem": "Add Item",
-    "viewDetails": "View Details",
-    "editItem": "Edit Item",
-    "deleteItem": "Delete Item",
-    "reorderAlerts": "Reorder Alerts",
-    "warehouseOptimization": "Warehouse Optimization",
-    "totalItems": "Total Items",
-    "lowStockAlerts": "Low Stock Alerts",
-    "categories": "Categories",
-    "metrics": {
-      "totalItems": "Total Items",
-      "lowStockItems": "Low Stock Items", 
-      "outOfStockItems": "Out of Stock Items",
-      "averageValue": "Average Value",
-      "totalValue": "Total Value",
-      "utilizationRate": "Utilization Rate"
-    },
-    "placeholders": {
-      "enterSku": "Enter SKU",
-      "enterItemName": "Enter item name", 
-      "enterItemDescription": "Enter item description",
-      "enterCategory": "Enter category",
-      "enterBarcodeManually": "Enter barcode manually",
-      "enterSupplierName": "Enter supplier name",
-      "enterZone": "Enter zone",
-      "enterAisle": "Enter aisle",
-      "enterShelf": "Enter shelf",
-      "enterAdjustmentReason": "Enter reason for adjustment",
-      "enterBatchNumber": "Enter batch number",
-      "warehouseDescription": "Optional description of the warehouse facility"
-    }
-  },
-  "documents": {
-    "title": "Document Management",
-    "placeholders": {
-      "selectDocumentType": "Select document type",
-      "enterShipperName": "Enter shipper name",
-      "enterConsigneeName": "Enter consignee name", 
-      "enterShipperAddress": "Enter shipper address",
-      "enterConsigneeAddress": "Enter consignee address",
-      "itemDescription": "Enter item description",
-      "selectDocumentTemplate": "Select document template",
-      "chooseShipmentOrEnter": "Choose shipment or enter manually",
-      "itemDescriptionPlaceholder": "Item description",
-      "enterManually": "Enter manually",
-      "optional": "Optional",
-      "enterAmount": "Enter amount",
-      "describeCharges": "Describe the charges..."
-    }
-  },
-  "ai": {
-    "title": "AI Recommendations",
-    "routeOptimization": "Route Optimization",
-    "costSavings": "Cost Savings",
-    "deliveryPrediction": "Delivery Prediction",
-    "recommendations": "Smart Recommendations",
-    "optimizeRoute": "Optimize Route",
-    "predictDelivery": "Predict Delivery Time",
-    "suggestCarrier": "Suggest Best Carrier"
-  },
-  "billing": {
-    "title": "Billing & Payments",
-    "subscription": "Subscription",
-    "currentPlan": "Current Plan",
-    "paymentMethods": "Payment Methods",
-    "invoices": "Invoices",
-    "usage": "Usage",
-    "upgrade": "Upgrade Plan",
-    "addPaymentMethod": "Add Payment Method",
-    "downloadInvoice": "Download Invoice"
-  },
-  "common": {
-    "save": "Save",
-    "cancel": "Cancel",
-    "edit": "Edit",
-    "delete": "Delete",
-    "view": "View",
-    "add": "Add",
-    "update": "Update",
-    "search": "Search",
-    "filter": "Filter",
-    "export": "Export",
-    "import": "Import",
-    "loading": "Loading...",
-    "error": "Error",
-    "success": "Success",
-    "confirm": "Confirm",
-    "yes": "Yes",
-    "no": "No",
-    "creating": "Creating...",
-    "updating": "Updating...",
-    "deleting": "Deleting...",
-    "create": "Create"
-  },
-  "errors": {
-    "createFailed": "Creation Failed",
-    "updateFailed": "Update Failed",
-    "deleteFailed": "Delete Failed",
-    "loadFailed": "Load Failed",
-    "createCustomerFailed": "Failed to create customer",
-    "updateCustomerFailed": "Failed to update customer",
-    "deleteCustomerFailed": "Failed to delete customer"
-  },
-  "forms": {
-    "required": "This field is required",
-    "invalidEmail": "Invalid email address",
-    "invalidPhone": "Invalid phone number",
-    "passwordTooShort": "Password must be at least 8 characters",
-    "passwordsDontMatch": "Passwords don't match"
-  },
-  "notifications": {
-    "shipmentCreated": "Shipment created successfully",
-    "shipmentUpdated": "Shipment updated successfully",
-    "customerAdded": "Customer added successfully",
-    "paymentProcessed": "Payment processed successfully",
-    "settingsSaved": "Settings saved successfully"
-  },
-  "landing": {
-    "hero": {
-      "smart": "Smart",
-      "logistics": "Logistics",
-      "management": "Management",
-      "description": "Streamline your freight operations with intelligent route optimization, and automated logistics management powered by cutting-edge AI technology.",
-      "getStarted": "Get Started",
-      "startFreeTrial": "Start Free Trial",
-      "noCreditCard": "No credit card required · 30-day free trial · Cancel anytime",
-      "learnMore": "Learn More"
-    },
-    "features": {
-      "title": "Intelligent Logistics Powered by",
-      "ai": "AI",
-      "description": "Transform your freight operations with cutting-edge artificial intelligence that learns, adapts, and optimizes every aspect of your supply chain.",
-      "smartRouting": {
-        "title": "Smart Route Planning",
-        "description": "Optimize delivery routes with intelligent algorithms that consider real-time traffic, weather conditions, and operational constraints to reduce costs and improve efficiency."
-      },
-      "realTimeTracking": {
-        "title": "Real-Time Tracking",
-        "description": "Track shipments across multiple transportation modes with live GPS updates, automated notifications, and comprehensive visibility throughout the entire supply chain."
-      },
-      "documentation": {
-        "title": "Smart Documentation",
-        "description": "Generate automated shipping labels, customs forms, and compliance documents with AI-powered templates that ensure accuracy and regulatory compliance across all destinations."
-      },
-      "bookingSharing": {
-        "title": "Booking & Social Sharing",
-        "description": "Streamline shipment booking with one-click scheduling and share logistics milestones on social media to build customer trust and enhance brand visibility."
-      }
-    },
-    "faq": {
-      "title": "Frequently Asked Questions",
-      "subtitle": "Everything you need to know about FreightMind's AI-powered logistics platform.",
-      "questions": {
-        "efficiency": {
-          "question": "How does FreightMind's AI improve shipping efficiency?",
-          "answer": "Our AI algorithms analyze historical data, real-time conditions, and predictive models to optimize routes, reduce delays, and minimize costs. The system continuously learns from your operations to provide increasingly accurate recommendations."
-        },
-        "modes": {
-          "question": "What transportation modes does FreightMind support?",
-          "answer": "FreightMind supports all major transportation modes including trucking, rail, air cargo, and ocean freight. Our platform provides unified visibility and management across your entire multimodal supply chain network."
-        },
-        "accuracy": {
-          "question": "How accurate are the delay predictions?",
-          "answer": "FreightMind uses high-accuracy AI models trained on logistics data — analyzing weather patterns, traffic, port congestion, and historical performance — to proactively flag potential disruptions and keep customers informed in real time."
-        },
-        "integration": {
-          "question": "Can FreightMind integrate with existing logistics systems?",
-          "answer": "Yes, FreightMind offers comprehensive API integrations with leading ERP, WMS, and TMS systems. Our platform is designed to seamlessly connect with your existing technology stack without disrupting current operations."
-        },
-        "roi": {
-          "question": "What kind of ROI can I expect with FreightMind?",
-          "answer": "FreightMind is designed to help reduce shipping costs by up to 40%, accelerate quote processing by up to 60%, and improve delivery accuracy through AI-powered automation. Results vary by operation size and complexity — we're happy to walk you through what's realistic for your specific business."
-        },
-        "scalability": {
-          "question": "How does FreightMind scale with my business growth?",
-          "answer": "FreightMind is built for enterprise scalability. Whether you're shipping 10 packages or 10,000 containers monthly, our cloud infrastructure automatically scales. Advanced features like multi-warehouse management, global carrier networks, and custom workflows grow with your business needs."
-        },
-
-        "implementation": {
-          "question": "How quickly can I implement FreightMind across my operations?",
-          "answer": "Most companies are fully operational within 24-48 hours. Our rapid deployment includes automated data migration, pre-configured workflows, dedicated onboarding specialists, and comprehensive team training. Zero disruption to your current operations during transition."
-        },
-        "analytics": {
-          "question": "What business intelligence does FreightMind provide?",
-          "answer": "Powerful analytics including cost optimization insights, carrier performance scorecards, carbon footprint tracking, predictive demand forecasting, route efficiency analysis, and customizable executive dashboards. Transform logistics data into strategic business advantages."
-        },
-        "automation": {
-          "question": "How much manual work can FreightMind eliminate?",
-          "answer": "Automate up to 80% of manual logistics tasks: intelligent carrier selection, automated booking confirmations, smart document generation, proactive exception handling, and scheduled reporting. Free your team to focus on strategic growth initiatives instead of administrative tasks."
-        },
-        "warehouse": {
-          "question": "What warehouse management capabilities does FreightMind offer?",
-          "answer": "Advanced warehouse management includes real-time inventory tracking across multiple locations, automated stock level monitoring, space utilization optimization, barcode scanning, automated reorder alerts, and AI-powered layout recommendations. Optimize storage efficiency and reduce picking times by up to 40%."
-        },
-        "mobile": {
-          "question": "Does FreightMind work on mobile devices?",
-          "answer": "Yes — FreightMind is fully mobile-responsive and works on any smartphone or tablet through your web browser. Drivers and field teams can access real-time shipment tracking, GPS updates, delivery status, route information, and notifications directly from their phone — no app download required."
-        },
-        "pricing": {
-          "question": "How flexible are FreightMind's pricing and billing options?",
-          "answer": "Three clear pricing tiers: Starter ($25/month), Professional ($35/month), and Enterprise ($89/month). Annual billing saves up to 20%. All plans include a 30-day free trial, no setup fees, transparent pricing with no hidden costs, and the flexibility to upgrade or downgrade anytime."
-        }
-      }
-    },
-    "cta": {
-      "title": "Ready to Transform Your Logistics Operations?",
-      "description": "Join logistics companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences across their supply chain.",
-      "startTrial": "Start Free Trial",
-      "scheduleDemo": "Schedule Demo",
-      "viewPricing": "View Pricing"
-    },
-    "socialProof": {
-      "earlyAccess": "Join 10+ logistics companies already in early access",
-      "secure": "Secure",
-      "multiCurrency": "Multi-currency",
-      "mobileApp": "Mobile-Friendly"
-    },
-    "stickyBar": {
-      "cta": "Start Free Trial — Free for 30 days"
-    },
-    "footer": {
-      "company": {
-        "title": "FreightMind",
-        "description": "The leading AI-powered logistics platform designed to reduce freight costs, streamline operations, and transform your supply chain efficiency.",
-        "email": "Email",
-        "phone": "Phone"
-      },
-      "product": {
-        "title": "Product",
-        "features": "Features",
-        "pricing": "Pricing",
-        "integrations": "Integrations",
-        "api": "API Documentation"
-      },
-      "legal": {
-        "title": "Company",
-        "about": "About Us",
-        "careers": "Careers",
-        "privacy": "Privacy Policy",
-        "terms": "Terms of Use"
-      },
-      "social": {
-        "facebook": "Facebook",
-        "linkedin": "LinkedIn",
-        "github": "Instagram"
-      },
-      "copyright": "© 2026 FreightMind. All rights reserved."
-    }
-  },
-  "common": {
-    "search": "Search...",
-    "allStatus": "All Status",
-    "deleting": "Deleting...",
-    "error": "Error",
-    "success": "Success"
-  },
-  "activities": {
-    "shipmentCreated": "New shipment created",
-    "shipmentCreatedDesc": "New shipment {{trackingNumber}} created from {{origin}} to {{destination}}",
-    "shipmentInTransit": "Shipment in transit",
-    "shipmentInTransitDesc": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
-    "inTransit": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
-    "deliveryCompleted": "Delivery completed",
-    "deliveryCompletedDesc": "Delivery completed for shipment {{trackingNumber}}",
-    "deliveredSuccess": "Shipment {{trackingNumber}} delivered successfully to {{destination}}",
-    "shipmentUpdated": "Shipment updated",
-    "shipmentUpdatedDesc": "Shipment {{trackingNumber}} status updated to {{status}}",
-    "paymentReceived": "Payment received",
-    "paymentReceivedDesc": "Payment received: ${{amount}} for shipment {{trackingNumber}}",
-    "customerUpdated": "Customer updated",
-    "customerUpdatedDesc": "Customer {{customerName}} updated shipping preferences",
-    "deliveryAlert": "Delivery alert"
-  },
-  "analytics": {
-    "recentActivities": "Recent Activities & Events",
-    "realtimeTracking": "Real-time tracking of business activities and system events",
-    "loadingActivities": "Loading recent activities...",
-    "placeholders": {
-      "selectTimeRange": "Select time range",
-      "selectMetrics": "Select metrics to display", 
-      "enterCustomDateRange": "Enter custom date range",
-      "searchAnalytics": "Search analytics data..."
-    }
-  },
-  "booking": {
-    "title": "Shipment Booking",
-    "subtitle": "Create and manage shipping bookings",
-    "createBooking": "Create Booking",
-    "bookingList": "Booking List",
-    "activityFeed": "Activity Feed",
-    "newBooking": "New Booking Request",
-    "newBookingDesc": "Fill in the details to create a new booking",
-    "pickupAddress": "Pickup Address",
-    "pickupAddressPlaceholder": "Enter pickup address",
-    "deliveryAddress": "Delivery Address", 
-    "deliveryAddressPlaceholder": "Enter delivery address",
-    "shipmentType": "Service Type",
-    "standard": "Standard",
-    "express": "Express",
-    "overnight": "Overnight",
-    "freight": "Freight",
-    "transportMode": "Transport Mode",
-    "road": "Road",
-    "rail": "Rail",
-    "sea": "Sea",
-    "air": "Air",
-    "declaredValue": "Declared Value ($)",
-    "packageType": "Package Type",
-    "packageTypePlaceholder": "e.g., Box, Pallet, Envelope",
-    "pickupDate": "Pickup Date",
-    "deliveryDate": "Preferred Delivery Date",
-    "description": "Package Description",
-    "descriptionPlaceholder": "Describe the contents and any special requirements",
-    "specialInstructions": "Special Instructions",
-    "instructionsPlaceholder": "Any special handling instructions",
-    "submitBooking": "Submit Booking Request"
-  },
-  "billing": {
-    "title": "Billing & Subscription",
-    "subtitle": "Manage your FreightMind subscription and download your invoices",
-    "planName": "FreightMind Core",
-    "planDescription": "Complete logistics management solution",
-    "price": "${{price}}/month",
-    "trialDays": "{{days}}-day free trial",
-    "features": {
-      "unlimitedShipments": "Unlimited shipments tracking",
-      "aiOptimization": "AI-powered route optimization",
-      "documentGeneration": "Document generation & management",
-      "realtimeTracking": "Real-time GPS tracking",
-      "analytics": "Advanced analytics dashboard",
-      "notifications": "Email & SMS notifications",
-      "warehouseManagement": "Multi-warehouse management",
-      "fleetTools": "Fleet management tools",
-      "prioritySupport": "Priority customer support",
-      "mobileApp": "Mobile-friendly web access"
-    },
-    "subscription": {
-      "status": "Subscription Status",
-      "currentPlan": "Current Plan",
-      "nextBilling": "Next billing date:",
-      "billingCycle": "Billing cycle:",
-      "monthly": "Monthly",
-      "active": "Active",
-      "trial": "Trial",
-      "expired": "Expired",
-      "daysRemaining": "{{days}} days remaining in trial",
-      "startTrial": "Start Free Trial",
-      "upgradeNow": "Upgrade Now",
-      "managePlan": "Manage Plan"
-    },
-    "payment": {
-      "selectMethod": "Select Payment Method",
-      "creditCard": "Credit Card",
-      "paypal": "PayPal",
-      "paymentSuccessful": "Payment Successful",
-      "paymentSuccessDesc": "Welcome to FreightMind Core! Your subscription is now active.",
-      "paymentFailed": "Payment Failed",
-      "paymentFailedDesc": "Unable to process payment. Please try again.",
-      "startTrialBtn": "Start 7-Day Free Trial",
-      "upgradeBtn": "Upgrade to Core (${{price}}/month)",
-      "closeModal": "Close"
-    },
-    "billingHistory": {
-      "title": "Billing History",
-      "loading": "Loading billing history...",
-      "noInvoices": "No invoices found",
-      "noInvoicesDesc": "Your billing history will appear here once you start your subscription.",
-      "invoiceNumber": "Invoice #{{number}}",
-      "date": "{{date}} • FreightMind Core",
-      "amount": "${{amount}}",
-      "status": {
-        "paid": "Paid",
-        "pending": "Pending",
-        "failed": "Failed"
-      },
-      "download": "Download",
-      "downloadStarted": "Download Started",
-      "downloadStartedDesc": "Your invoice is being downloaded.",
-      "downloadFailed": "Download Failed",
-      "downloadFailedDesc": "Unable to download the invoice. Please try again."
-    }
-  },
   "fleet": {
     "title": "Fleet Management",
     "subtitle": "Manage your vehicle fleet and maintenance schedules",
@@ -1128,6 +547,178 @@
       "errorDesc": "There was an error assigning the shipment to the vehicle"
     }
   },
+  "warehouses": {
+    "title": "Warehouse Management",
+    "inventory": "Inventory",
+    "capacity": "Capacity",
+    "utilization": "Utilization",
+    "addWarehouse": "Add Warehouse",
+    "location": "Location",
+    "totalCapacity": "Total Capacity",
+    "usedSpace": "Used Space",
+    "availableSpace": "Available Space",
+    "stockInformation": "Stock Information",
+    "currentStock": "Current Stock",
+    "minimumStock": "Minimum Stock",
+    "maximumStock": "Maximum Stock",
+    "reorderPoint": "Reorder Point",
+    "locationDetails": "Location Details",
+    "warehouse": "Warehouse",
+    "zone": "Zone",
+    "aisle": "Aisle",
+    "shelf": "Shelf",
+    "bin": "Bin",
+    "description": "Description",
+    "financialInformation": "Financial Information",
+    "unitPrice": "Unit Price",
+    "totalValue": "Total Value",
+    "additionalInformation": "Additional Information",
+    "barcode": "Barcode",
+    "category": "Category",
+    "lastRestocked": "Last Restocked",
+    "supplier": "Supplier",
+    "expirationDate": "Expiration Date",
+    "sku": "SKU",
+    "inStock": "IN STOCK",
+    "outOfStock": "OUT OF STOCK",
+    "lowStock": "LOW STOCK",
+    "notAssigned": "Not assigned",
+    "invalidDate": "Invalid Date",
+    "adjustStock": "Adjust Stock",
+    "close": "Close",
+    "itemDetails": "Item Details",
+    "status": {
+      "inStock": "In Stock",
+      "lowStock": "Low Stock",
+      "outOfStock": "Out of Stock",
+      "discontinued": "Discontinued"
+    },
+    "search": "Search inventory...",
+    "addItem": "Add Item",
+    "viewDetails": "View Details",
+    "editItem": "Edit Item",
+    "deleteItem": "Delete Item",
+    "reorderAlerts": "Reorder Alerts",
+    "warehouseOptimization": "Warehouse Optimization",
+    "totalItems": "Total Items",
+    "lowStockAlerts": "Low Stock Alerts",
+    "categories": "Categories",
+    "metrics": {
+      "totalItems": "Total Items",
+      "lowStockItems": "Low Stock Items",
+      "outOfStockItems": "Out of Stock Items",
+      "averageValue": "Average Value",
+      "totalValue": "Total Value",
+      "utilizationRate": "Utilization Rate"
+    },
+    "placeholders": {
+      "enterSku": "Enter SKU",
+      "enterItemName": "Enter item name",
+      "enterItemDescription": "Enter item description",
+      "enterCategory": "Enter category",
+      "enterBarcodeManually": "Enter barcode manually",
+      "enterSupplierName": "Enter supplier name",
+      "enterZone": "Enter zone",
+      "enterAisle": "Enter aisle",
+      "enterShelf": "Enter shelf",
+      "enterAdjustmentReason": "Enter reason for adjustment",
+      "enterBatchNumber": "Enter batch number",
+      "warehouseDescription": "Optional description of the warehouse facility"
+    }
+  },
+  "documents": {
+    "title": "Document Management",
+    "placeholders": {
+      "selectDocumentType": "Select document type",
+      "enterShipperName": "Enter shipper name",
+      "enterConsigneeName": "Enter consignee name",
+      "enterShipperAddress": "Enter shipper address",
+      "enterConsigneeAddress": "Enter consignee address",
+      "itemDescription": "Enter item description",
+      "selectDocumentTemplate": "Select document template",
+      "chooseShipmentOrEnter": "Choose shipment or enter manually",
+      "itemDescriptionPlaceholder": "Item description",
+      "enterManually": "Enter manually",
+      "optional": "Optional",
+      "enterAmount": "Enter amount",
+      "describeCharges": "Describe the charges..."
+    }
+  },
+  "ai": {
+    "title": "AI Recommendations",
+    "routeOptimization": "Route Optimization",
+    "costSavings": "Cost Savings",
+    "deliveryPrediction": "Delivery Prediction",
+    "recommendations": "Smart Recommendations",
+    "optimizeRoute": "Optimize Route",
+    "predictDelivery": "Predict Delivery Time",
+    "suggestCarrier": "Suggest Best Carrier"
+  },
+  "billing": {
+    "title": "Billing & Subscription",
+    "subtitle": "Manage your FreightMind subscription and download your invoices",
+    "planName": "FreightMind Core",
+    "planDescription": "Complete logistics management solution",
+    "price": "${{price}}/month",
+    "trialDays": "{{days}}-day free trial",
+    "features": {
+      "unlimitedShipments": "Unlimited shipments tracking",
+      "aiOptimization": "AI-powered route optimization",
+      "documentGeneration": "Document generation & management",
+      "realtimeTracking": "Real-time GPS tracking",
+      "analytics": "Advanced analytics dashboard",
+      "notifications": "Email & SMS notifications",
+      "warehouseManagement": "Multi-warehouse management",
+      "fleetTools": "Fleet management tools",
+      "prioritySupport": "Priority customer support",
+      "mobileApp": "Mobile-friendly web access"
+    },
+    "subscription": {
+      "status": "Subscription Status",
+      "currentPlan": "Current Plan",
+      "nextBilling": "Next billing date:",
+      "billingCycle": "Billing cycle:",
+      "monthly": "Monthly",
+      "active": "Active",
+      "trial": "Trial",
+      "expired": "Expired",
+      "daysRemaining": "{{days}} days remaining in trial",
+      "startTrial": "Start Free Trial",
+      "upgradeNow": "Upgrade Now",
+      "managePlan": "Manage Plan"
+    },
+    "payment": {
+      "selectMethod": "Select Payment Method",
+      "creditCard": "Credit Card",
+      "paypal": "PayPal",
+      "paymentSuccessful": "Payment Successful",
+      "paymentSuccessDesc": "Welcome to FreightMind Core! Your subscription is now active.",
+      "paymentFailed": "Payment Failed",
+      "paymentFailedDesc": "Unable to process payment. Please try again.",
+      "startTrialBtn": "Start 7-Day Free Trial",
+      "upgradeBtn": "Upgrade to Core (${{price}}/month)",
+      "closeModal": "Close"
+    },
+    "billingHistory": {
+      "title": "Billing History",
+      "loading": "Loading billing history...",
+      "noInvoices": "No invoices found",
+      "noInvoicesDesc": "Your billing history will appear here once you start your subscription.",
+      "invoiceNumber": "Invoice #{{number}}",
+      "date": "{{date}} • FreightMind Core",
+      "amount": "${{amount}}",
+      "status": {
+        "paid": "Paid",
+        "pending": "Pending",
+        "failed": "Failed"
+      },
+      "download": "Download",
+      "downloadStarted": "Download Started",
+      "downloadStartedDesc": "Your invoice is being downloaded.",
+      "downloadFailed": "Download Failed",
+      "downloadFailedDesc": "Unable to download the invoice. Please try again."
+    }
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -1149,6 +740,221 @@
     "adjust": "Adjust",
     "pleaseWait": "Please wait while we fetch your data...",
     "allStatus": "All Status"
+  },
+  "errors": {
+    "createFailed": "Creation Failed",
+    "updateFailed": "Update Failed",
+    "deleteFailed": "Delete Failed",
+    "loadFailed": "Load Failed",
+    "createCustomerFailed": "Failed to create customer",
+    "updateCustomerFailed": "Failed to update customer",
+    "deleteCustomerFailed": "Failed to delete customer"
+  },
+  "forms": {
+    "required": "This field is required",
+    "invalidEmail": "Invalid email address",
+    "invalidPhone": "Invalid phone number",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordsDontMatch": "Passwords don't match"
+  },
+  "notifications": {
+    "shipmentCreated": "Shipment created successfully",
+    "shipmentUpdated": "Shipment updated successfully",
+    "customerAdded": "Customer added successfully",
+    "paymentProcessed": "Payment processed successfully",
+    "settingsSaved": "Settings saved successfully"
+  },
+  "landing": {
+    "hero": {
+      "smart": "Smart",
+      "logistics": "Logistics",
+      "management": "Management",
+      "description": "Streamline your freight operations with intelligent route optimization, and automated logistics management powered by cutting-edge AI technology.",
+      "getStarted": "Get Started",
+      "startFreeTrial": "Start Free Trial",
+      "noCreditCard": "No credit card required · 30-day free trial · Cancel anytime",
+      "learnMore": "Learn More"
+    },
+    "features": {
+      "title": "Intelligent Logistics Powered by",
+      "ai": "AI",
+      "description": "Transform your freight operations with cutting-edge artificial intelligence that learns, adapts, and optimizes every aspect of your supply chain.",
+      "smartRouting": {
+        "title": "Smart Route Planning",
+        "description": "Optimize delivery routes with intelligent algorithms that consider real-time traffic, weather conditions, and operational constraints to reduce costs and improve efficiency."
+      },
+      "realTimeTracking": {
+        "title": "Real-Time Tracking",
+        "description": "Track shipments across multiple transportation modes with live GPS updates, automated notifications, and comprehensive visibility throughout the entire supply chain."
+      },
+      "documentation": {
+        "title": "Smart Documentation",
+        "description": "Generate automated shipping labels, customs forms, and compliance documents with AI-powered templates that ensure accuracy and regulatory compliance across all destinations."
+      },
+      "bookingSharing": {
+        "title": "Booking & Social Sharing",
+        "description": "Streamline shipment booking with one-click scheduling and share logistics milestones on social media to build customer trust and enhance brand visibility."
+      }
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Everything you need to know about FreightMind's AI-powered logistics platform.",
+      "questions": {
+        "efficiency": {
+          "question": "How does FreightMind's AI improve shipping efficiency?",
+          "answer": "Our AI algorithms analyze historical data, real-time conditions, and predictive models to optimize routes, reduce delays, and minimize costs. The system continuously learns from your operations to provide increasingly accurate recommendations."
+        },
+        "modes": {
+          "question": "What transportation modes does FreightMind support?",
+          "answer": "FreightMind supports all major transportation modes including trucking, rail, air cargo, and ocean freight. Our platform provides unified visibility and management across your entire multimodal supply chain network."
+        },
+        "accuracy": {
+          "question": "How accurate are the delay predictions?",
+          "answer": "FreightMind uses high-accuracy AI models trained on logistics data — analyzing weather patterns, traffic, port congestion, and historical performance — to proactively flag potential disruptions and keep customers informed in real time."
+        },
+        "integration": {
+          "question": "Can FreightMind integrate with existing logistics systems?",
+          "answer": "Yes, FreightMind offers comprehensive API integrations with leading ERP, WMS, and TMS systems. Our platform is designed to seamlessly connect with your existing technology stack without disrupting current operations."
+        },
+        "roi": {
+          "question": "What kind of ROI can I expect with FreightMind?",
+          "answer": "FreightMind is designed to help reduce shipping costs by up to 40%, accelerate quote processing by up to 60%, and improve delivery accuracy through AI-powered automation. Results vary by operation size and complexity — we're happy to walk you through what's realistic for your specific business."
+        },
+        "scalability": {
+          "question": "How does FreightMind scale with my business growth?",
+          "answer": "FreightMind is built for enterprise scalability. Whether you're shipping 10 packages or 10,000 containers monthly, our cloud infrastructure automatically scales. Advanced features like multi-warehouse management, global carrier networks, and custom workflows grow with your business needs."
+        },
+        "implementation": {
+          "question": "How quickly can I implement FreightMind across my operations?",
+          "answer": "Most companies are fully operational within 24-48 hours. Our rapid deployment includes automated data migration, pre-configured workflows, dedicated onboarding specialists, and comprehensive team training. Zero disruption to your current operations during transition."
+        },
+        "analytics": {
+          "question": "What business intelligence does FreightMind provide?",
+          "answer": "Powerful analytics including cost optimization insights, carrier performance scorecards, carbon footprint tracking, predictive demand forecasting, route efficiency analysis, and customizable executive dashboards. Transform logistics data into strategic business advantages."
+        },
+        "automation": {
+          "question": "How much manual work can FreightMind eliminate?",
+          "answer": "Automate up to 80% of manual logistics tasks: intelligent carrier selection, automated booking confirmations, smart document generation, proactive exception handling, and scheduled reporting. Free your team to focus on strategic growth initiatives instead of administrative tasks."
+        },
+        "warehouse": {
+          "question": "What warehouse management capabilities does FreightMind offer?",
+          "answer": "Advanced warehouse management includes real-time inventory tracking across multiple locations, automated stock level monitoring, space utilization optimization, barcode scanning, automated reorder alerts, and AI-powered layout recommendations. Optimize storage efficiency and reduce picking times by up to 40%."
+        },
+        "mobile": {
+          "question": "Does FreightMind work on mobile devices?",
+          "answer": "Yes — FreightMind is fully mobile-responsive and works on any smartphone or tablet through your web browser. Drivers and field teams can access real-time shipment tracking, GPS updates, delivery status, route information, and notifications directly from their phone — no app download required."
+        },
+        "pricing": {
+          "question": "How flexible are FreightMind's pricing and billing options?",
+          "answer": "Three clear pricing tiers: Starter ($25/month), Professional ($35/month), and Enterprise ($89/month). Annual billing saves up to 20%. All plans include a 30-day free trial, no setup fees, transparent pricing with no hidden costs, and the flexibility to upgrade or downgrade anytime."
+        }
+      }
+    },
+    "cta": {
+      "title": "Ready to Transform Your Logistics Operations?",
+      "description": "Join logistics companies using FreightMind's AI to reduce costs, improve efficiency, and deliver exceptional customer experiences across their supply chain.",
+      "startTrial": "Start Free Trial",
+      "scheduleDemo": "Schedule Demo",
+      "viewPricing": "View Pricing"
+    },
+    "socialProof": {
+      "earlyAccess": "Join 10+ logistics companies already in early access",
+      "secure": "Secure",
+      "multiCurrency": "Multi-currency",
+      "mobileApp": "Mobile-Friendly"
+    },
+    "stickyBar": {
+      "cta": "Start Free Trial — Free for 30 days"
+    },
+    "footer": {
+      "company": {
+        "title": "FreightMind",
+        "description": "The leading AI-powered logistics platform designed to reduce freight costs, streamline operations, and transform your supply chain efficiency.",
+        "email": "Email",
+        "phone": "Phone"
+      },
+      "product": {
+        "title": "Product",
+        "features": "Features",
+        "pricing": "Pricing",
+        "integrations": "Integrations",
+        "api": "API Documentation"
+      },
+      "legal": {
+        "title": "Company",
+        "about": "About Us",
+        "careers": "Careers",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Use"
+      },
+      "social": {
+        "facebook": "Facebook",
+        "linkedin": "LinkedIn",
+        "github": "Instagram"
+      },
+      "copyright": "© 2026 FreightMind. All rights reserved."
+    }
+  },
+  "activities": {
+    "shipmentCreated": "New shipment created",
+    "shipmentCreatedDesc": "New shipment {{trackingNumber}} created from {{origin}} to {{destination}}",
+    "shipmentInTransit": "Shipment in transit",
+    "shipmentInTransitDesc": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
+    "inTransit": "Shipment {{trackingNumber}} is now in transit to {{destination}}",
+    "deliveryCompleted": "Delivery completed",
+    "deliveryCompletedDesc": "Delivery completed for shipment {{trackingNumber}}",
+    "deliveredSuccess": "Shipment {{trackingNumber}} delivered successfully to {{destination}}",
+    "shipmentUpdated": "Shipment updated",
+    "shipmentUpdatedDesc": "Shipment {{trackingNumber}} status updated to {{status}}",
+    "paymentReceived": "Payment received",
+    "paymentReceivedDesc": "Payment received: ${{amount}} for shipment {{trackingNumber}}",
+    "customerUpdated": "Customer updated",
+    "customerUpdatedDesc": "Customer {{customerName}} updated shipping preferences",
+    "deliveryAlert": "Delivery alert"
+  },
+  "analytics": {
+    "recentActivities": "Recent Activities & Events",
+    "realtimeTracking": "Real-time tracking of business activities and system events",
+    "loadingActivities": "Loading recent activities...",
+    "placeholders": {
+      "selectTimeRange": "Select time range",
+      "selectMetrics": "Select metrics to display",
+      "enterCustomDateRange": "Enter custom date range",
+      "searchAnalytics": "Search analytics data..."
+    }
+  },
+  "booking": {
+    "title": "Shipment Booking",
+    "subtitle": "Create and manage shipping bookings",
+    "createBooking": "Create Booking",
+    "bookingList": "Booking List",
+    "activityFeed": "Activity Feed",
+    "newBooking": "New Booking Request",
+    "newBookingDesc": "Fill in the details to create a new booking",
+    "pickupAddress": "Pickup Address",
+    "pickupAddressPlaceholder": "Enter pickup address",
+    "deliveryAddress": "Delivery Address",
+    "deliveryAddressPlaceholder": "Enter delivery address",
+    "shipmentType": "Service Type",
+    "standard": "Standard",
+    "express": "Express",
+    "overnight": "Overnight",
+    "freight": "Freight",
+    "transportMode": "Transport Mode",
+    "road": "Road",
+    "rail": "Rail",
+    "sea": "Sea",
+    "air": "Air",
+    "declaredValue": "Declared Value ($)",
+    "packageType": "Package Type",
+    "packageTypePlaceholder": "e.g., Box, Pallet, Envelope",
+    "pickupDate": "Pickup Date",
+    "deliveryDate": "Preferred Delivery Date",
+    "description": "Package Description",
+    "descriptionPlaceholder": "Describe the contents and any special requirements",
+    "specialInstructions": "Special Instructions",
+    "instructionsPlaceholder": "Any special handling instructions",
+    "submitBooking": "Submit Booking Request"
   },
   "warehouse": {
     "title": "Warehouse Management",
@@ -1196,13 +1002,12 @@
     "noReorderAlerts": "No reorder alerts at this time. All items are properly stocked.",
     "spaceUsed": "Space Used (m²)",
     "addNewWarehouse": "Add New Warehouse",
-    "createWarehouse": "Create a new warehouse facility to manage your inventory locations.",
+    "createWarehouse": "Create Warehouse",
     "warehouseName": "Warehouse Name",
     "manager": "Manager",
     "contact": "Contact",
     "description": "Description",
     "creating": "Creating...",
-    "createWarehouse": "Create Warehouse",
     "adding": "Adding...",
     "adjustStock": "Adjust Stock",
     "stockInformation": "Stock Information",
@@ -1228,12 +1033,12 @@
     "actions": "Actions"
   },
   "aiInsights": {
-    "title": "AI Insights",
+    "title": "AI Insights & Recommendations",
     "subtitle": "Intelligent route analysis with weather and traffic conditions",
     "selectRouteType": "Select Route Type",
     "highwayRoute": "Highway Route",
     "highwayRouteDesc": "Focuses on major highways for maximum freight efficiency",
-    "normalRoute": "Normal Route", 
+    "normalRoute": "Normal Route",
     "normalRouteDesc": "Balanced mix of highways and secondary roads",
     "refreshData": "Refresh Data",
     "weatherConditions": "Weather Conditions",
@@ -1266,7 +1071,7 @@
     "trafficAnalysis": "Traffic Analysis",
     "traffic": {
       "low": "Light",
-      "medium": "Moderate", 
+      "medium": "Moderate",
       "high": "Heavy",
       "label": "Traffic"
     },
@@ -1313,14 +1118,14 @@
     "finalDestination": "Final Destination",
     "routeTypeSelection": "Route Type Selection",
     "transportModeSelection": "Transport Mode Selection",
-    "autoMode": "Auto",
-    "autoModeDesc": "Smart detection",
+    "autoMode": "Auto Mode",
+    "autoModeDesc": "Smart detection based on route",
     "airFreight": "Air Freight",
-    "airFreightDesc": "Fast delivery",
-    "seaFreight": "Sea Freight", 
-    "seaFreightDesc": "Cost-effective",
-    "groundFreight": "Ground",
-    "groundFreightDesc": "Highway/Normal",
+    "airFreightDesc": "Fast delivery via cargo aircraft",
+    "seaFreight": "Sea Freight",
+    "seaFreightDesc": "Cost-effective ocean transport",
+    "groundFreight": "Ground Freight",
+    "groundFreightDesc": "Highway and road transport",
     "downloadPDFReport": "Download PDF Report",
     "refreshInsights": "Refresh Insights",
     "refreshing": "Refreshing...",
@@ -1360,42 +1165,7 @@
     "downloadingReport": "Generating Report...",
     "reportGenerated": "AI Recommendations Report Downloaded Successfully",
     "reportError": "Failed to Generate AI Recommendations Report",
-    "airFreight": "Air Freight",
-    "airFreightDesc": "Fast delivery via cargo aircraft",
-    "airFreightDescription": "Fastest delivery option via cargo aircraft with direct airport-to-airport routing for time-sensitive shipments.",
-    "airFreightNote": "Air Freight Route",
-    "airportAnalysis": "Airport Analysis",
-    "airQualityIndex": "Air Quality Index",
-    "autoMode": "Auto Mode",
-    "autoModeDesc": "Smart detection based on route",
-    "checkRouteAddresses": "Check route addresses and try again",
-    "destinationAirport": "Destination Airport",
-    "destinationPort": "Destination Port",
-    "flightDistance": "Flight Distance",
-    "flightTime": "Flight Time",
     "generateInsights": "Generate AI Insights",
-    "groundFreight": "Ground Freight",
-    "groundFreightDesc": "Highway and road transport",
-    "harborAnalysis": "Harbor Analysis",
-    "noAirQualityData": "No air quality data available",
-    "noElevationData": "No elevation data available",
-    "noWeatherData": "No weather data available",
-    "normalRoute": "Normal Route",
-    "normalRouteDesc": "Balanced mix of highways and secondary roads",
-    "originAirport": "Origin Airport",
-    "originPort": "Origin Port",
-    "refreshData": "Refresh Data",
-    "routeTypeSelection": "Route Type Selection",
-    "seaDistance": "Sea Distance",
-    "seaFreight": "Sea Freight",
-    "seaFreightDesc": "Cost-effective ocean transport",
-    "seaFreightDescription": "Most cost-effective option for large shipments via container vessels and major shipping lanes.",
-    "seaFreightNote": "Sea Freight Route",
-    "selectRouteType": "Select Route Type",
-    "subtitle": "Intelligent route analysis with weather and traffic conditions",
-    "title": "AI Insights & Recommendations",
-    "transitTime": "Transit Time",
-    "transportModeSelection": "Transport Mode Selection",
     "actualDeliveryTime": "Actual Delivery Time",
     "avgSpeed": "Average Speed",
     "delayRisk": "Delay Risk",
@@ -1409,6 +1179,32 @@
     "sustainability": "Sustainability Metrics",
     "futureDatePlanning": "Future Date Planning",
     "optional": "Optional",
-    "futureDateDesc": "Select a date for weather forecasts (up to 5 days ahead)"
+    "futureDateDesc": "Select a date for weather forecasts (up to 5 days ahead)",
+    "cargoWeight": "Cargo Weight (kg)",
+    "calculatingCost": "Calculating cost and carbon estimate...",
+    "forecastMode": "Forecast Mode",
+    "planningFor": "Planning for",
+    "clearDate": "Clear Date",
+    "additionalRecommendations": "Additional smart recommendations",
+    "analyzeRoute": "Analyze route",
+    "selectMarket": "Select market",
+    "fuelCostBreakdown": "Fuel Cost Breakdown",
+    "fuelCostEstimate": "Fuel Cost Estimate",
+    "estimatedCostLabel": "Estimated Cost",
+    "autoDetected": "Auto-detected",
+    "drivingRoute": "Driving route",
+    "maxElevation": "Max Elevation",
+    "routeSynthesis": "Route Synthesis",
+    "departureDot": "Departure",
+    "arrivalDot": "Arrival",
+    "estFuelCost": "Est. fuel cost",
+    "fuelNeeded": "Fuel needed",
+    "terrainPenalty": "Terrain penalty",
+    "noInsightsAvailable": "No Insights Available",
+    "enterRouteToGenerate": "Enter a route above to generate intelligent insights",
+    "refreshAnalysisBtn": "Refresh Analysis",
+    "terrainMultiplier": "Terrain multiplier",
+    "vehicleTypeLabel": "Vehicle type",
+    "autoLabel": "Auto"
   }
 }

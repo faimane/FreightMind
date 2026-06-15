@@ -1,0 +1,116 @@
+You are working on the FreightMind codebase (React/Vite frontend + Node.js/TypeScript backend).
+Fix THREE issues in one pass. Do NOT break existing functionality.
+
+---
+
+## ISSUE 1 — French Translation (i18n)
+
+Audit the entire translation system:
+
+1. Find the translation files (likely `client/src/locales/fr.json` or similar i18n config).
+2. Identify ALL keys where the French value is either:
+   - Missing (key present in `en.json` but absent in `fr.json`)
+   - Falling back to English (untranslated strings still in English when `fr` locale is active)
+   - Hardcoded English strings in components that bypass the translation system entirely
+
+3. For any hardcoded English strings found directly in `.tsx`/`.ts` files (not going through `t()` or equivalent), wrap them with the translation function.
+
+4. Provide complete updated `fr.json` with all missing keys filled in with proper French translations (B2B SaaS / logistics context — professional tone, not casual).
+
+5. Key areas to check:
+   - Navigation / sidebar labels
+   - Dashboard cards and stats
+   - Booking feed
+   - Fleet management table headers and actions
+   - Forms (labels, placeholders, validation messages, error messages)
+   - Auth pages (login, register, forgot password)
+   - Billing / pricing page
+   - Settings / preferences
+   - Toast notifications and alerts
+   - Modal dialogs
+
+---
+
+## ISSUE 2 — Responsive Design (Mobile + Tablet)
+
+Make the entire app fully responsive. Target breakpoints: mobile (< 640px), tablet (640–1024px), desktop (> 1024px).
+
+Fix these known problem areas and scan for others:
+
+1. **Sidebar / Navigation**
+   - On mobile: sidebar must collapse to a hamburger menu (slide-in drawer)
+   - Use existing Shadcn Sheet or Dialog component for the mobile drawer
+   - Sidebar toggle button must be visible on mobile at all times
+
+2. **Dashboard / Cards grid**
+   - Cards must stack vertically on mobile (`grid-cols-1` on sm, `grid-cols-2` on md, `grid-cols-3+` on lg)
+   - Stat cards must not overflow or clip their content
+
+3. **Tables (Fleet, Bookings, Affiliates, etc.)**
+   - On mobile: either horizontal scroll (`overflow-x-auto`) or convert to card-list layout
+   - Table headers must not break/wrap awkwardly on small screens
+   - Action buttons in table rows must remain tappable (min 44px touch target)
+
+4. **Forms and Modals**
+   - Modals must be `max-h-[90vh] overflow-y-auto` and full-width on mobile
+   - Form inputs must be full-width on mobile
+   - Two-column form layouts must collapse to single column on mobile
+
+5. **Pricing page**
+   - Plan cards must stack vertically on mobile
+   - Monthly/yearly toggle must remain accessible
+
+6. **Booking Feed**
+   - Cards must be readable on mobile without horizontal scroll
+
+7. **Header / Topbar**
+   - Must not overflow on small screens
+   - User menu / avatar must be accessible on mobile
+
+Use Tailwind responsive prefixes (`sm:`, `md:`, `lg:`) consistently.
+Do NOT remove any existing functionality. Only add responsive classes.
+
+---
+
+## ISSUE 3 — Dark / Light Theme
+
+Audit and fix the dark/light theme system:
+
+1. Find where the theme is toggled (likely in Settings → Preferences or a theme toggle button).
+2. Ensure the toggle actually applies the theme correctly (adds/removes `dark` class on `<html>` or `<body>`).
+3. Identify all components that have hardcoded colors instead of using CSS variables or Tailwind `dark:` variants.
+
+Fix these specific issues:
+- **Sidebar**: must respect dark/light. Background: dark=`#0B1629` navy, light=`#FFFFFF` or `#F8FAFC`
+- **Cards / panels**: use `bg-card`, `text-card-foreground` or equivalent Shadcn tokens
+- **Text**: never hardcode `text-gray-900` without a `dark:text-white` counterpart
+- **Borders**: `border-border` instead of hardcoded `border-gray-200`
+- **Input fields**: must be readable in both themes
+- **Modals / Dialogs**: background must match theme
+- **Tables**: row backgrounds, hover states must respect theme
+- **Buttons**: all variants must work in both themes
+- **Toast notifications**: must respect theme
+
+4. If the theme toggle is missing from the UI, add a sun/moon icon button in the topbar (right side, before user avatar). Persist the preference in `localStorage`.
+
+5. Ensure `prefers-color-scheme` system default is respected on first load if no preference is stored.
+
+---
+
+## Constraints
+
+- Use existing Shadcn/UI components — do not introduce new UI libraries
+- Tailwind CSS only — no inline styles
+- Keep all existing routes and API calls unchanged
+- Do not modify `.env`, `ecosystem.config.cjs`, or any server config files
+- After all fixes: run `npm run build` and confirm zero TypeScript errors
+
+---
+
+## Deliverable
+
+At the end, provide a summary:
+1. Files modified (list)
+2. Translation keys added (count)
+3. Components made responsive (list)
+4. Theme fixes applied (list)
