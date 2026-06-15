@@ -1,0 +1,44 @@
+Refactor the FreightMind document generation system to fix blank pages, blank spaces, and overlapping content. The new documents must match the visual style of a professional AWS-style invoice (clean, structured, minimal) while using FreightMind brand colors and including customer name and document type clearly.
+
+---
+
+## CORE PROBLEMS TO FIX
+
+1. **Blank pages** — content overflows to a new page but leaves empty whitespace at the end of previous page
+2. **Blank spaces** — sections with no data still reserve vertical space
+3. **Overlapping content** — elements rendered on top of each other, especially in signature/footer zones
+
+Root cause is likely: fixed Y positioning instead of dynamic flow, missing page-break guards, and `createSignatureSection` not checking remaining page height properly.
+
+---
+
+## DOCUMENT VISUAL STYLE — Match AWS Invoice Layout
+
+The new style must feel like a structured, professional B2B invoice document:
+
+### Layout rules
+- White background, clean typography, no decorative elements
+- Single-column layout with clearly separated sections
+- Each section has a colored header bar (FreightMind navy) with white label text
+- Content rows alternate between white and very light gray (#F9FAFB) for readability
+- All amounts/values right-aligned, labels left-aligned
+- Generous padding (12–16pt per row), tight but readable
+
+### Page structure (top to bottom)
+1. **Header block** — Logo left, document title + number right
+2. **Meta bar** — Issue date | Due date | Document type | Status badge
+3. **Two-column address block** — "Bill From" (FreightMind) | "Bill To" (Customer)
+4. **Section divider** with section title (navy bar, white text)
+5. **Line items table** — Description | Qty | Unit Price | Total
+6. **Summary box** — right-aligned: Subtotal / Tax / Discount / TOTAL (bold, larger)
+7. **Footer** — freightmind.co | support@freightmind.co | USHTC LLC Wyoming USA
+
+### Typography
+- Font: Inter or system-ui
+- Document title: 22pt bold
+- Section headers: 10pt uppercase, white on navy background
+- Table headers: 9pt uppercase, gray
+- Body text: 10pt
+- Total amount: 16pt bold, FreightMind teal
+
+### FreightMind Brand Colors

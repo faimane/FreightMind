@@ -1,0 +1,114 @@
+Perform a complete audit of every document generation system in the FreightMind codebase. I need to know exactly where documents are generated, what library is used, and whether the latest PDF style fixes have been applied consistently across ALL generators.
+
+---
+
+## STEP 1 — FIND ALL DOCUMENT GENERATORS
+
+Search the entire codebase for any file that generates, renders, or returns a PDF/document. Look for:
+grep -r "jspdf|PDFDocument|pdfkit|puppeteer|@react-pdf|pdf-lib|createPdf|generatePdf|buildPdf|addPage|doc.text|doc.rect|autoTable" --include=".ts" --include=".tsx" --include="*.js" -l
+
+Also search for API routes that return documents:
+grep -r "application/pdf|content-type.pdf|res.download|attachment.pdf|.pdf" --include=".ts" --include=".js" -l
+
+Also search for frontend buttons/links that trigger document generation:
+grep -r "generateDoc|downloadPdf|exportPdf|printDoc|Download.*PDF|Generate.PDF|Export.PDF" --include=".tsx" --include=".ts" -l
+
+---
+
+## STEP 2 — FOR EACH GENERATOR FOUND, REPORT
+
+For every file identified, provide this exact table:
+
+| # | File path | Document type(s) generated | PDF library used | Triggered from (route/component) | Has blank page fix? | Has dynamic height guard? | Has customer name? | Has document type badge? | Has footer pin fix? |
+|---|---|---|---|---|---|---|---|---|---|
+
+"Has X fix?" = YES / NO / PARTIAL based on whether the code actually implements it.
+
+---
+
+## STEP 3 — FIND ALL UI PAGES THAT TRIGGER DOCUMENTS
+
+Search for every page, component, modal, or button in the frontend that allows a user to generate or download a document:
+grep -r "pdf|PDF|download|Download|invoice|Invoice|receipt|Receipt|report|Report|document|Document|export|Export|print|Print" client/src --include="*.tsx" -l
+
+For each file found, check if it calls a backend endpoint that generates a PDF.
+
+List them in this format:
+- **Page/Component:** `client/src/pages/Bookings.tsx`
+- **What it generates:** Booking confirmation PDF
+- **Backend endpoint called:** `POST /api/documents/booking-confirmation`
+- **Generator file:** `server/services/bookingPdf.ts`
+- **Style up to date:** YES / NO
+
+---
+
+## STEP 4 — CHECK STYLE CONSISTENCY
+
+For every generator identified, check if it implements ALL of the following (answer YES/NO for each):
+
+### Layout checks
+- [ ] White background, Inter/system font
+- [ ] Navy header bar (#0B1629) with white text for section titles
+- [ ] Alternating row colors (white / #F9FAFB)
+- [ ] Two-column address block (Bill From | Bill To)
+- [ ] Summary box right-aligned (Subtotal / Tax / Total)
+
+### Bug fix checks
+- [ ] No fixed Y positioning that causes overlap
+- [ ] Empty sections are skipped (not rendered with empty space)
+- [ ] Page break guard before every major section
+- [ ] Signature section checks remaining page height before drawing
+- [ ] Footer only on last page, pinned to bottom
+
+### Content checks
+- [ ] Customer/client name visible in Bill To block
+- [ ] Document type badge in header (INVOICE / QUOTE / DELIVERY NOTE etc.)
+- [ ] Document number in header
+- [ ] FreightMind logo on every page (for multi-page docs)
+- [ ] Issue date visible
+
+---
+
+## STEP 5 — IDENTIFY WHICH GENERATORS ARE OUT OF DATE
+
+After the audit, list clearly:
+
+**GENERATORS THAT NEED UPDATING:**
+- File: `server/routes/documents.ts` → function `generateShipmentPDF` → Missing: blank page fix, customer name, type badge
+- File: `server/services/invoicePdf.ts` → function `buildInvoice` → Missing: footer pin, dynamic height guard
+- (etc.)
+
+**GENERATORS ALREADY UP TO DATE:**
+- File: `server/services/quotePdf.ts` → All fixes present ✅
+
+---
+
+## STEP 6 — OUTPUT A MIGRATION PLAN
+
+For every generator that is NOT fully up to date, output:
+1. The exact file path
+2. The specific functions that need to be refactored
+3. Which fixes are missing
+4. Estimated risk level (LOW = isolated file, HIGH = shared utility used by multiple generators)
+
+Format:
+MIGRATION NEEDED: server/routes/documents.ts
+
+Function: generateShipmentPDF (line ~245)
+
+Missing fixes: blank page guard, customer name block, type badge
+
+Risk: LOW — only called by POST /api/shipments/:id/pdf
+MIGRATION NEEDED: server/utils/pdfBase.ts
+
+Function: createHeader, createFooter
+
+Missing fixes: footer pin to last page only, logo on all pages
+
+Risk: HIGH — imported by 4 other generators
+
+---
+
+## DO NOT MODIFY ANY CODE YET
+
+This prompt is audit-only. Report findings, do not apply any changes. I will review the audit and then issue a separate prompt to apply fixes generator by generator.

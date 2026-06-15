@@ -1,0 +1,120 @@
+---
+
+## DYNAMIC CONTENT RULES
+
+### Never render empty sections
+```javascript
+// Pattern to use everywhere:
+if (!data.items || data.items.length === 0) {
+  // skip this section entirely — do NOT draw the header
+  return;
+}
+```
+
+### Page break guard (use before every section)
+```javascript
+function addSection(doc, drawFn, estimatedHeight) {
+  const pageHeight = doc.internal.pageSize.height;
+  const margin = 20;
+  const currentY = doc.lastAutoTable?.finalY || doc.getY?.() || 40;
+  
+  if (currentY + estimatedHeight > pageHeight - margin) {
+    doc.addPage();
+    // Reset Y to top margin on new page
+  }
+  
+  drawFn();
+}
+```
+
+### Signature section fix
+```javascript
+function createSignatureSection(doc, startY) {
+  const pageHeight = doc.internal.pageSize.height;
+  const signatureHeight = 60; // estimated height
+  const margin = 20;
+  
+  // If not enough space, go to new page
+  if (startY + signatureHeight > pageHeight - margin) {
+    doc.addPage();
+    startY = 30;
+  }
+  
+  // Draw signature block at startY
+  // ... signature content
+  return startY + signatureHeight;
+}
+```
+
+### Footer — always pinned to bottom of LAST page only
+```javascript
+function addFooter(doc) {
+  const pageCount = doc.internal.getNumberOfPages();
+  // Only add to last page
+  doc.setPage(pageCount);
+  const pageHeight = doc.internal.pageSize.height;
+  // Draw footer at pageHeight - 15
+}
+```
+
+---
+
+## DOCUMENT TYPES — Each must have a distinct type badge
+
+The document header must include a colored badge showing document type:
+
+| Document Type | Badge Color | Badge Text |
+|---|---|---|
+| Invoice | #0B1629 navy | INVOICE |
+| Quote / Proposal | #00C9B1 teal | QUOTE |
+| Delivery Receipt | #059669 green | DELIVERY NOTE |
+| Booking Confirmation | #7C3AED purple | BOOKING |
+| Carrier Agreement | #DC2626 red | CONTRACT |
+| AI Route Report | #0EA5E9 blue | ROUTE REPORT |
+
+Badge is displayed top-right of the header block, clearly visible.
+
+---
+
+## CUSTOMER NAME — Required on every document
+
+Every generated document must display customer/client name prominently:
+
+```javascript
+// Always include in "Bill To" block:
+{
+  label: "Bill To",
+  lines: [
+    customerData.companyName || customerData.fullName,
+    customerData.email,
+    customerData.address || "",
+    customerData.country || "",
+  ].filter(Boolean) // remove empty lines
+}
+```
+
+If customer data is incomplete, show what's available — never show an empty "Bill To" block.
+
+---
+
+## IMPLEMENTATION CHECKLIST
+
+After refactoring:
+
+- [ ] Generate a test Invoice — verify: no blank pages, customer name visible, type badge shows "INVOICE", footer only on last page
+- [ ] Generate a test Quote — verify same
+- [ ] Generate a document where line items overflow to page 2 — verify page 2 starts cleanly with no orphaned headers
+- [ ] Generate a document with 1 item only — verify no extra whitespace at bottom
+- [ ] All amounts right-aligned, all labels left-aligned
+- [ ] Document number auto-increments and is visible in header
+- [ ] FreightMind logo appears in top-left of every page (if multi-page)
+
+---
+
+## FILES TO MODIFY
+
+Search for the current PDF generation logic — likely in:
+- `server/routes/documents.ts` or `server/services/pdfGenerator.ts` or similar
+- Any file importing `jspdf`, `pdfkit`, `puppeteer`, or `@react-pdf/renderer`
+
+Refactor that file completely using the layout rules above. Do not change the API endpoints or database schema.

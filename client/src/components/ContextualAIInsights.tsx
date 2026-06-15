@@ -1311,7 +1311,7 @@ export function ContextualAIInsights() {
   const hasRoute = !!(routeData.origin && routeData.destination && routeData.origin.trim().length >= 3 && routeData.destination.trim().length >= 3);
   const transportModeLabel = transportMode === 'air' ? t('aiInsights.airFreight') : transportMode === 'sea' ? t('aiInsights.seaFreight') : transportMode === 'ground' ? t('aiInsights.groundFreight') : t('aiInsights.autoMode');
 
-  const briefBlock: React.CSSProperties = { background: 'rgba(255,255,255,0.02)', border: `0.5px solid ${C.borderFaint}`, borderRadius: '10px', padding: '14px' };
+  const briefBlock: React.CSSProperties = { background: 'rgba(255,255,255,0.02)', padding: '16px 18px' };
   const renderAiBlockBody = (text: string, emptyLabel: string) => {
     if (routeAnalysisLoading) {
       return (
@@ -1593,44 +1593,44 @@ export function ContextualAIInsights() {
             </div>
             <div className="min-w-0">
               <h2 className="text-[15px] font-semibold text-white leading-tight">AI Route Brief</h2>
-              <p className="text-xs truncate" style={{ color: '#8BA3BE' }}>{routeData.origin} → {routeData.destination}</p>
+              <p className="text-[11px] truncate" style={{ color: '#8BA3BE' }}>Full analysis · {transportModeLabel} · 6 axes</p>
             </div>
-            {routeAnalysis?.cached && (
-              <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0" style={{ background: 'rgba(0,201,177,0.15)', color: '#00C9B1' }}>
-                <CheckCircle className="w-3 h-3" /> cached
-              </span>
-            )}
+            <div className="ml-auto flex flex-col items-end shrink-0 min-w-0">
+              <span className="text-[11px] font-medium truncate" style={{ color: '#00D4FF', maxWidth: '200px' }}>{routeData.origin} → {routeData.destination}</span>
+              {routeAnalysis?.cached && (
+                <span className="text-[10px] flex items-center gap-1 mt-0.5" style={{ color: '#8BA3BE' }}>
+                  <CheckCircle className="w-2.5 h-2.5" /> cached
+                </span>
+              )}
+            </div>
           </div>
-          <div className="p-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <div className="grid grid-cols-1 md:grid-cols-2">
               {/* b1 Infrastructure */}
-              <div style={briefBlock}>
+              <div style={{ ...briefBlock, borderRight: `0.5px solid ${C.borderFaint}`, borderBottom: `0.5px solid ${C.borderFaint}` }}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(24,95,165,0.15)' }}>
-                    <Route className="w-4 h-4" style={{ color: C.blueText }} />
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#185FA5', flexShrink: 0 }} />
+                  <Route className="w-4 h-4" style={{ color: C.blueText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Infrastructure</h3>
                 </div>
                 {renderAiBlockBody(briefInfra, 'Infrastructure analysis unavailable for this corridor.')}
               </div>
 
               {/* b2 Regulatory */}
-              <div style={briefBlock}>
+              <div style={{ ...briefBlock, borderBottom: `0.5px solid ${C.borderFaint}` }}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(184,117,23,0.15)' }}>
-                    <Settings2 className="w-4 h-4" style={{ color: C.amberText }} />
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#B87517', flexShrink: 0 }} />
+                  <Settings2 className="w-4 h-4" style={{ color: C.amberText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Regulatory</h3>
                 </div>
                 {renderAiBlockBody(briefRegulatory, 'Regulatory guidance unavailable for this corridor.')}
               </div>
 
               {/* b3 Weather + air quality */}
-              <div style={briefBlock}>
+              <div style={{ ...briefBlock, borderRight: `0.5px solid ${C.borderFaint}`, borderBottom: `0.5px solid ${C.borderFaint}` }}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(0,201,177,0.15)' }}>
-                    {weatherData ? getWeatherIcon(weatherData.description) : <Wind className="w-4 h-4" style={{ color: C.teal }} />}
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#0F6E56', flexShrink: 0 }} />
+                  {weatherData ? getWeatherIcon(weatherData.description) : <Wind className="w-4 h-4" style={{ color: C.greenText }} />}
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Weather</h3>
                   {selectedLocation && <span className="ml-auto text-[10.5px] truncate" style={{ color: C.textMuted, maxWidth: '45%' }}>{selectedLocation}</span>}
                 </div>
@@ -1683,11 +1683,10 @@ export function ContextualAIInsights() {
               </div>
 
               {/* b4 Traffic */}
-              <div style={briefBlock}>
+              <div style={{ ...briefBlock, borderBottom: `0.5px solid ${C.borderFaint}` }}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(216,90,48,0.15)' }}>
-                    <Activity className="w-4 h-4" style={{ color: C.orangeText }} />
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#D85A30', flexShrink: 0 }} />
+                  <Activity className="w-4 h-4" style={{ color: C.redText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Traffic</h3>
                 </div>
                 {trafficLoading ? (
@@ -1718,11 +1717,10 @@ export function ContextualAIInsights() {
               </div>
 
               {/* b5 Fuel strategy */}
-              <div style={briefBlock}>
+              <div style={{ ...briefBlock, borderRight: `0.5px solid ${C.borderFaint}` }}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(15,110,86,0.15)' }}>
-                    <Fuel className="w-4 h-4" style={{ color: C.greenText }} />
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#185FA5', flexShrink: 0 }} />
+                  <Fuel className="w-4 h-4" style={{ color: C.blueText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Fuel Strategy</h3>
                 </div>
                 {renderAiBlockBody(briefFuelText, 'Fuel strategy details unavailable for this corridor.')}
@@ -1743,16 +1741,15 @@ export function ContextualAIInsights() {
               {/* b6 Optimal timing */}
               <div style={briefBlock}>
                 <div className="flex items-center gap-2 mb-2.5">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(192,132,245,0.15)' }}>
-                    <Clock className="w-4 h-4" style={{ color: C.purple }} />
-                  </div>
+                  <div style={{ width: '3px', height: '20px', borderRadius: '2px', background: '#D85A30', flexShrink: 0 }} />
+                  <Clock className="w-4 h-4" style={{ color: C.redText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Optimal Timing</h3>
                 </div>
                 {renderAiBlockBody(briefTimingText, 'Timing guidance unavailable for this corridor.')}
               </div>
             </div>
 
-            <div className="flex items-center justify-between mt-4 pt-3" style={{ borderTop: `0.5px solid ${C.border}` }}>
+            <div className="flex items-center justify-between px-5 py-3" style={{ borderTop: `0.5px solid ${C.border}` }}>
               <span className="text-xs flex items-center gap-1" style={{ color: C.textMuted }}>
                 <Clock className="w-3 h-3" />
                 {routeAnalysis?.generatedAt ? `Generated ${new Date(routeAnalysis.generatedAt).toLocaleTimeString()}` : 'AI-powered analysis'}
@@ -2013,7 +2010,7 @@ export function ContextualAIInsights() {
               }
               const elevs = sampled.map(p => p.elevation).filter((e): e is number => typeof e === 'number');
               const hasSvg = sampled.length >= 2 && elevs.length >= 2;
-              const VW = 800, VH = 170, padX = 6, padTop = 26, padBottom = 24;
+              const VW = 700, VH = 72, padX = 4, padTop = 16, padBottom = 12;
               let linePath = '', areaPath = '', peakX = 0, peakY = 0, peakEl = 0;
               if (hasSvg) {
                 const minE = Math.min(...elevs), maxE = Math.max(...elevs), span = maxE - minE;
@@ -2058,17 +2055,18 @@ export function ContextualAIInsights() {
                   {/* SVG elevation profile */}
                   {hasSvg && (
                     <div className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.02)', border: `0.5px solid ${C.borderFaint}` }}>
-                      <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none" className="w-full" style={{ height: '170px' }}>
+                      <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none" className="w-full" style={{ height: '72px' }}>
                         <defs>
                           <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#00C9B1" stopOpacity="0.35" />
-                            <stop offset="100%" stopColor="#00C9B1" stopOpacity="0.02" />
+                            <stop offset="0%" stopColor="#185FA5" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#185FA5" stopOpacity="0.02" />
                           </linearGradient>
                         </defs>
+                        <line x1="0" y1={VH - padBottom} x2={VW} y2={VH - padBottom} stroke="rgba(255,255,255,0.07)" strokeWidth="0.5" />
                         <path d={areaPath} fill="url(#elevFill)" />
-                        <path d={linePath} fill="none" stroke="#00D4FF" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                        <circle cx={peakX} cy={peakY} r="3.5" fill="#00D4FF" />
-                        <text x={Math.max(20, Math.min(VW - 20, peakX))} y={Math.max(14, peakY - 8)} textAnchor="middle" fontSize="12" fontWeight="600" fill="#ffffff">{Math.round(peakEl)}m</text>
+                        <path d={linePath} fill="none" stroke="#185FA5" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+                        <circle cx={peakX} cy={peakY} r="3.5" fill="#f07070" />
+                        <text x={Math.max(20, Math.min(VW - 20, peakX))} y={Math.max(10, peakY - 6)} textAnchor="middle" fontSize="9" fontWeight="600" fill="#f07070">{Math.round(peakEl)}m</text>
                       </svg>
                       <div className="flex justify-between text-[10.5px] mt-1" style={{ color: C.textMuted }}>
                         <span className="truncate" style={{ maxWidth: '40%' }}>{routeData.origin}</span>
@@ -2345,8 +2343,8 @@ export function ContextualAIInsights() {
 
               {/* Departure */}
               <div className="relative pb-5">
-                <div className="absolute rounded-full flex items-center justify-center" style={{ left: '-27px', top: '1px', width: '16px', height: '16px', background: C.teal }}>
-                  <MapPin className="w-2.5 h-2.5" style={{ color: C.header }} />
+                <div className="absolute rounded-full flex items-center justify-center text-[10px] font-bold" style={{ left: '-27px', top: '1px', width: '20px', height: '20px', background: '#E6F1FB', color: '#185FA5' }}>
+                  0
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,201,177,0.15)', color: C.teal }}>0 km</span>
@@ -2360,13 +2358,13 @@ export function ContextualAIInsights() {
                 const eta = typeof seg.etaImpact === 'number' ? seg.etaImpact : 0;
                 const isWarn = eta > 0 || tStatus === 'heavy' || tStatus === 'severe' || tStatus === 'congested';
                 const isOk = !isWarn && eta <= 0 && (tStatus === 'smooth' || tStatus === 'light' || tStatus === 'free' || tStatus === 'clear' || tStatus === '');
-                const dotColor = isWarn ? C.amber : isOk ? C.green : C.blue;
-                const DotIcon = isWarn ? AlertTriangle : isOk ? CheckCircle : Activity;
-                const dotIconColor = isWarn ? C.amberText : isOk ? C.greenText : C.blueText;
+                const dotBg = isWarn ? '#FAEEDA' : isOk ? '#EAF3DE' : 'rgba(24,95,165,0.18)';
+                const dotColor = isWarn ? '#854F0B' : isOk ? '#3B6D11' : C.blueText;
+                const dotChar = isWarn ? '!' : isOk ? '✓' : '·';
                 return (
                   <div key={idx} className="relative pb-5">
-                    <div className="absolute rounded-full flex items-center justify-center" style={{ left: '-27px', top: '1px', width: '16px', height: '16px', background: 'rgba(255,255,255,0.06)', border: `1.5px solid ${dotColor}` }}>
-                      <DotIcon className="w-2.5 h-2.5" style={{ color: dotIconColor }} />
+                    <div className="absolute rounded-full flex items-center justify-center text-[10px] font-bold" style={{ left: '-27px', top: '1px', width: '20px', height: '20px', background: dotBg, color: dotColor }}>
+                      {dotChar}
                     </div>
                     <div className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.02)', border: `0.5px solid ${C.borderFaint}` }}>
                       <div className="flex items-center gap-2 flex-wrap mb-1.5">
@@ -2402,8 +2400,8 @@ export function ContextualAIInsights() {
 
               {/* Arrival + optional cost summary */}
               <div className="relative">
-                <div className="absolute rounded-full flex items-center justify-center" style={{ left: '-27px', top: '1px', width: '16px', height: '16px', background: C.green }}>
-                  <MapPin className="w-2.5 h-2.5" style={{ color: C.header }} />
+                <div className="absolute rounded-full flex items-center justify-center text-[10px] font-bold" style={{ left: '-27px', top: '1px', width: '20px', height: '20px', background: fuel ? '#E1F5EE' : '#EAF3DE', color: fuel ? '#0F6E56' : '#3B6D11' }}>
+                  {fuel ? '$' : '✓'}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'rgba(15,110,86,0.18)', color: C.greenText }}>
@@ -2433,8 +2431,8 @@ export function ContextualAIInsights() {
         </div>
       )}
 
-      {/* Additional smart recommendations — severity-grouped contextual insights (hidden per request) */}
-      {false && (
+      {/* Additional smart recommendations — severity-grouped contextual insights */}
+      {hasRoute && contextualInsights && contextualInsights.insights?.length > 0 && (
       <div className="overflow-hidden" style={{ background: C.card, border: `0.5px solid ${C.border}`, borderRadius: 'var(--fm-radius-lg)' }}>
         <div className="px-5 py-4" style={{ background: C.header }}>
           <div className="flex items-center gap-3">
