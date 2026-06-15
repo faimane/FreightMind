@@ -1,0 +1,91 @@
+In the Booking Feed page, the "Send Quote" button on each booking card 
+does nothing when clicked. Fix this by implementing a working Send Quote 
+modal/dialog flow.
+
+## EXPECTED BEHAVIOR
+
+When the user clicks "Send Quote" on any booking card:
+1. A modal/dialog opens immediately
+2. The modal is pre-filled with the booking details (route, cargo type, weight, value)
+3. The user can enter their quote amount and a message
+4. Submitting sends the quote and closes the modal
+5. The booking card updates its quote count (e.g. "0 quotes" → "1 quotes")
+
+## MODAL CONTENT
+
+The Send Quote modal must contain:
+
+Header:
+- Title: "Send Quote" 
+- Subtitle: booking title + route (e.g. "Construction Materials · Thessaloniki → Sofia")
+- Close button (X) top right
+
+Form fields:
+- Quote Amount (required): number input with currency selector (€ / $ / £)
+  Placeholder: "e.g. 2500"
+- Valid Until (required): date picker, default = today + 7 days
+- Message to shipper (optional): textarea, 3 rows
+  Placeholder: "Introduce yourself and your fleet capabilities..."
+- Carrier info row (read-only, auto-filled from current user profile):
+  Company name, truck type, availability
+
+Footer buttons:
+- Cancel: closes modal, no action
+- Send Quote: submits the form
+
+## IMPLEMENTATION
+
+1. Find the existing onClick handler on the "Send Quote" button — it is 
+   likely empty, undefined, or pointing to a function that does nothing
+
+2. Create a SendQuoteModal component (or inline dialog using existing 
+   Dialog/Modal component already in the codebase — check for shadcn 
+   Dialog, Radix Dialog, or any existing modal pattern used elsewhere 
+   in the app)
+
+3. Add state to the BookingFeed page or BookingCard component:
+   const [selectedBooking, setSelectedBooking] = useState(null)
+   const [showQuoteModal, setShowQuoteModal] = useState(false)
+
+4. Wire the Send Quote button:
+   onClick={() => { setSelectedBooking(booking); setShowQuoteModal(true) }}
+
+5. On form submit:
+   - POST to existing quotes API endpoint if it exists 
+     (search codebase for /api/quotes or /api/bookings/:id/quotes)
+   - If no endpoint exists: show a success toast/notification 
+     "Quote sent successfully" and close the modal
+   - Increment the quotes count display on the card optimistically
+
+6. On Cancel or modal backdrop click: close modal, reset state
+
+## WHAT NOT TO CHANGE
+
+- Do NOT change the booking card layout or styling
+- Do NOT change the Publish button behavior  
+- Do NOT change the booking feed data fetching
+- Do NOT change the like/comment counters logic
+- Do NOT remove the URGENT badge, OPEN status, or any card content
+- Use the existing Dialog/Modal component pattern already in the codebase
+- Use the existing toast/notification system already in the codebase
+- Match the existing dark theme styling (#0B1629 background, #00C9B1 teal)
+
+## STYLING FOR THE MODAL
+
+Follow the existing dark theme:
+- Modal background: #111d2e or var(--color-background-primary)
+- Border: 0.5px solid rgba(255,255,255,0.1)
+- Border radius: 12px
+- Header: dark navy #0B1629 with teal accent on title
+- Input fields: background rgba(255,255,255,0.05), border rgba(255,255,255,0.12)
+- Primary button "Send Quote": background #00C9B1, color #0B1629, font-weight 500
+- Cancel button: ghost style, muted text
+
+## VERIFICATION
+
+After the fix:
+1. Click "Send Quote" on any booking card → modal opens immediately
+2. Modal shows correct booking details pre-filled
+3. Fill quote amount → click Send Quote → success toast appears → modal closes
+4. Quote count on the card increments by 1
+5. Run npm run build — zero TypeScript errors

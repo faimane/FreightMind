@@ -512,8 +512,10 @@ export default function BookingFeedPage() {
   const [selectedBookingForProposal, setSelectedBookingForProposal] = useState<Booking | null>(null);
   const [shareModalBooking, setShareModalBooking] = useState<Booking | null>(null);
   const [likedIds, setLikedIds] = useState<Set<number>>(new Set());
+  const defaultValidUntil = () =>
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const [proposalForm, setProposalForm] = useState({
-    carrierName: '', carrierEmail: '', quotedPrice: '', estimatedDays: '', serviceType: '', notes: ''
+    quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '',
   });
 
   const { data: currentUser } = useQuery({
@@ -592,27 +594,29 @@ export default function BookingFeedPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'marketplace'] });
       setSelectedBookingForProposal(null);
-      setProposalForm({ carrierName: '', carrierEmail: '', quotedPrice: '', estimatedDays: '', serviceType: '', notes: '' });
-      toast({ title: 'Quote Sent', description: 'Your quote has been submitted!' });
+      setProposalForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
+      toast({ title: 'Quote Sent! ✓', description: 'Your quote has been submitted to the shipper.' });
     },
     onError: () => toast({ title: 'Error', description: 'Failed to submit quote', variant: 'destructive' }),
   });
 
   const handleProposalSubmit = () => {
     if (!selectedBookingForProposal) return;
-    if (!proposalForm.carrierName || !proposalForm.carrierEmail || !proposalForm.quotedPrice || !proposalForm.estimatedDays) {
-      toast({ title: 'Missing fields', description: 'Please fill in all required fields.', variant: 'destructive' });
+    if (!proposalForm.quoteAmount) {
+      toast({ title: 'Quote amount required', description: 'Please enter a quote amount.', variant: 'destructive' });
       return;
     }
     proposalMutation.mutate({
       bookingId: selectedBookingForProposal.id,
       data: {
-        proposedShipmentType: proposalForm.serviceType || 'standard',
-        proposedPrice: parseFloat(proposalForm.quotedPrice),
-        estimatedDeliveryDate: new Date(Date.now() + parseInt(proposalForm.estimatedDays) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        carrier: proposalForm.carrierName,
+        proposedShipmentType: selectedBookingForProposal.requestedShipmentType || 'standard',
+        proposedPrice: parseFloat(proposalForm.quoteAmount),
+        estimatedDeliveryDate: proposalForm.validUntil,
+        carrier: currentUser?.companyName || currentUser?.fullName || currentUser?.username || 'Carrier',
         vehicleType: 'truck',
-        notes: proposalForm.notes,
+        notes: proposalForm.message
+          ? `[${proposalForm.currency}${proposalForm.quoteAmount} valid until ${proposalForm.validUntil}] ${proposalForm.message}`
+          : `[${proposalForm.currency}${proposalForm.quoteAmount} valid until ${proposalForm.validUntil}]`,
         createdByUserId: currentUser?.id || 1,
       }
     });
@@ -710,7 +714,10 @@ export default function BookingFeedPage() {
                 onLike={(id) => likeMutation.mutate(id)}
                 onComment={(id, content) => commentMutation.mutate({ bookingId: id, content })}
                 onDeleteComment={(id) => deleteCommentMutation.mutate(id)}
-                onProposalOpen={(b) => setSelectedBookingForProposal(b)}
+                onProposalOpen={(b) => {
+                  setSelectedBookingForProposal(b);
+                  setProposalForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
+                }}
                 onPublishOpen={(b) => setShareModalBooking(b)}
                 isLiking={likeMutation.isPending}
                 isCommenting={commentMutation.isPending}
@@ -730,64 +737,110 @@ export default function BookingFeedPage() {
         isPublishing={publishMutation.isPending}
       />
 
-      {/* Quote Dialog */}
+      {/* Send Quote Dialog */}
       <Dialog open={!!selectedBookingForProposal} onOpenChange={(open) => !open && setSelectedBookingForProposal(null)}>
-        <DialogContent className="sm:max-w-md rounded-2xl bg-white dark:bg-[#0f1e38] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white">
-          <DialogHeader>
-            <DialogTitle className="text-gray-900 dark:text-white flex items-center gap-2">
-              <Send className="w-4 h-4 text-teal-500 dark:text-teal-400" />
+        <DialogContent className="sm:max-w-lg p-0 overflow-hidden rounded-2xl bg-[#111d2e] border border-white/10 text-white [&>button]:text-white/60 [&>button]:hover:text-white">
+          {/* Modal header */}
+          <div className="bg-[#0B1629] px-6 py-4 border-b border-white/10">
+            <DialogTitle className="text-white flex items-center gap-2 text-base font-semibold">
+              <Send className="w-4 h-4 text-[#00C9B1]" />
               Send Quote
             </DialogTitle>
             {selectedBookingForProposal && (
-              <DialogDescription className="text-gray-500 dark:text-gray-400 text-sm">
+              <DialogDescription className="text-[#8ca0b8] text-xs mt-1">
+                <span className="text-white/70 font-medium">
+                  {selectedBookingForProposal.items || selectedBookingForProposal.requestedShipmentType}
+                </span>
+                {' · '}
                 {selectedBookingForProposal.origin} → {selectedBookingForProposal.destination}
               </DialogDescription>
             )}
-          </DialogHeader>
-          <div className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Carrier Name *</Label>
-                <Input value={proposalForm.carrierName} onChange={(e) => setProposalForm(p => ({ ...p, carrierName: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="Your company" />
-              </div>
-              <div>
-                <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Email *</Label>
-                <Input type="email" value={proposalForm.carrierEmail} onChange={(e) => setProposalForm(p => ({ ...p, carrierEmail: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="contact@carrier.com" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Quoted Price (€) *</Label>
-                <Input type="number" value={proposalForm.quotedPrice} onChange={(e) => setProposalForm(p => ({ ...p, quotedPrice: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="2500" />
-              </div>
-              <div>
-                <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Transit Days *</Label>
-                <Input type="number" value={proposalForm.estimatedDays} onChange={(e) => setProposalForm(p => ({ ...p, estimatedDays: e.target.value }))} className="mt-1 h-11 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white" placeholder="3" />
-              </div>
-            </div>
+          </div>
+
+          <div className="px-6 py-5 space-y-4">
+            {/* Quote Amount + Currency */}
             <div>
-              <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Service Type</Label>
-              <Select value={proposalForm.serviceType} onValueChange={(v) => setProposalForm(p => ({ ...p, serviceType: v }))}>
-                <SelectTrigger className="mt-1 h-9 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300">
-                  <SelectValue placeholder="Select service..." />
-                </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-[#0f1e38] border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300">
-                  <SelectItem value="ftl">Full Truck Load (FTL)</SelectItem>
-                  <SelectItem value="ltl">Less Than Truck Load (LTL)</SelectItem>
-                  <SelectItem value="express">Express</SelectItem>
-                  <SelectItem value="reefer">Refrigerated</SelectItem>
-                  <SelectItem value="flatbed">Flatbed</SelectItem>
-                  <SelectItem value="hazmat">Hazardous Materials</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label className="text-xs font-medium text-[#8ca0b8]">Quote Amount <span className="text-[#00C9B1]">*</span></Label>
+              <div className="flex gap-2 mt-1.5">
+                <Select value={proposalForm.currency} onValueChange={(v) => setProposalForm(p => ({ ...p, currency: v }))}>
+                  <SelectTrigger className="w-20 h-11 text-sm rounded-xl bg-white/5 border-white/12 text-white shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#0f1e38] border-white/10 text-white">
+                    <SelectItem value="€">€ EUR</SelectItem>
+                    <SelectItem value="$">$ USD</SelectItem>
+                    <SelectItem value="£">£ GBP</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="number"
+                  value={proposalForm.quoteAmount}
+                  onChange={(e) => setProposalForm(p => ({ ...p, quoteAmount: e.target.value }))}
+                  className="flex-1 h-11 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white placeholder:text-white/30 focus:border-[#00C9B1]/50"
+                  placeholder="e.g. 2500"
+                  min="0"
+                />
+              </div>
             </div>
+
+            {/* Valid Until */}
             <div>
-              <Label className="text-xs font-medium text-gray-500 dark:text-gray-400">Notes</Label>
-              <Textarea value={proposalForm.notes} onChange={(e) => setProposalForm(p => ({ ...p, notes: e.target.value }))} className="mt-1 text-sm rounded-xl bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-900 dark:text-white resize-none" rows={3} placeholder="Additional details..." />
+              <Label className="text-xs font-medium text-[#8ca0b8]">Valid Until <span className="text-[#00C9B1]">*</span></Label>
+              <Input
+                type="date"
+                value={proposalForm.validUntil}
+                onChange={(e) => setProposalForm(p => ({ ...p, validUntil: e.target.value }))}
+                className="mt-1.5 h-11 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white [color-scheme:dark] focus:border-[#00C9B1]/50"
+              />
             </div>
-            <Button onClick={handleProposalSubmit} disabled={proposalMutation.isPending} className="w-full bg-teal-500 hover:bg-teal-400 text-white dark:text-[#0B1629] rounded-xl h-9 font-bold">
-              {proposalMutation.isPending ? 'Submitting...' : 'Submit Quote'}
-            </Button>
+
+            {/* Message */}
+            <div>
+              <Label className="text-xs font-medium text-[#8ca0b8]">Message to shipper <span className="text-white/30 font-normal">(optional)</span></Label>
+              <Textarea
+                value={proposalForm.message}
+                onChange={(e) => setProposalForm(p => ({ ...p, message: e.target.value }))}
+                className="mt-1.5 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white placeholder:text-white/30 resize-none focus:border-[#00C9B1]/50"
+                rows={3}
+                placeholder="Introduce yourself and your fleet capabilities..."
+              />
+            </div>
+
+            {/* Carrier info (read-only) */}
+            {currentUser && (
+              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <div className="w-7 h-7 rounded-lg bg-[#00C9B1]/10 flex items-center justify-center shrink-0">
+                  <Truck className="w-3.5 h-3.5 text-[#00C9B1]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-white truncate">
+                    {currentUser.companyName || currentUser.fullName || currentUser.username}
+                  </p>
+                  <p className="text-[10px] text-[#8ca0b8] mt-0.5">Heavy Truck · Available now</p>
+                </div>
+                <span className="text-[10px] bg-[#00C9B1]/10 text-[#00C9B1] border border-[#00C9B1]/20 px-2 py-0.5 rounded-full font-medium shrink-0">
+                  Your profile
+                </span>
+              </div>
+            )}
+
+            {/* Footer buttons */}
+            <div className="flex gap-3 pt-1">
+              <Button
+                variant="ghost"
+                onClick={() => setSelectedBookingForProposal(null)}
+                className="flex-1 h-10 rounded-xl text-[#8ca0b8] hover:text-white hover:bg-white/5"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleProposalSubmit}
+                disabled={proposalMutation.isPending || !proposalForm.quoteAmount}
+                className="flex-1 h-10 rounded-xl bg-[#00C9B1] hover:bg-[#00b89f] text-[#0B1629] font-medium disabled:opacity-40"
+              >
+                {proposalMutation.isPending ? 'Sending…' : 'Send Quote'}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
