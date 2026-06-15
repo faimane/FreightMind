@@ -1,0 +1,84 @@
+In the AI Recommendations page, the Fuel Cost Estimate section has a 
+Metric (km/L) / Imperial (MPG) toggle that does NOT update the values 
+displayed in the Fuel Cost Breakdown panel when switched.
+
+## BUG DESCRIPTION
+
+When the user clicks "Metric (km/L)", the following fields in the 
+breakdown must update but currently stay in Imperial units:
+
+- Distance: must show km only (e.g. "1967.1 km" not "1222 mi (1967.1 km)")
+- Base efficiency: must show L/100km (e.g. "28.0 L/100km" not "8.4 MPG")
+- Terrain-adjusted efficiency: must show L/100km (e.g. "29.1 L/100km" not "8.1 MPG")
+- Fuel needed: must show liters (e.g. "571.7 L" not "150.9 gallons")
+- Price: must show per liter in the detected market currency (e.g. "€1.73/L" not "$5.21/gal")
+- Estimated cost: must recalculate in liters × price per liter
+
+When the user clicks "Imperial (MPG)", revert all fields back to:
+- Distance: "X mi (Y km)"
+- Base efficiency: "X MPG"
+- Terrain-adjusted: "X MPG"
+- Fuel needed: "X gallons"
+- Price: "$X.XX/gal"
+- Estimated cost: gallons × price per gallon
+
+## CONVERSION FORMULAS TO USE
+
+MPG → L/100km: L100km = 235.214 / MPG
+gallons → liters: liters = gallons × 3.78541
+miles → km: already available in the data (use the km value directly)
+$/gal → €/L or local currency/L: use the existing market price fetching 
+logic already present for the selected market pill (Auto/US/EU/UK/AU)
+
+## ROOT CAUSE
+
+The toggle state (metric/imperial) exists in the component but the 
+breakdown display values are hardcoded to Imperial units and do not 
+react to the toggle state change. 
+
+Find the JSX block that renders the breakdown rows (Distance, Vehicle, 
+Base efficiency, Terrain-adjusted, Fuel needed, Price, Estimated Cost) 
+and make each value conditional on the current toggle state:
+
+const isMetric = unitSystem === 'metric' // or whatever the toggle state variable is called
+
+Then for each row:
+- Distance: {isMetric ? `${distanceKm} km` : `${distanceMi} mi (${distanceKm} km)`}
+- Base efficiency: {isMetric ? `${(235.214 / baseEfficiencyMPG).toFixed(1)} L/100km` : `${baseEfficiencyMPG} MPG`}
+- Terrain-adjusted: {isMetric ? `${(235.214 / terrainAdjustedMPG).toFixed(1)} L/100km` : `${terrainAdjustedMPG} MPG`}
+- Fuel needed: {isMetric ? `${(fuelGallons * 3.78541).toFixed(1)} L` : `${fuelGallons} gallons`}
+- Price: {isMetric ? `${metricPricePerLiter}/L` : `${imperialPricePerGallon}/gal`}
+- Total: recalculate based on current unit system
+
+Also update the terrain penalty banner below the card — it currently 
+always shows "mild hills" regardless of unit system. No unit conversion 
+needed there but make sure it still renders correctly after the fix.
+
+Also update the Route Analysis timeline at the bottom of the page — 
+the arrival summary row shows "EST. FUEL COST", "FUEL NEEDED", 
+"TERRAIN PENALTY". The "FUEL NEEDED" value (e.g. "150.9 gallons") 
+must also reflect the current toggle state:
+- Metric: show liters (e.g. "571.7 L")
+- Imperial: show gallons (e.g. "150.9 gallons")
+
+## WHAT NOT TO CHANGE
+
+- Do NOT change the toggle UI styling
+- Do NOT change any API call or data fetching logic
+- Do NOT change the market switcher (Auto/US/EU/UK/AU) logic
+- Do NOT change the vehicle type selector logic
+- Do NOT change any other section on the page
+- Do NOT change the price fetching logic — only change how the 
+  fetched price is displayed based on the selected unit system
+
+## VERIFICATION
+
+After the fix:
+1. Set route Paris → Tangier, Heavy Truck, Auto market
+2. Toggle = Imperial: Distance shows "1222 mi (1967.1 km)", 
+   efficiency "8.4 MPG", fuel "150.9 gallons", cost "$786.19"
+3. Toggle = Metric: Distance shows "1967.1 km", 
+   efficiency "28.0 L/100km", fuel "571.7 L", 
+   cost recalculated in local currency per liter
+4. Switching back to Imperial restores original values
+5. Run npm run build — zero TypeScript errors

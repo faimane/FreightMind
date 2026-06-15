@@ -1257,13 +1257,13 @@ export function ContextualAIInsights() {
     const cc = userData?.countryCode || '';
     const currency = userData?.currencyPreference || 'USD';
     let autoMarket: 'US' | 'EU' | 'UK' | 'AU';
-    if (unitSystem === 'imperial') autoMarket = 'US';
-    else if (cc === '+44' || currency === 'GBP') autoMarket = 'UK';
+    if (cc === '+44' || currency === 'GBP') autoMarket = 'UK';
     else if (cc === '+61' || currency === 'AUD') autoMarket = 'AU';
     else if (currency === 'EUR' || ['+33','+49','+34','+39','+31','+32','+351','+353'].includes(cc)) autoMarket = 'EU';
     else autoMarket = 'US';
     const effectiveMarket = selectedMarket ?? autoMarket;
-    const isImperial = effectiveMarket === 'US';
+    // Display units driven by the metric/imperial toggle, independently of the price market
+    const isImperial = unitSystem === 'imperial';
     let fuelNeeded: number, baseEfficiency: number, adjEfficiency: number, efficiencyUnit: string, distanceDisplay: string, fuelUnit: string;
     if (isImperial) {
       const distMiles = distKm / 1.60934;
@@ -1285,11 +1285,21 @@ export function ContextualAIInsights() {
       UK: { price: fuelPrices?.uk_diesel_per_liter  ?? 1.55, symbol: '£',  label: '/L (UK avg)'  },
       AU: { price: fuelPrices?.au_diesel_per_liter  ?? 2.10, symbol: 'A$', label: '/L (AU avg)'  },
     } as const;
-    const { price: livePricePerUnit, symbol: currencySymbol, label: priceLabel } = MARKET_CONFIG[effectiveMarket];
+    const { price: livePricePerUnit, symbol: currencySymbol } = MARKET_CONFIG[effectiveMarket];
+    // activePricePerUnit is in market-native unit: $/gal for US, /L for EU/UK/AU
     const activePricePerUnit = useCustomPrice && customFuelPrice ? (parseFloat(customFuelPrice) || livePricePerUnit) : livePricePerUnit;
-    const totalCost = Math.round(fuelNeeded * activePricePerUnit * 100) / 100;
+    // Convert to the display unit when market unit and toggle unit differ
+    const marketIsPerGallon = effectiveMarket === 'US';
+    const displayPricePerUnit = (marketIsPerGallon && !isImperial)
+      ? Math.round(activePricePerUnit / 3.78541 * 10000) / 10000   // $/gal → $/L
+      : (!marketIsPerGallon && isImperial)
+        ? Math.round(activePricePerUnit * 3.78541 * 100) / 100      // /L → /gal
+        : activePricePerUnit;
+    const marketLabel = effectiveMarket === 'US' ? 'US' : effectiveMarket;
+    const priceLabel = `${isImperial ? '/gal' : '/L'} (${marketLabel} avg)`;
+    const totalCost = Math.round(fuelNeeded * displayPricePerUnit * 100) / 100;
     const terrainPenaltyPct = Math.round((terrainMult - 1) * 100);
-    return { terrainMult, distKm, profile, autoMarket, effectiveMarket, isImperial, fuelNeeded, baseEfficiency, adjEfficiency, efficiencyUnit, distanceDisplay, fuelUnit, livePricePerUnit, currencySymbol, priceLabel, activePricePerUnit, totalCost, terrainPenaltyPct };
+    return { terrainMult, distKm, profile, autoMarket, effectiveMarket, isImperial, fuelNeeded, baseEfficiency, adjEfficiency, efficiencyUnit, distanceDisplay, fuelUnit, livePricePerUnit, currencySymbol, priceLabel, activePricePerUnit, displayPricePerUnit, totalCost, terrainPenaltyPct };
   })() : null;
 
   // Route segments for the synthesis timeline (from the route_optimization insight)
@@ -2201,7 +2211,7 @@ export function ContextualAIInsights() {
                         <span className="italic" style={{ color: C.textMuted }}>Loading prices…</span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 flex-wrap">
-                          <span>Current diesel: <strong style={{ color: C.textPrimary }}>{fuel.currencySymbol}{fuel.activePricePerUnit.toFixed(2)}</strong>{fuel.priceLabel}</span>
+                          <span>Current diesel: <strong style={{ color: C.textPrimary }}>{fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}</strong>{fuel.priceLabel}</span>
                           {!useCustomPrice && fuelPrices && (() => {
                             const live = fuelPrices.source === 'live';
                             const partial = fuelPrices.source === 'partial';
@@ -2280,7 +2290,7 @@ export function ContextualAIInsights() {
                   <div className="flex justify-between">
                     <span style={{ color: C.textMuted }}>Price</span>
                     <span className="font-medium" style={{ color: C.textPrimary }}>
-                      {fuel.currencySymbol}{fuel.activePricePerUnit.toFixed(2)}/{fuel.fuelUnit === 'gallons' ? 'gal' : 'L'}
+                      {fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}/{fuel.fuelUnit === 'gallons' ? 'gal' : 'L'}
                       <span className="text-xs ml-1" style={{ color: C.textMuted }}>{useCustomPrice ? '(custom)' : '(live)'}</span>
                     </span>
                   </div>
