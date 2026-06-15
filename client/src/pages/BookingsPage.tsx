@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { AddressAutocomplete } from '@/components/AddressAutocomplete';
@@ -24,6 +27,7 @@ import {
   Phone,
   Mail,
   AlertCircle,
+  Send,
 } from 'lucide-react';
 
 interface Booking {
@@ -226,6 +230,10 @@ export default function BookingsPage() {
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [shareModalBooking, setShareModalBooking] = useState<Booking | null>(null);
   const [formData, setFormData] = useState(emptyForm);
+  const [selectedBookingForQuote, setSelectedBookingForQuote] = useState<Booking | null>(null);
+  const defaultValidUntil = () =>
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const [quoteForm, setQuoteForm] = useState({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
 
   const { data: currentUser } = useQuery({
     queryKey: ['/api/user'],
@@ -332,6 +340,40 @@ export default function BookingsPage() {
     },
     onError: () => toast({ title: 'Error', description: 'Failed to publish booking.', variant: 'destructive' }),
   });
+
+  const quoteMutation = useMutation({
+    mutationFn: ({ bookingId, data }: { bookingId: number; data: any }) =>
+      apiRequest('POST', '/api/admin/shipment-proposals', { ...data, bookingId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/shipment-bookings', 'my-bookings'] });
+      setSelectedBookingForQuote(null);
+      setQuoteForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
+      toast({ title: 'Quote Sent! ✓', description: 'Your quote has been submitted to the shipper.' });
+    },
+    onError: () => toast({ title: 'Error', description: 'Failed to submit quote', variant: 'destructive' }),
+  });
+
+  const handleQuoteSubmit = () => {
+    if (!selectedBookingForQuote) return;
+    if (!quoteForm.quoteAmount) {
+      toast({ title: 'Quote amount required', description: 'Please enter a quote amount.', variant: 'destructive' });
+      return;
+    }
+    quoteMutation.mutate({
+      bookingId: selectedBookingForQuote.id,
+      data: {
+        proposedShipmentType: selectedBookingForQuote.requestedShipmentType || 'standard',
+        proposedPrice: parseFloat(quoteForm.quoteAmount),
+        estimatedDeliveryDate: quoteForm.validUntil,
+        carrier: (currentUser as any)?.companyName || (currentUser as any)?.fullName || (currentUser as any)?.username || 'Carrier',
+        vehicleType: 'truck',
+        notes: quoteForm.message
+          ? `[${quoteForm.currency}${quoteForm.quoteAmount} valid until ${quoteForm.validUntil}] ${quoteForm.message}`
+          : `[${quoteForm.currency}${quoteForm.quoteAmount} valid until ${quoteForm.validUntil}]`,
+        createdByUserId: (currentUser as any)?.id || 1,
+      }
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -511,7 +553,10 @@ export default function BookingsPage() {
                     onLike={() => {}}
                     onComment={() => {}}
                     onDeleteComment={() => {}}
-                    onProposalOpen={() => {}}
+                    onProposalOpen={(b) => {
+                      setSelectedBookingForQuote(b as any);
+                      setQuoteForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
+                    }}
                     onPublishOpen={(b) => setShareModalBooking(b as any)}
                     isLiking={false}
                     isCommenting={false}
@@ -623,6 +668,103 @@ export default function BookingsPage() {
         onClose={() => { setShowCreateForm(false); setEditingBooking(null); setFormData(emptyForm); }}
         isPending={createMutation.isPending || updateMutation.isPending}
       />
+
+      {/* Send Quote Dialog */}
+      <Dialog open={!!selectedBookingForQuote} onOpenChange={(open) => !open && setSelectedBookingForQuote(null)}>
+        <DialogContent className="sm:max-w-lg p-0 overflow-hidden rounded-2xl bg-[#111d2e] border border-white/10 text-white [&>button]:text-white/60 [&>button]:hover:text-white">
+          <div className="bg-[#0B1629] px-6 py-4 border-b border-white/10">
+            <DialogTitle className="text-white flex items-center gap-2 text-base font-semibold">
+              <Send className="w-4 h-4 text-[#00C9B1]" />
+              Send Quote
+            </DialogTitle>
+            {selectedBookingForQuote && (
+              <DialogDescription className="text-[#8ca0b8] text-xs mt-1">
+                <span className="text-white/70 font-medium">
+                  {selectedBookingForQuote.items || selectedBookingForQuote.requestedShipmentType}
+                </span>
+                {' · '}
+                {selectedBookingForQuote.origin} → {selectedBookingForQuote.destination}
+              </DialogDescription>
+            )}
+          </div>
+          <div className="px-6 py-5 space-y-4">
+            <div>
+              <Label className="text-xs font-medium text-[#8ca0b8]">Quote Amount <span className="text-[#00C9B1]">*</span></Label>
+              <div className="flex gap-2 mt-1.5">
+                <Select value={quoteForm.currency} onValueChange={(v) => setQuoteForm(p => ({ ...p, currency: v }))}>
+                  <SelectTrigger className="w-20 h-11 text-sm rounded-xl bg-white/5 border-white/10 text-white shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-[#0f1e38] border-white/10 text-white">
+                    <SelectItem value="€">€ EUR</SelectItem>
+                    <SelectItem value="$">$ USD</SelectItem>
+                    <SelectItem value="£">£ GBP</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="number"
+                  value={quoteForm.quoteAmount}
+                  onChange={(e) => setQuoteForm(p => ({ ...p, quoteAmount: e.target.value }))}
+                  className="flex-1 h-11 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white placeholder:text-white/30 focus:border-[#00C9B1]/50"
+                  placeholder="e.g. 2500"
+                  min="0"
+                />
+              </div>
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-[#8ca0b8]">Valid Until <span className="text-[#00C9B1]">*</span></Label>
+              <Input
+                type="date"
+                value={quoteForm.validUntil}
+                onChange={(e) => setQuoteForm(p => ({ ...p, validUntil: e.target.value }))}
+                className="mt-1.5 h-11 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white [color-scheme:dark] focus:border-[#00C9B1]/50"
+              />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-[#8ca0b8]">Message to shipper <span className="text-white/30 font-normal">(optional)</span></Label>
+              <Textarea
+                value={quoteForm.message}
+                onChange={(e) => setQuoteForm(p => ({ ...p, message: e.target.value }))}
+                className="mt-1.5 text-sm rounded-xl bg-white/5 border-white/[0.12] text-white placeholder:text-white/30 resize-none focus:border-[#00C9B1]/50"
+                rows={3}
+                placeholder="Introduce yourself and your fleet capabilities..."
+              />
+            </div>
+            {currentUser && (
+              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <div className="w-7 h-7 rounded-lg bg-[#00C9B1]/10 flex items-center justify-center shrink-0">
+                  <Truck className="w-3.5 h-3.5 text-[#00C9B1]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-white truncate">
+                    {(currentUser as any).companyName || (currentUser as any).fullName || (currentUser as any).username}
+                  </p>
+                  <p className="text-[10px] text-[#8ca0b8] mt-0.5">Heavy Truck · Available now</p>
+                </div>
+                <span className="text-[10px] bg-[#00C9B1]/10 text-[#00C9B1] border border-[#00C9B1]/20 px-2 py-0.5 rounded-full font-medium shrink-0">
+                  Your profile
+                </span>
+              </div>
+            )}
+            <div className="flex gap-3 pt-1">
+              <Button
+                variant="ghost"
+                onClick={() => setSelectedBookingForQuote(null)}
+                className="flex-1 h-10 rounded-xl text-[#8ca0b8] hover:text-white hover:bg-white/5"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleQuoteSubmit}
+                disabled={quoteMutation.isPending || !quoteForm.quoteAmount}
+                className="flex-1 h-10 rounded-xl bg-[#00C9B1] hover:bg-[#00b89f] text-[#0B1629] font-medium disabled:opacity-40"
+              >
+                {quoteMutation.isPending ? 'Sending…' : 'Send Quote'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Social Share Modal */}
       <SocialShareModal
