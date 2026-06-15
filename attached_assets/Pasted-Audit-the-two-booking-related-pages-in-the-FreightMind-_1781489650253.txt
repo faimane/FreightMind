@@ -1,0 +1,126 @@
+Audit the two booking-related pages in the FreightMind codebase and 
+clarify their purpose, then apply the correct fixes for each.
+
+---
+
+## PAGE AUDIT — IDENTIFY THE TWO PAGES
+
+Search the codebase for the two booking pages and determine:
+
+1. Which page shows the CURRENT USER'S OWN bookings 
+   (bookings they created/published)
+   — likely fetches from /api/bookings?userId=me or /api/my-bookings
+   — sidebar label probably "Bookings" or "My Bookings"
+
+2. Which page shows OTHER USERS' bookings / the marketplace feed
+   (bookings posted by other fleet operators or shippers)
+   — likely fetches from /api/bookings/feed or /api/booking-feed
+   — sidebar label probably "Booking Feed"
+
+Log or comment in the code which page is which, for future reference.
+
+---
+
+## FIX 1 — BOOKING FEED PAGE (other users' bookings)
+
+The "Send Quote" button must be VISIBLE and FUNCTIONAL here.
+This is where carriers respond to shippers' load requests.
+
+Implement the Send Quote modal on this page:
+
+When "Send Quote" is clicked on any booking card:
+1. Open a modal/dialog using the existing Dialog component in the codebase
+2. Pre-fill with booking details: title, route origin → destination, 
+   cargo type, weight, value range
+3. Form fields in the modal:
+   - Quote Amount (required): number input + currency pill (€ / $ / £)
+     placeholder "e.g. 2500"
+   - Valid Until (required): date input, default today + 7 days
+   - Message to shipper (optional): textarea 3 rows
+     placeholder "Introduce yourself and your fleet capabilities..."
+4. Footer: Cancel button (ghost) + Send Quote button 
+   (background #00C9B1, color #0B1629)
+5. On submit:
+   - POST to /api/bookings/:id/quotes if endpoint exists
+   - If no endpoint: show success toast "Quote sent successfully"
+   - Close modal
+   - Increment quote count on the card by 1 (optimistic update)
+
+---
+
+## FIX 2 — BOOKINGS PAGE (current user's own bookings)
+
+The "Send Quote" button must be COMPLETELY REMOVED from this page.
+A user cannot send a quote to their own booking — it makes no sense.
+
+Actions available on the user's own booking cards should be:
+- Edit booking
+- Delete booking  
+- View quotes received (if any quotes were sent by other users)
+- Change status (OPEN / CLOSED / IN PROGRESS)
+
+Steps:
+1. Find the booking card component used on this page
+2. Remove or hide the "Send Quote" button entirely
+   — if the same BookingCard component is shared between both pages,
+     add a prop: showSendQuote={false} on the Bookings page
+     and showSendQuote={true} on the Booking Feed page
+   — do NOT create two separate card components
+3. If a "View Quotes" or "Quotes received" button already exists, 
+   keep it visible
+4. If no "View Quotes" button exists, add a simple one:
+   - Label: "X quotes received" (use existing quotes count from data)
+   - Style: ghost button, muted, same row as the other action buttons
+   - onClick: open a simple list modal showing quotes received 
+     (if quotes data is available in the API response)
+
+---
+
+## PUBLISH BUTTON
+
+The "Publish" button appears on booking cards. Clarify its behavior:
+- On Booking Feed (other users): REMOVE the Publish button entirely
+  — a user cannot publish someone else's booking
+- On Bookings (own bookings): KEEP the Publish button
+  — it changes booking status from DRAFT to OPEN/PUBLISHED
+
+---
+
+## SHARED COMPONENT PATTERN
+
+If BookingCard is a shared component used on both pages, 
+add these props to control what actions are shown:
+
+interface BookingCardProps {
+  booking: Booking
+  isOwnBooking: boolean  // true on Bookings page, false on Feed page
+  // derived from isOwnBooking:
+  // isOwnBooking=true  → show Publish, hide Send Quote, show View Quotes
+  // isOwnBooking=false → hide Publish, show Send Quote, hide View Quotes
+}
+
+Pass isOwnBooking={true} from the Bookings page
+Pass isOwnBooking={false} from the Booking Feed page
+
+---
+
+## WHAT NOT TO CHANGE
+
+- Do NOT change booking card layout or visual design
+- Do NOT change data fetching logic on either page
+- Do NOT change the URGENT badge, OPEN status badge, route display
+- Do NOT change like/comment counter behavior
+- Do NOT change any other page in the app
+- Use existing Dialog/Modal and toast components already in the codebase
+- Match dark theme: #0B1629 headers, #00C9B1 teal CTA, rgba borders
+
+---
+
+## VERIFICATION
+
+After the fix:
+1. Booking Feed page: "Send Quote" visible on all cards → click → modal opens → submit → toast appears → count increments
+2. Bookings page: "Send Quote" button is completely absent from all cards
+3. Bookings page: "Publish" button still works correctly
+4. Booking Feed page: "Publish" button is absent
+5. Run npm run build — zero TypeScript errors

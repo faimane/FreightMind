@@ -232,12 +232,15 @@ interface BookingCardProps {
   isLiking: boolean;
   isCommenting: boolean;
   isLiked?: boolean;
+  /** true = user's own booking (Bookings page): show Publish, hide Send Quote
+   *  false = marketplace feed (Booking Feed page): show Send Quote, hide Publish */
+  isOwnBooking?: boolean;
   showOwnerActions?: boolean;
   onEdit?: (booking: Booking) => void;
   onDelete?: (id: number) => void;
 }
 
-export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteComment, onProposalOpen, onPublishOpen, isLiking, isCommenting, isLiked, showOwnerActions, onEdit, onDelete }: BookingCardProps) {
+export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteComment, onProposalOpen, onPublishOpen, isLiking, isCommenting, isLiked, isOwnBooking = false, showOwnerActions, onEdit, onDelete }: BookingCardProps) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -301,13 +304,15 @@ export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteC
             </button>
             {menuOpen && (
               <div className="absolute right-0 top-9 w-44 bg-white dark:bg-[#0B1629] border border-gray-200 dark:border-white/10 rounded-xl shadow-xl z-10 overflow-hidden">
-                <button
-                  onClick={() => { setMenuOpen(false); onPublishOpen(booking); }}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  Publish & Share
-                </button>
+                {isOwnBooking && (
+                  <button
+                    onClick={() => { setMenuOpen(false); onPublishOpen(booking); }}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    Publish & Share
+                  </button>
+                )}
                 <button
                   onClick={() => { setMenuOpen(false); setShowComments(v => !v); }}
                   className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
@@ -420,20 +425,31 @@ export function BookingCard({ booking, currentUser, onLike, onComment, onDeleteC
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => onPublishOpen(booking)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/10 transition-colors"
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Publish</span>
-          </button>
-          <button
-            onClick={() => onProposalOpen(booking)}
-            className="flex items-center gap-1.5 px-4 py-2 bg-teal-500 hover:bg-teal-400 text-white dark:text-[#0B1629] text-xs font-bold rounded-xl transition-colors"
-          >
-            <Send className="w-3.5 h-3.5" />
-            Send Quote
-          </button>
+          {isOwnBooking ? (
+            <>
+              <button
+                onClick={() => onPublishOpen(booking)}
+                className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/10 transition-colors"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Publish</span>
+              </button>
+              {(booking.proposals?.length ?? 0) > 0 && (
+                <span className="flex items-center gap-1.5 px-3 py-2 bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-white/10 rounded-xl text-xs text-gray-500 dark:text-[#8ca0b8]">
+                  <FileText className="w-3.5 h-3.5" />
+                  {booking.proposals!.length} quote{booking.proposals!.length !== 1 ? 's' : ''} received
+                </span>
+              )}
+            </>
+          ) : (
+            <button
+              onClick={() => onProposalOpen(booking)}
+              className="flex items-center gap-1.5 px-4 py-2 bg-teal-500 hover:bg-teal-400 text-white dark:text-[#0B1629] text-xs font-bold rounded-xl transition-colors"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Send Quote
+            </button>
+          )}
         </div>
       </div>
 
@@ -714,6 +730,7 @@ export default function BookingFeedPage() {
                 onLike={(id) => likeMutation.mutate(id)}
                 onComment={(id, content) => commentMutation.mutate({ bookingId: id, content })}
                 onDeleteComment={(id) => deleteCommentMutation.mutate(id)}
+                isOwnBooking={false}
                 onProposalOpen={(b) => {
                   setSelectedBookingForProposal(b);
                   setProposalForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });

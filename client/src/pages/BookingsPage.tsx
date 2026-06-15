@@ -553,10 +553,8 @@ export default function BookingsPage() {
                     onLike={() => {}}
                     onComment={() => {}}
                     onDeleteComment={() => {}}
-                    onProposalOpen={(b) => {
-                      setSelectedBookingForQuote(b as any);
-                      setQuoteForm({ quoteAmount: '', currency: '€', validUntil: defaultValidUntil(), message: '' });
-                    }}
+                    isOwnBooking={true}
+                    onProposalOpen={() => {}}
                     onPublishOpen={(b) => setShareModalBooking(b as any)}
                     isLiking={false}
                     isCommenting={false}
