@@ -41,7 +41,8 @@ import {
   CalendarDays,
   Gauge,
   Fuel,
-  Settings2
+  Settings2,
+  Mountain
 } from 'lucide-react';
 
 interface WeatherData {
@@ -1379,44 +1380,57 @@ export function ContextualAIInsights() {
       {/* 2. Route configuration bar */}
       <Card className="overflow-hidden" style={{ background: C.card, border: `0.5px solid ${C.border}`, borderRadius: 'var(--fm-radius-lg)' }}>
         <CardContent className="p-4 space-y-4">
-          {/* Primary row: locations + mode + actions */}
+          {/* Primary row: locations + mode + actions — compact single-line with → separators */}
           <div className="flex flex-col xl:flex-row xl:items-end gap-3">
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-              <AddressAutocomplete
-                id="monitor-location"
-                label={t('aiInsights.monitorLocation')}
-                value={selectedLocation}
-                onChange={(value) => {
-                  console.log('Monitor location changed:', value);
-                  setSelectedLocation(value);
-                }}
-                placeholder={t('aiInsights.monitorLocationPlaceholder')}
-                className="w-full"
-              />
-              <AddressAutocomplete
-                id="route-origin"
-                label={t('aiInsights.routeOrigin')}
-                value={routeData.origin}
-                onChange={(value) => {
-                  console.log('Route origin changed:', value);
-                  setRouteData(prev => ({ ...prev, origin: value }));
-                }}
-                placeholder={t('aiInsights.routeOriginPlaceholder')}
-                className="w-full"
-              />
-              <AddressAutocomplete
-                id="route-destination"
-                label={t('aiInsights.routeDestination')}
-                value={routeData.destination}
-                onChange={(value) => {
-                  console.log('Route destination changed:', value);
-                  setRouteData(prev => ({ ...prev, destination: value }));
-                }}
-                placeholder={t('aiInsights.routeDestinationPlaceholder')}
-                className="w-full"
-              />
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium block" style={{ color: C.textMuted }}>{t('aiInsights.transportModeSelection')}</label>
+            <div className="flex-1 flex flex-wrap xl:flex-nowrap items-start gap-y-3">
+              {/* Monitor Location */}
+              <div className="w-full sm:w-1/2 xl:flex-1 min-w-0">
+                <AddressAutocomplete
+                  id="monitor-location"
+                  label={t('aiInsights.monitorLocation')}
+                  value={selectedLocation}
+                  onChange={(value) => {
+                    console.log('Monitor location changed:', value);
+                    setSelectedLocation(value);
+                  }}
+                  placeholder={t('aiInsights.monitorLocationPlaceholder')}
+                  className="w-full"
+                />
+              </div>
+              <div className="hidden xl:flex items-end pb-[11px] px-1 shrink-0 text-base select-none" style={{ color: C.borderStrong }}>→</div>
+              {/* Origin */}
+              <div className="w-full sm:w-1/2 xl:flex-1 min-w-0">
+                <AddressAutocomplete
+                  id="route-origin"
+                  label={t('aiInsights.routeOrigin')}
+                  value={routeData.origin}
+                  onChange={(value) => {
+                    console.log('Route origin changed:', value);
+                    setRouteData(prev => ({ ...prev, origin: value }));
+                  }}
+                  placeholder={t('aiInsights.routeOriginPlaceholder')}
+                  className="w-full"
+                />
+              </div>
+              <div className="hidden xl:flex items-end pb-[11px] px-1 shrink-0 text-base select-none" style={{ color: C.borderStrong }}>→</div>
+              {/* Destination */}
+              <div className="w-full sm:w-1/2 xl:flex-1 min-w-0">
+                <AddressAutocomplete
+                  id="route-destination"
+                  label={t('aiInsights.routeDestination')}
+                  value={routeData.destination}
+                  onChange={(value) => {
+                    console.log('Route destination changed:', value);
+                    setRouteData(prev => ({ ...prev, destination: value }));
+                  }}
+                  placeholder={t('aiInsights.routeDestinationPlaceholder')}
+                  className="w-full"
+                />
+              </div>
+              <div className="hidden xl:flex items-end pb-[11px] px-1 shrink-0 text-base select-none" style={{ color: C.borderStrong }}>→</div>
+              {/* Transport mode */}
+              <div className="w-full sm:w-1/2 xl:w-[148px] shrink-0">
+                <label className="text-[11px] font-medium block mb-1.5" style={{ color: C.textMuted }}>{t('aiInsights.transportModeSelection')}</label>
                 <div className="grid grid-cols-4 gap-1">
                   {(['auto', 'air', 'sea', 'ground'] as const).map((mode) => {
                     const Icon = mode === 'auto' ? Brain : mode === 'air' ? Plane : mode === 'sea' ? Ship : Car;
@@ -1439,7 +1453,8 @@ export function ContextualAIInsights() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Analyze route button — flush right */}
+            <div className="flex items-end shrink-0">
               <button
                 onClick={() => {
                   // Refresh all data including elevation analysis and route analysis
@@ -1451,11 +1466,11 @@ export function ContextualAIInsights() {
                   refreshInsights.mutate();
                 }}
                 disabled={refreshInsights.isPending}
-                className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-md px-4 text-[13px] font-medium transition-all duration-200 disabled:opacity-50"
-                style={{ background: C.header, color: C.tealBright }}
+                className="h-[40px] inline-flex items-center justify-center gap-2 rounded-md px-4 text-[13px] font-medium transition-all duration-200 disabled:opacity-50 whitespace-nowrap"
+                style={{ background: 'linear-gradient(135deg, #00C9B1 0%, #185FA5 100%)', color: '#fff' }}
               >
                 <RefreshCw className={`w-4 h-4 ${refreshInsights.isPending ? 'animate-spin' : ''}`} />
-                {t('aiInsights.refreshData')}
+                Analyze route
               </button>
             </div>
           </div>
@@ -1573,13 +1588,22 @@ export function ContextualAIInsights() {
       {/* Empty state — no route selected yet: only the config bar above is shown */}
       {!hasRoute && (
         <div className="rounded-xl flex flex-col items-center justify-center text-center px-6 py-20" style={{ background: C.card, border: `0.5px solid ${C.border}` }}>
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'rgba(0,212,255,0.10)', border: `0.5px solid ${C.borderStrong}` }}>
-            <Route className="w-8 h-8" style={{ color: C.tealBright }} />
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'rgba(0,212,255,0.08)', border: `0.5px solid ${C.borderStrong}` }}>
+            <TrendingUp className="w-8 h-8" style={{ color: C.textMuted }} />
           </div>
-          <h2 className="text-xl font-semibold mb-2" style={{ color: C.textPrimary }}>Select a route to begin</h2>
-          <p className="text-sm max-w-md" style={{ color: C.textMuted }}>
-            Choose an origin and destination above to generate corridor intelligence — AI route brief, elevation profile, fuel cost, and checkpoint-by-checkpoint synthesis.
+          <h2 className="text-base font-medium mb-2" style={{ color: C.textPrimary }}>No insights available</h2>
+          <p className="text-[13px] max-w-md mb-6" style={{ color: C.textMuted }}>
+            Enter a route above to generate intelligent insights
           </p>
+          <button
+            onClick={() => refreshInsights.mutate()}
+            disabled={refreshInsights.isPending}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-[13px] font-medium text-white disabled:opacity-50 transition-opacity"
+            style={{ background: 'linear-gradient(135deg, #00C9B1 0%, #185FA5 100%)' }}
+          >
+            <Zap className="w-4 h-4" />
+            Refresh Analysis
+          </button>
         </div>
       )}
 
@@ -1770,12 +1794,12 @@ export function ContextualAIInsights() {
       {hasRoute && (
       <div className="overflow-hidden" style={{ background: C.card, border: `0.5px solid ${C.border}`, borderRadius: 'var(--fm-radius-lg)' }}>
         <div className="flex items-center gap-3 px-5 py-4" style={{ background: C.header }}>
-          <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: transportMode === 'air' ? 'rgba(24,95,165,0.15)' : transportMode === 'sea' ? 'rgba(0,201,177,0.15)' : 'rgba(192,132,245,0.15)' }}>
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: transportMode === 'air' ? 'rgba(24,95,165,0.15)' : transportMode === 'sea' ? 'rgba(0,201,177,0.15)' : 'rgba(255,255,255,0.06)' }}>
             {transportMode === 'air'
               ? <Plane className="w-5 h-5" style={{ color: C.blueText }} />
               : transportMode === 'sea'
               ? <Ship className="w-5 h-5" style={{ color: C.teal }} />
-              : <TrendingUp className="w-5 h-5" style={{ color: C.purple }} />}
+              : <Mountain className="w-5 h-5" style={{ color: C.textMuted }} />}
           </div>
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold text-white leading-tight">
@@ -2140,40 +2164,40 @@ export function ContextualAIInsights() {
           </div>
           <div className="p-5">
             <div className="grid lg:grid-cols-2 gap-5">
-              {/* Left column: inputs */}
-              <div className="space-y-4">
-                {/* Vehicle type selector */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" style={{ color: C.textBody }}>Vehicle Type</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => {
-                      const active = vehicleType === key;
-                      return (
-                      <button
-                        key={key}
-                        onClick={() => setVehicleType(key)}
-                        className="px-3 py-2 rounded-lg text-sm font-medium border transition-colors text-left"
-                        style={active
-                          ? { background: 'rgba(0,201,177,0.12)', borderColor: C.teal, color: C.teal }
-                          : { background: 'rgba(255,255,255,0.03)', borderColor: C.border, color: C.textBody }}
-                      >
-                        {vp.label}
-                      </button>
-                      );
-                    })}
-                  </div>
+              {/* Left column: vehicle type selector */}
+              <div>
+                <label className="text-[11px]" style={{ color: C.textMuted }}>Vehicle type</label>
+                <div className="grid grid-cols-2 gap-[7px] mt-2">
+                  {(Object.entries(VEHICLE_PROFILES) as [keyof typeof VEHICLE_PROFILES, typeof VEHICLE_PROFILES[keyof typeof VEHICLE_PROFILES]][]).map(([key, vp]) => {
+                    const active = vehicleType === key;
+                    return (
+                    <button
+                      key={key}
+                      onClick={() => setVehicleType(key)}
+                      className="px-3 py-2.5 rounded-lg text-[12px] font-medium border transition-colors text-left min-h-[40px]"
+                      style={active
+                        ? { background: 'rgba(0,201,177,0.08)', border: `1.5px solid ${C.teal}`, color: C.teal, fontWeight: 500 }
+                        : { background: 'rgba(255,255,255,0.04)', border: `0.5px solid ${C.border}`, color: C.textMuted }}
+                    >
+                      {vp.label}
+                    </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Market switcher pills */}
-                <div className="space-y-1.5">
-                  <p className="text-[11px]" style={{ color: C.textMuted }}>Select market</p>
+              {/* Right column: market switcher + live price + breakdown */}
+              <div className="space-y-3">
+                {/* Market switcher */}
+                <div>
+                  <p className="text-[11px] mb-2" style={{ color: C.textMuted }}>Select market</p>
                   <div className="flex gap-1.5 flex-wrap items-center">
                     <button
                       onClick={() => setSelectedMarket(null)}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors min-h-[40px] md:min-h-0"
                       style={selectedMarket === null
-                        ? { background: C.blue, color: C.textPrimary, borderColor: C.blue }
-                        : { background: 'transparent', color: C.textMuted, borderColor: C.border }}
+                        ? { background: C.blue, color: C.textPrimary, borderColor: C.blue, fontWeight: 500 }
+                        : { background: 'rgba(255,255,255,0.04)', color: C.textMuted, border: `0.5px solid rgba(255,255,255,0.15)` }}
                     >
                       Auto
                     </button>
@@ -2184,10 +2208,10 @@ export function ContextualAIInsights() {
                         <button
                           key={mktKey}
                           onClick={() => setSelectedMarket(mktKey)}
-                          className="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors"
+                          className="px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors min-h-[40px] md:min-h-0"
                           style={active
-                            ? { background: C.teal, color: C.header, borderColor: C.teal }
-                            : { background: 'transparent', color: C.textMuted, borderColor: C.border }}
+                            ? { background: C.teal, color: C.header, borderColor: C.teal, fontWeight: 500 }
+                            : { background: 'rgba(255,255,255,0.04)', color: C.textMuted, border: `0.5px solid rgba(255,255,255,0.15)` }}
                         >
                           {PILL_LABELS[mktKey]}
                         </button>
@@ -2201,100 +2225,96 @@ export function ContextualAIInsights() {
                   </div>
                 </div>
 
-                {/* Fuel price row */}
-                <div className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.03)', border: `0.5px solid ${C.borderFaint}` }}>
-                  <div className="flex items-center justify-between text-sm flex-wrap gap-2">
+                {/* Live price row */}
+                <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: '#0F6E56' }} />
+                  {fuelPricesLoading ? (
+                    <span className="italic" style={{ color: C.textMuted }}>Loading prices…</span>
+                  ) : (
                     <span style={{ color: C.textBody }}>
-                      {fuelPricesLoading ? (
-                        <span className="italic" style={{ color: C.textMuted }}>Loading prices…</span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 flex-wrap">
-                          <span>Current diesel: <strong style={{ color: C.textPrimary }}>{fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}</strong>{fuel.priceLabel}</span>
-                          {!useCustomPrice && fuelPrices && (() => {
-                            const live = fuelPrices.source === 'live';
-                            const partial = fuelPrices.source === 'partial';
-                            const dotColor = live ? C.greenText : partial ? C.amberText : C.textMuted;
-                            const label = live ? 'Live' : partial ? 'Partial' : 'Estimate';
-                            return (
-                              <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.05)', color: C.textMuted, border: `0.5px solid ${C.borderFaint}` }}>
-                                <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: dotColor }} />
-                                {label}
-                                <span style={{ color: C.textMuted }}>· {new Date(fuelPrices.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                              </span>
-                            );
-                          })()}
-                        </span>
-                      )}
+                      Current diesel: <strong style={{ color: C.textPrimary }}>{fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}</strong>{fuel.priceLabel}
                     </span>
-                    <button
-                      onClick={() => setUseCustomPrice(!useCustomPrice)}
-                      className="text-xs underline flex items-center gap-1"
-                      style={{ color: C.teal }}
-                    >
-                      <Settings2 className="w-3 h-3" />
-                      {useCustomPrice ? 'Use live price' : 'Edit manually'}
-                    </button>
-                  </div>
-
-                  {useCustomPrice && (
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="text-sm" style={{ color: C.textBody }}>{fuel.currencySymbol}</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={customFuelPrice}
-                        onChange={(e) => setCustomFuelPrice(e.target.value)}
-                        placeholder={fuel.livePricePerUnit.toFixed(2)}
-                        className="w-28 h-8 text-sm rounded-md px-2 focus:outline-none focus:ring-1"
-                        style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${C.border}`, color: C.textPrimary }}
-                      />
-                      <span className="text-sm" style={{ color: C.textMuted }}>per {fuel.fuelUnit === 'gallons' ? 'gallon' : 'liter'}</span>
-                    </div>
                   )}
+                  {!useCustomPrice && fuelPrices && (() => {
+                    const live = fuelPrices.source === 'live';
+                    const partial = fuelPrices.source === 'partial';
+                    const priceIndicatorColor = live ? C.greenText : partial ? C.amberText : C.textMuted;
+                    const label = live ? 'Live' : partial ? 'Partial' : 'Estimate';
+                    return (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-[7px] py-0.5 rounded-full" style={{ background: 'rgba(15,110,86,0.15)', color: '#4dd4a8', border: '0.5px solid rgba(15,110,86,0.3)' }}>
+                        <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: priceIndicatorColor }} />
+                        {label}
+                        <span style={{ color: '#4dd4a8' }}>· {new Date(fuelPrices.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      </span>
+                    );
+                  })()}
+                  <button
+                    onClick={() => setUseCustomPrice(!useCustomPrice)}
+                    className="ml-auto text-[11px] underline inline-flex items-center gap-1"
+                    style={{ color: C.teal }}
+                  >
+                    <Settings2 className="w-3 h-3" />
+                    {useCustomPrice ? 'Use live price' : 'Edit manually'}
+                  </button>
                 </div>
-              </div>
+                {useCustomPrice && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm" style={{ color: C.textBody }}>{fuel.currencySymbol}</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={customFuelPrice}
+                      onChange={(e) => setCustomFuelPrice(e.target.value)}
+                      placeholder={fuel.livePricePerUnit.toFixed(2)}
+                      className="w-28 h-8 text-sm rounded-md px-2 focus:outline-none focus:ring-1"
+                      style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid ${C.border}`, color: C.textPrimary }}
+                    />
+                    <span className="text-sm" style={{ color: C.textMuted }}>per {fuel.fuelUnit === 'gallons' ? 'gallon' : 'liter'}</span>
+                  </div>
+                )}
 
-              {/* Right column: breakdown box */}
-              <div className="rounded-lg overflow-hidden text-sm" style={{ border: `0.5px solid ${C.border}` }}>
-                <div className="px-4 py-2 text-sm font-semibold tracking-wider flex items-center gap-2" style={{ background: C.header, color: C.textPrimary }}>
-                  <Gauge className="w-4 h-4" style={{ color: C.teal }} />
-                  FUEL COST BREAKDOWN
-                </div>
-                <div className="p-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span style={{ color: C.textMuted }}>Distance</span>
-                    <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.distanceDisplay}</span>
+                {/* Breakdown box */}
+                <div className="rounded-[10px] p-[12px_14px] text-[12px]" style={{ background: 'rgba(255,255,255,0.04)', border: `0.5px solid rgba(255,255,255,0.08)` }}>
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <Gauge className="w-3.5 h-3.5" style={{ color: C.teal }} />
+                    <span className="text-[10px] uppercase tracking-[0.07em]" style={{ color: C.textMuted }}>Fuel Cost Breakdown</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span style={{ color: C.textMuted }}>Vehicle</span>
-                    <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.profile.label}</span>
+                  <div className="space-y-[4px]">
+                    <div className="flex justify-between py-[4px]">
+                      <span style={{ color: C.textMuted }}>Distance</span>
+                      <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.distanceDisplay}</span>
+                    </div>
+                    <div className="flex justify-between py-[4px]">
+                      <span style={{ color: C.textMuted }}>Vehicle</span>
+                      <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.profile.label}</span>
+                    </div>
+                    <div className="flex justify-between py-[4px]">
+                      <span style={{ color: C.textMuted }}>Base efficiency</span>
+                      <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.baseEfficiency} {fuel.efficiencyUnit}</span>
+                    </div>
+                    <div className="flex justify-between items-center py-[4px]">
+                      <span style={{ color: C.textMuted }}>Terrain-adjusted</span>
+                      <span className="font-medium flex items-center gap-1" style={{ color: fuel.terrainPenaltyPct >= 10 ? C.amberText : C.textPrimary }}>
+                        {fuel.adjEfficiency} {fuel.efficiencyUnit}
+                        {fuel.terrainPenaltyPct >= 5 && <AlertTriangle className="w-3 h-3" style={{ color: C.amberText }} />}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-[4px]">
+                      <span style={{ color: C.textMuted }}>Fuel needed</span>
+                      <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.fuelNeeded} {fuel.fuelUnit}</span>
+                    </div>
+                    <div className="flex justify-between items-center py-[4px]">
+                      <span style={{ color: C.textMuted }}>Price</span>
+                      <span className="font-medium inline-flex items-center gap-1.5" style={{ color: C.textPrimary }}>
+                        {fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}/{fuel.fuelUnit === 'gallons' ? 'gal' : 'L'}
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(15,110,86,0.15)', color: '#4dd4a8' }}>{useCustomPrice ? 'custom' : 'live'}</span>
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span style={{ color: C.textMuted }}>Base efficiency</span>
-                    <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.baseEfficiency} {fuel.efficiencyUnit}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span style={{ color: C.textMuted }}>Terrain-adjusted</span>
-                    <span className="font-medium flex items-center gap-1" style={{ color: fuel.terrainPenaltyPct >= 10 ? C.orangeText : C.textPrimary }}>
-                      {fuel.adjEfficiency} {fuel.efficiencyUnit}
-                      {fuel.terrainPenaltyPct >= 5 && <span>⚠️</span>}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span style={{ color: C.textMuted }}>Fuel needed</span>
-                    <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.fuelNeeded} {fuel.fuelUnit}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span style={{ color: C.textMuted }}>Price</span>
-                    <span className="font-medium" style={{ color: C.textPrimary }}>
-                      {fuel.currencySymbol}{fuel.displayPricePerUnit.toFixed(2)}/{fuel.fuelUnit === 'gallons' ? 'gal' : 'L'}
-                      <span className="text-xs ml-1" style={{ color: C.textMuted }}>{useCustomPrice ? '(custom)' : '(live)'}</span>
-                    </span>
-                  </div>
-                  <div className="pt-3 mt-1 flex justify-between items-center" style={{ borderTop: `0.5px solid ${C.border}` }}>
-                    <span className="font-bold text-base" style={{ color: C.textPrimary }}>ESTIMATED COST</span>
-                    <span className="font-bold text-2xl" style={{ color: C.teal }}>{fuel.currencySymbol}{fuel.totalCost.toFixed(2)}</span>
+                  <div className="flex justify-between items-center pt-3 mt-1" style={{ borderTop: `0.5px solid rgba(255,255,255,0.1)` }}>
+                    <span className="text-[12px] font-medium uppercase" style={{ color: C.textPrimary }}>Estimated Cost</span>
+                    <span className="font-medium" style={{ color: C.teal, fontSize: '26px' }}>{fuel.currencySymbol}{fuel.totalCost.toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -2377,7 +2397,7 @@ export function ContextualAIInsights() {
                       </div>
                       <div className="flex items-center gap-x-4 gap-y-1 flex-wrap text-[12px]">
                         {seg.traffic?.status && (
-                          <span className="inline-flex items-center gap-1" style={{ color: dotIconColor }}>
+                          <span className="inline-flex items-center gap-1" style={{ color: dotColor }}>
                             <Route className="w-3.5 h-3.5" />
                             {seg.traffic.status}{seg.traffic.description ? ` · ${seg.traffic.description}` : ''}
                           </span>
