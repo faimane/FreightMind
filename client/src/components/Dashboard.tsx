@@ -418,8 +418,8 @@ export function Dashboard() {
                   </div>
                   <p className="text-sm text-green-700 dark:text-green-300">
                     {realMetrics?.totalShipments && realMetrics.totalShipments > 0 
-                      ? `You have ${realMetrics.totalShipments} total shipments with ${realMetrics.activeShipments} currently active. Your on-time delivery rate is ${realMetrics.onTimeDeliveryRate?.toFixed(1) || 0}%.`
-                      : 'Your logistics platform is ready to manage shipments. Create your first shipment to start tracking performance metrics.'
+                      ? t('dashboard.insights.operationsActive', { total: realMetrics.totalShipments, active: realMetrics.activeShipments, rate: realMetrics.onTimeDeliveryRate?.toFixed(1) || 0 })
+                      : t('dashboard.insights.operationsReady')
                     }
                   </p>
                 </div>
@@ -432,8 +432,8 @@ export function Dashboard() {
                   </div>
                   <p className="text-sm text-blue-700 dark:text-blue-300">
                     {realMetrics?.totalRevenue && realMetrics.totalRevenue > 0
-                      ? `Total revenue of $${realMetrics.totalRevenue.toLocaleString()} generated from your logistics operations.`
-                      : 'Revenue tracking will begin once you start processing shipments and billing customers.'
+                      ? t('dashboard.insights.revenueActive', { amount: realMetrics.totalRevenue.toLocaleString() })
+                      : t('dashboard.insights.revenueEmpty')
                     }
                   </p>
                 </div>
@@ -446,8 +446,8 @@ export function Dashboard() {
                   </div>
                   <p className="text-sm text-purple-700 dark:text-purple-300">
                     {realMetrics?.totalVehicles && realMetrics.totalVehicles > 0
-                      ? `Managing ${realMetrics.totalVehicles} vehicles in your fleet. Optimize routes and track performance in real-time.`
-                      : 'Add vehicles to your fleet to start optimizing routes and tracking vehicle performance.'
+                      ? t('dashboard.insights.fleetActive', { count: realMetrics.totalVehicles })
+                      : t('dashboard.insights.fleetEmpty')
                     }
                   </p>
                 </div>
@@ -460,8 +460,8 @@ export function Dashboard() {
                   </div>
                   <p className="text-sm text-orange-700 dark:text-orange-300">
                     {realMetrics?.totalCustomers && realMetrics.totalCustomers > 0
-                      ? `Serving ${realMetrics.totalCustomers} customers with your logistics services. Focus on customer satisfaction to drive growth.`
-                      : 'Start adding customers to build your client base and track customer satisfaction metrics.'
+                      ? t('dashboard.insights.customersActive', { count: realMetrics.totalCustomers })
+                      : t('dashboard.insights.customersEmpty')
                     }
                   </p>
                 </div>

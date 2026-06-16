@@ -121,7 +121,15 @@
       "readyToStart": "Prêt à démarrer",
       "revenueTracking": "Suivi des revenus",
       "fleetManagement": "Gestion de flotte",
-      "customerGrowth": "Croissance client"
+      "customerGrowth": "Croissance client",
+      "operationsActive": "Vous avez {{total}} expéditions au total avec {{active}} actuellement actives. Votre taux de livraison à temps est de {{rate}}%.",
+      "operationsReady": "Votre plateforme logistique est prête à gérer les expéditions. Créez votre première expédition pour commencer à suivre les métriques de performance.",
+      "revenueActive": "Chiffre d'affaires total de ${{amount}} généré par vos opérations logistiques.",
+      "revenueEmpty": "Le suivi des revenus commencera dès que vous commencerez à traiter des expéditions et à facturer des clients.",
+      "fleetActive": "Gestion de {{count}} véhicules dans votre flotte. Optimisez les itinéraires et suivez les performances en temps réel.",
+      "fleetEmpty": "Ajoutez des véhicules à votre flotte pour commencer à optimiser les itinéraires et suivre les performances.",
+      "customersActive": "Service à {{count}} clients avec vos services logistiques. Concentrez-vous sur la satisfaction client pour stimuler la croissance.",
+      "customersEmpty": "Commencez à ajouter des clients pour construire votre base clientèle et suivre les métriques de satisfaction client."
     },
     "activities": {
       "title": "Activités récentes",
@@ -1137,7 +1145,9 @@
     "refreshAnalysisBtn": "Actualiser l'analyse",
     "terrainMultiplier": "Multiplicateur de terrain",
     "vehicleTypeLabel": "Type de véhicule",
-    "autoLabel": "Auto"
+    "autoLabel": "Auto",
+    "generatedAt": "Généré à",
+    "aiPoweredAnalysis": "Analyse propulsée par IA"
   },
   "shipment": {
     "createShipment": "Créer Expédition",

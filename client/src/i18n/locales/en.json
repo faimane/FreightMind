@@ -130,7 +130,15 @@
       "readyToStart": "Ready to Start",
       "revenueTracking": "Revenue Tracking",
       "fleetManagement": "Fleet Management",
-      "customerGrowth": "Customer Growth"
+      "customerGrowth": "Customer Growth",
+      "operationsActive": "You have {{total}} total shipments with {{active}} currently active. Your on-time delivery rate is {{rate}}%.",
+      "operationsReady": "Your logistics platform is ready to manage shipments. Create your first shipment to start tracking performance metrics.",
+      "revenueActive": "Total revenue of ${{amount}} generated from your logistics operations.",
+      "revenueEmpty": "Revenue tracking will begin once you start processing shipments and billing customers.",
+      "fleetActive": "Managing {{count}} vehicles in your fleet. Optimize routes and track performance in real-time.",
+      "fleetEmpty": "Add vehicles to your fleet to start optimizing routes and tracking vehicle performance.",
+      "customersActive": "Serving {{count}} customers with your logistics services. Focus on customer satisfaction to drive growth.",
+      "customersEmpty": "Start adding customers to build your client base and track customer satisfaction metrics."
     },
     "activities": {
       "title": "Recent Activities",
@@ -1205,6 +1213,8 @@
     "refreshAnalysisBtn": "Refresh Analysis",
     "terrainMultiplier": "Terrain multiplier",
     "vehicleTypeLabel": "Vehicle type",
-    "autoLabel": "Auto"
+    "autoLabel": "Auto",
+    "generatedAt": "Generated",
+    "aiPoweredAnalysis": "AI-powered analysis"
   }
 }

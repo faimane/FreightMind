@@ -1662,7 +1662,7 @@ export function ContextualAIInsights() {
             </div>
             <div className="min-w-0">
               <h2 className="text-[15px] font-semibold text-white leading-tight">AI Route Brief</h2>
-              <p className="text-[11px] truncate" style={{ color: '#8BA3BE' }}>Full analysis · {transportModeLabel} · 6 axes</p>
+              <p className="text-[11px] truncate" style={{ color: 'var(--theme-text-muted)' }}>Full analysis · {transportModeLabel} · 6 axes</p>
             </div>
             <div className="ml-auto flex flex-col items-end shrink-0 min-w-0">
               <span className="text-[11px] font-medium truncate" style={{ color: '#00D4FF', maxWidth: '200px' }}>{routeData.origin} → {routeData.destination}</span>
@@ -1821,14 +1821,14 @@ export function ContextualAIInsights() {
             <div className="flex items-center justify-between px-5 py-3" style={{ borderTop: `0.5px solid ${C.border}` }}>
               <span className="text-xs flex items-center gap-1" style={{ color: C.textMuted }}>
                 <Clock className="w-3 h-3" />
-                {routeAnalysis?.generatedAt ? `Generated ${new Date(routeAnalysis.generatedAt).toLocaleTimeString()}` : 'AI-powered analysis'}
+                {routeAnalysis?.generatedAt ? `${t('aiInsights.generatedAt', 'Generated')} ${new Date(routeAnalysis.generatedAt).toLocaleTimeString()}` : t('aiInsights.aiPoweredAnalysis', 'AI-powered analysis')}
               </span>
               <button
                 onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode] })}
                 className="text-xs hover:underline flex items-center gap-1"
                 style={{ color: C.teal }}
               >
-                <RefreshCw className="w-3 h-3" /> Refresh
+                <RefreshCw className="w-3 h-3" /> {t('aiInsights.refreshInsights', 'Refresh')}
               </button>
             </div>
           </div>
