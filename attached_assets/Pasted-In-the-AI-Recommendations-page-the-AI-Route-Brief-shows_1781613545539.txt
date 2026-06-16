@@ -1,0 +1,165 @@
+In the AI Recommendations page, the AI Route Brief shows "unavailable 
+for this corridor" for Infrastructure, Regulatory, Fuel Strategy, and 
+Optimal Timing blocks even when a valid route is entered (e.g. Paris → 
+Berlin). Weather and Traffic work correctly because they come from 
+separate APIs. The 4 failing blocks come from the AI text response.
+
+---
+
+## ROOT CAUSE INVESTIGATION
+
+First, add a temporary console.log to see the raw AI response:
+
+In the function that calls the AI API for the route brief, add:
+  console.log('RAW AI BRIEF RESPONSE:', rawResponse)
+
+Then test the route Paris → Berlin in the browser, open F12 → Console, 
+and check what the raw string actually looks like.
+
+The parser is looking for section delimiters like "Infrastructure::" 
+but the AI may be returning the content in a different format such as:
+- "**Infrastructure**:" (markdown bold)
+- "Infrastructure:" (single colon)
+- "1. Infrastructure\n" (numbered list)
+- "INFRASTRUCTURE\n" (uppercase)
+- Sections separated by "\n\n" without labels
+- JSON object with keys
+- The content may exist but under different key names
+
+---
+
+## FIX — MAKE THE PARSER ROBUST
+
+Find the parsing function that extracts the 6 sections from the AI 
+response and replace it with a robust multi-pattern parser:
+
+function parseAIBrief(rawText: string) {
+  if (!rawText) return null
+
+  // Pattern 1: "SectionName::" double colon
+  // Pattern 2: "**SectionName**:" markdown bold
+  // Pattern 3: "SectionName:" single colon at start of line
+  // Pattern 4: "SECTIONNAME\n" uppercase heading
+
+  const patterns = [
+    // Double colon
+    {
+      infrastructure: /Infrastructure::(.*?)(?=Regulatory::|$)/si,
+      regulatory: /Regulatory::(.*?)(?=Weather::|Traffic::|Fuel|Timing|$)/si,
+      weather: /Weather::(.*?)(?=Traffic::|Fuel|Timing|$)/si,
+      traffic: /Traffic::(.*?)(?=Fuel|Timing|Optimal|$)/si,
+      fuel: /Fuel\s*Strategy::(.*?)(?=Optimal|Timing|$)/si,
+      timing: /Optimal\s*Timing::(.*?)$/si,
+    },
+    // Single colon
+    {
+      infrastructure: /Infrastructure:(.*?)(?=Regulatory:|$)/si,
+      regulatory: /Regulatory:(.*?)(?=Weather:|Traffic:|Fuel|Timing|$)/si,
+      weather: /Weather:(.*?)(?=Traffic:|Fuel|Timing|$)/si,
+      traffic: /Traffic:(.*?)(?=Fuel|Timing|Optimal|$)/si,
+      fuel: /Fuel\s*Strategy:(.*?)(?=Optimal|Timing|$)/si,
+      timing: /Optimal\s*Timing:(.*?)$/si,
+    },
+    // Markdown bold **Section**:
+    {
+      infrastructure: /\*\*Infrastructure\*\*:?(.*?)(?=\*\*Regulatory|$)/si,
+      regulatory: /\*\*Regulatory[^*]*\*\*:?(.*?)(?=\*\*Weather|\*\*Traffic|\*\*Fuel|\*\*Timing|$)/si,
+      weather: /\*\*Weather[^*]*\*\*:?(.*?)(?=\*\*Traffic|\*\*Fuel|\*\*Timing|$)/si,
+      traffic: /\*\*Traffic[^*]*\*\*:?(.*?)(?=\*\*Fuel|\*\*Timing|\*\*Optimal|$)/si,
+      fuel: /\*\*Fuel[^*]*\*\*:?(.*?)(?=\*\*Optimal|\*\*Timing|$)/si,
+      timing: /\*\*Optimal[^*]*\*\*:?(.*?)$/si,
+    },
+  ]
+
+  for (const pattern of patterns) {
+    const infrastructure = rawText.match(pattern.infrastructure)?.[1]?.trim()
+    const regulatory = rawText.match(pattern.regulatory)?.[1]?.trim()
+    const fuel = rawText.match(pattern.fuel)?.[1]?.trim()
+    const timing = rawText.match(pattern.timing)?.[1]?.trim()
+
+    // If at least infrastructure and regulatory are found, use this pattern
+    if (infrastructure && infrastructure.length > 20 && 
+        regulatory && regulatory.length > 20) {
+      return {
+        infrastructure,
+        regulatory,
+        weather: rawText.match(pattern.weather)?.[1]?.trim() || null,
+        traffic: rawText.match(pattern.traffic)?.[1]?.trim() || null,
+        fuelStrategy: fuel || null,
+        optimalTiming: timing || null,
+      }
+    }
+  }
+
+  // Fallback: if no pattern matches, return the full raw text 
+  // in the infrastructure block so content is never lost
+  console.warn('AI Brief: no pattern matched, showing raw response')
+  return {
+    infrastructure: rawText,
+    regulatory: null,
+    weather: null,
+    traffic: null,
+    fuelStrategy: null,
+    optimalTiming: null,
+  }
+}
+
+---
+
+## FIX — UPDATE THE AI PROMPT
+
+Also update the system prompt sent to the AI to enforce a consistent 
+format. Find where the AI API is called for the route brief 
+(search for "Infrastructure" or "Regulatory" in server-side route files 
+or client-side API calls) and ensure the prompt includes:
+
+"Structure your response with exactly these section headers followed 
+by double colons:
+Infrastructure::
+Regulatory::
+Weather::
+Traffic::
+Fuel Strategy::
+Optimal Timing::
+
+Each section should contain 3-5 sentences of specific analysis for 
+the exact route provided. Do not use markdown formatting, bullet points, 
+or numbered lists. Write in plain prose only."
+
+---
+
+## FIX — FALLBACK DISPLAY
+
+When a section returns null or empty after parsing, instead of showing 
+"[Section] unavailable for this corridor" in italic muted text, show:
+
+A skeleton-style placeholder with a "Retry" link, OR
+Simply hide the block entirely if data is null — do not show 
+an error message that looks like broken content to the user.
+
+If Weather block is null: hide it (Weather comes from separate API anyway)
+If Traffic block is null: hide it (Traffic comes from separate API anyway)
+If Infrastructure/Regulatory/Fuel/Timing are null after retry: show 
+a single line in muted text: "Analysis pending — click Refresh to retry"
+with the Refresh button already visible at the bottom of the card.
+
+---
+
+## WHAT NOT TO CHANGE
+
+- Do NOT change the 6-block grid layout
+- Do NOT change Weather and Traffic data fetching (separate APIs)
+- Do NOT change Elevation Analysis section
+- Do NOT change Fuel Cost Estimate section
+- Do NOT change any other page
+
+---
+
+## VERIFICATION
+
+After the fix:
+1. Enter route Paris → Berlin, click Analyze
+2. All 6 blocks show real content, no "unavailable" messages
+3. console.log shows the raw AI response format for debugging
+4. Run npm run build — zero TypeScript errors
+5. Test 3 different routes to confirm parsing works consistently

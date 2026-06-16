@@ -136,15 +136,16 @@ FORBIDDEN PHRASES — never output these:
 - "You should check..."
 - Generic weather or traffic warnings without naming a specific road or location.
 
-OUTPUT STRUCTURE (4–6 paragraphs):
-§1 Infrastructure: Named highways, critical passes/tunnels, height/weight/hazmat restrictions on this corridor.
-§2 Regulatory: Exact documentation for this crossing, applicable FTAs, cabotage rules, HOS regime (EU 561/FMCSA/other).
-§3 Fuel Strategy: Best refuel countries/states with price arbitrage, total fuel cost estimate with terrain penalty %.
-§4 Timing: Specific congestion windows on named roads with local timezone, best departure time.
-§5 Market: Backhaul fill rate % for this lane, typical $/km or €/km benchmark rates, seasonal demand pattern.
-§6 Risks: Theft hotspots (named service areas or road segments), strike history, seasonal closures, security advisories.
+OUTPUT FORMAT — use exactly these four section headers with double colons (::), in this order:
+Infrastructure:: Named highways, critical passes/tunnels, height/weight/hazmat restrictions on this corridor. 3-5 sentences.
+Regulatory:: Exact documentation for this crossing (EUR.1, TIR, CMR, ECMT, ATA carnet as applicable), FTAs, cabotage rules, HOS regime. 3-5 sentences.
+Fuel Strategy:: Best refuel countries/border zones with price arbitrage, total fuel cost estimate, terrain penalty %. 3-5 sentences.
+Optimal Timing:: Specific congestion windows on named roads with local timezone, best departure time window. 3-5 sentences.
 
-If you cannot be specific about a section, skip that paragraph entirely. No invented tunnel names, no hallucinated road numbers.`;
+CRITICAL FORMAT RULES:
+- Use plain prose only — no markdown, no bullet points, no numbered lists, no bold text.
+- Each section label must be on its own line followed immediately by :: and then the text.
+- If you cannot be specific about a section, omit that section entirely. Do not hallucinate road numbers or tunnel names.`;
 }
 
 function buildUserPrompt(input: RouteAnalysisInput & { currentMonth: string }): string {

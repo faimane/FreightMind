@@ -1211,44 +1211,89 @@ export function ContextualAIInsights() {
     return { ...map[kind], fontSize: '11px', padding: '3px 9px', borderRadius: '20px', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' };
   };
 
-  // AI analysis: parse labeled sections from raw text.
-  // Supports "Label::" (primary), "**Label**:" (markdown bold), and "Label:" (single colon).
-  // Falls back to paragraph-position order when no labels are found.
+  // AI analysis: robust multi-pattern parser that handles all Claude output formats:
+  //   1. "Label::"       — canonical double-colon (new prompt format)
+  //   2. "**Label**:"    — markdown bold (older cached responses)
+  //   3. "Label:"        — single colon at line start
+  //   4. Paragraph position — last-resort positional fallback
   const _analysisText: string = routeAnalysis?.analysis || '';
-  const _ALL_LABELS = ['Infrastructure', 'Regulatory', 'Fuel Strategy', 'Weather', 'Traffic', 'Optimal Timing'];
-  // Regex that matches any label delimiter variant at a line start
-  const _LABEL_RE = new RegExp(
-    `(?:^|\\n)[ \\t]*(?:\\*{1,2})?` +
-    `(${_ALL_LABELS.map(l => l.replace(/\s+/g, '[\\s_-]+')).join('|')})` +
-    `(?:\\*{1,2})?[ \\t]*:{1,2}[ \\t]*`,
-    'gi'
-  );
-  const _sectionMap: Record<string, string> = {};
-  const _labeledParts = _analysisText.split(_LABEL_RE).map((s: string) => s.trim());
-  // split with capturing group → [prelude, label1, content1, label2, content2, …]
-  if (_labeledParts.length > 1) {
-    for (let _i = 1; _i < _labeledParts.length; _i += 2) {
-      const _key = (_labeledParts[_i] || '').toLowerCase().replace(/[\s_-]+/g, '_');
-      const _val = (_labeledParts[_i + 1] || '').trim();
-      if (_key && _val) _sectionMap[_key] = _val;
+
+  function _parseAIBrief(raw: string): { infrastructure: string; regulatory: string; fuelStrategy: string; optimalTiming: string } {
+    const empty = { infrastructure: '', regulatory: '', fuelStrategy: '', optimalTiming: '' };
+    if (!raw) return empty;
+
+    const _clean = (s: string) =>
+      (s || '').replace(/\*\*/g, '').replace(/^[-–]\s+/gm, '').replace(/^\d+\.\s+/gm, '').trim();
+
+    // --- Pattern 1: canonical double-colon (new prompt) ---
+    const _dc = {
+      infra: /(?:^|\n)[ \t]*Infrastructure::[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Regulatory|Fuel\s*Strategy|Optimal\s*Timing)::|\s*$)/i,
+      reg:   /(?:^|\n)[ \t]*Regulatory::[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Fuel\s*Strategy|Optimal\s*Timing)::|\s*$)/i,
+      fuel:  /(?:^|\n)[ \t]*Fuel\s*Strategy::[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Regulatory|Optimal\s*Timing)::|\s*$)/i,
+      time:  /(?:^|\n)[ \t]*Optimal\s*Timing::[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Regulatory|Fuel\s*Strategy)::|\s*$)/i,
+    };
+    const _d = {
+      infra: _clean(raw.match(_dc.infra)?.[1] || ''),
+      reg:   _clean(raw.match(_dc.reg)?.[1]   || ''),
+      fuel:  _clean(raw.match(_dc.fuel)?.[1]  || ''),
+      time:  _clean(raw.match(_dc.time)?.[1]  || ''),
+    };
+    if (_d.infra.length > 20 && _d.reg.length > 20) {
+      return { infrastructure: _d.infra, regulatory: _d.reg, fuelStrategy: _d.fuel, optimalTiming: _d.time };
     }
+
+    // --- Pattern 2: markdown bold **Label**: or **Label**:: ---
+    const _mb = {
+      infra: /\*\*Infrastructure[^*]*\*\*:*\s*([\s\S]*?)(?=\*\*(?:Regulatory|Fuel|Optimal|Timing)|$)/i,
+      reg:   /\*\*Regulatory[^*]*\*\*:*\s*([\s\S]*?)(?=\*\*(?:Infrastructure|Fuel|Optimal|Timing)|$)/i,
+      fuel:  /\*\*Fuel[^*]*\*\*:*\s*([\s\S]*?)(?=\*\*(?:Optimal|Timing|Infrastructure|Regulatory)|$)/i,
+      time:  /\*\*(?:Optimal\s*)?Timing[^*]*\*\*:*\s*([\s\S]*?)(?=\*\*(?:Infrastructure|Regulatory|Fuel)|$)/i,
+    };
+    const _m = {
+      infra: _clean(raw.match(_mb.infra)?.[1] || ''),
+      reg:   _clean(raw.match(_mb.reg)?.[1]   || ''),
+      fuel:  _clean(raw.match(_mb.fuel)?.[1]  || ''),
+      time:  _clean(raw.match(_mb.time)?.[1]  || ''),
+    };
+    if (_m.infra.length > 20 && _m.reg.length > 20) {
+      return { infrastructure: _m.infra, regulatory: _m.reg, fuelStrategy: _m.fuel, optimalTiming: _m.time };
+    }
+
+    // --- Pattern 3: single colon at line start ---
+    const _sc = {
+      infra: /(?:^|\n)[ \t]*Infrastructure:[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Regulatory|Fuel\s*Strategy|Optimal\s*Timing|Timing):|\s*$)/i,
+      reg:   /(?:^|\n)[ \t]*Regulatory:[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Fuel\s*Strategy|Optimal\s*Timing|Timing):|\s*$)/i,
+      fuel:  /(?:^|\n)[ \t]*Fuel\s*Strategy:[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Regulatory|Optimal\s*Timing|Timing):|\s*$)/i,
+      time:  /(?:^|\n)[ \t]*(?:Optimal\s*)?Timing:[ \t]*([\s\S]*?)(?=\n[ \t]*(?:Infrastructure|Regulatory|Fuel):|\s*$)/i,
+    };
+    const _s = {
+      infra: _clean(raw.match(_sc.infra)?.[1] || ''),
+      reg:   _clean(raw.match(_sc.reg)?.[1]   || ''),
+      fuel:  _clean(raw.match(_sc.fuel)?.[1]  || ''),
+      time:  _clean(raw.match(_sc.time)?.[1]  || ''),
+    };
+    if (_s.infra.length > 20 && _s.reg.length > 20) {
+      return { infrastructure: _s.infra, regulatory: _s.reg, fuelStrategy: _s.fuel, optimalTiming: _s.time };
+    }
+
+    // --- Pattern 4: positional paragraph fallback ---
+    const _paras = raw
+      .split(/\n{2,}/)
+      .map(p => _clean(p.replace(/^(?:#{1,3}|§\d+|\d+\.)\s*/g, '')))
+      .filter(p => p.length > 20);
+    return {
+      infrastructure: _paras[0] || '',
+      regulatory:     _paras[1] || '',
+      fuelStrategy:   _paras[2] || '',
+      optimalTiming:  _paras[3] || '',
+    };
   }
-  const _hasLabels = Object.keys(_sectionMap).length >= 2;
-  const _getSec = (lbl: string) => _sectionMap[lbl.toLowerCase().replace(/[\s_-]+/g, '_')] || '';
-  // Position-based fallback (AI omitted labels — split on double-newline)
-  const _fallbackParas: string[] = _analysisText
-    ? _analysisText
-        .split('\n\n')
-        .map((p: string) => p.trim().replace(/^(?:§\s*)?\d+[.):]\s*/, '').replace(/^\*\*([^*]+)\*\*[:\-\s]*/, '$1: ').trim())
-        .filter(Boolean)
-    : [];
-  const briefInfra      = _hasLabels ? _getSec('infrastructure')  : (_fallbackParas[0] || '');
-  const briefRegulatory = _hasLabels ? _getSec('regulatory')       : (_fallbackParas[1] || '');
-  const briefFuelText   = _hasLabels ? _getSec('fuel_strategy')    : [_fallbackParas[2], _fallbackParas[4]].filter(Boolean).join('\n\n');
-  const briefTimingText = _hasLabels ? _getSec('optimal_timing')
-    : (_fallbackParas.length > 4
-        ? [_fallbackParas[3], _fallbackParas[5], _fallbackParas[6], _fallbackParas[7]].filter(Boolean).join('\n\n')
-        : (_fallbackParas[3] || ''));
+
+  const _parsed     = _parseAIBrief(_analysisText);
+  const briefInfra      = _parsed.infrastructure;
+  const briefRegulatory = _parsed.regulatory;
+  const briefFuelText   = _parsed.fuelStrategy;
+  const briefTimingText = _parsed.optimalTiming;
 
   // Lifted fuel calculation (math identical to prior in-card IIFE) so AI Brief + Fuel card share it
   const fuel = (elevationAnalysis && elevationAnalysis.totalDistance > 0) ? (() => {
@@ -1637,7 +1682,7 @@ export function ContextualAIInsights() {
                   <Route className="w-4 h-4" style={{ color: C.blueText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Infrastructure</h3>
                 </div>
-                {renderAiBlockBody(briefInfra, 'Infrastructure analysis unavailable for this corridor.')}
+                {renderAiBlockBody(briefInfra, 'Analysis pending — click Refresh to retry.')}
               </div>
 
               {/* b2 Regulatory */}
@@ -1647,7 +1692,7 @@ export function ContextualAIInsights() {
                   <Settings2 className="w-4 h-4" style={{ color: C.amberText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Regulatory</h3>
                 </div>
-                {renderAiBlockBody(briefRegulatory, 'Regulatory guidance unavailable for this corridor.')}
+                {renderAiBlockBody(briefRegulatory, 'Analysis pending — click Refresh to retry.')}
               </div>
 
               {/* b3 Weather + air quality */}
@@ -1747,7 +1792,7 @@ export function ContextualAIInsights() {
                   <Fuel className="w-4 h-4" style={{ color: C.blueText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Fuel Strategy</h3>
                 </div>
-                {renderAiBlockBody(briefFuelText, 'Fuel strategy details unavailable for this corridor.')}
+                {renderAiBlockBody(briefFuelText, 'Analysis pending — click Refresh to retry.')}
                 {fuel && (
                   <div className="flex items-center gap-5 mt-2.5 pt-2.5" style={{ borderTop: `0.5px solid ${C.borderFaint}` }}>
                     <div>
@@ -1769,7 +1814,7 @@ export function ContextualAIInsights() {
                   <Clock className="w-4 h-4" style={{ color: C.redText }} />
                   <h3 className="text-[13px] font-semibold" style={{ color: C.textPrimary }}>Optimal Timing</h3>
                 </div>
-                {renderAiBlockBody(briefTimingText, 'Timing guidance unavailable for this corridor.')}
+                {renderAiBlockBody(briefTimingText, 'Analysis pending — click Refresh to retry.')}
               </div>
             </div>
 
