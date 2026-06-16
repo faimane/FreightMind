@@ -929,7 +929,7 @@ export function FleetManagement() {
                         id="maintenanceVehicleId"
                         value={maintenanceForm.vehicleId}
                         onChange={(e) => setMaintenanceForm({...maintenanceForm, vehicleId: parseInt(e.target.value)})}
-                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="flex h-12 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-500/30"
                         required
                       >
                         <option value={0}>Choose a vehicle...</option>
@@ -952,7 +952,7 @@ export function FleetManagement() {
                         id="maintenanceTask"
                         value={maintenanceForm.description}
                         onChange={(e) => handleMaintenanceTaskChange(e.target.value)}
-                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="flex h-12 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-500/30"
                         required
                       >
                         <option value="">Choose maintenance task...</option>
@@ -1035,7 +1035,7 @@ export function FleetManagement() {
                         id="maintenanceType"
                         value={maintenanceForm.type}
                         onChange={(e) => setMaintenanceForm({...maintenanceForm, type: e.target.value as MaintenanceRecord['type']})}
-                        className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="flex h-12 w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:focus:ring-blue-500/30"
                       >
                         <option value="routine">Routine Maintenance</option>
                         <option value="repair">Repair Work</option>

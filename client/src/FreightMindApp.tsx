@@ -108,7 +108,7 @@ function BottomNav() {
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
               isActive
                 ? 'text-[var(--theme-accent)]'
-                : 'text-[var(--theme-text-body)] hover:text-white'
+                : 'text-[var(--theme-text-body)] hover:text-[var(--theme-text)]'
             }`}
             aria-label={item.label}
           >
@@ -195,8 +195,8 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                   isLocked
                     ? 'text-[var(--theme-text-muted)] opacity-60 hover:bg-[var(--theme-card)]'
                     : isActive
-                      ? 'bg-[var(--theme-card)] text-white shadow-lg border border-[var(--theme-border)]'
-                      : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-white'
+                      ? 'bg-[var(--theme-card)] text-[var(--theme-text)] shadow-lg border border-[var(--theme-border)]'
+                      : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-[var(--theme-text)]'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
@@ -222,12 +222,12 @@ function ResponsiveSidebar({ isMobileMenuOpen, setIsMobileMenuOpen }: { isMobile
                 title={item.label}
                 className={`flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all cursor-pointer group md:justify-center lg:justify-start md:px-2 lg:px-4 ${
                   isActive
-                    ? 'bg-[var(--theme-card)] text-white shadow-lg border border-[var(--theme-border)]'
-                    : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-white'
+                    ? 'bg-[var(--theme-card)] text-[var(--theme-text)] shadow-lg border border-[var(--theme-border)]'
+                    : 'text-[var(--theme-text-body)] hover:bg-[var(--theme-card)] hover:text-[var(--theme-text)]'
                 }`}
               >
                 <div className={`flex-shrink-0 group-hover:scale-110 transition-transform ${
-                  isActive ? 'text-white' : item.color
+                  isActive ? 'text-[var(--theme-accent)]' : item.color
                 }`}>
                   {item.icon}
                 </div>
@@ -320,7 +320,7 @@ function FreightMindAuthenticatedApp({ user }: { user: any }) {
                     {user?.fullName?.charAt(0) || 'U'}
                   </span>
                 </div>
-                <span className="text-sm text-[#8BA3BE] hidden md:block">
+                <span className="text-sm text-[var(--theme-text-body)] hidden md:block">
                   {user?.fullName || 'Demo User'}
                 </span>
               </div>
@@ -442,7 +442,7 @@ export function FreightMindApp() {
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--theme-bg)' }}>
         <div className="text-center px-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00D4FF] mx-auto"></div>
-          <p className="mt-4 text-[#8BA3BE]">Loading FreightMind...</p>
+          <p className="mt-4 text-[var(--theme-text-body)]">Loading FreightMind...</p>
         </div>
       </div>
     );
