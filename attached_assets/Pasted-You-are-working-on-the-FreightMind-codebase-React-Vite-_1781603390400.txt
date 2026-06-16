@@ -1,0 +1,139 @@
+You are working on the FreightMind codebase (React/Vite + Node.js/TypeScript).
+
+Generate a complete audit report of ALL recent modifications made to the codebase.
+Do NOT modify any files. This is a READ-ONLY audit task.
+
+---
+
+## Task
+
+Scan the entire codebase and produce a structured Markdown report covering:
+
+---
+
+### 1. Git Log — Recent Commits
+
+Run:
+```bash
+git log --oneline --since="30 days ago" --format="%h | %ad | %s" --date=short
+```
+
+List every commit with: hash, date, message.
+
+---
+
+### 2. Recently Modified Files
+
+Run:
+```bash
+git diff --name-only HEAD~20 HEAD
+```
+
+And also:
+```bash
+find . -newer package.json -type f \
+  -not -path "*/node_modules/*" \
+  -not -path "*/.git/*" \
+  -not -path "*/dist/*" \
+  -not -path "*/.cache/*" \
+  | sort
+```
+
+List all files modified recently, grouped by folder:
+- `client/src/` (frontend)
+- `server/` (backend)
+- `shared/` (schema / types)
+- Root config files
+
+---
+
+### 3. What Changed — Per File Summary
+
+For each recently modified file, run `git diff HEAD~10 -- <file>` and summarize in plain language:
+- What was the purpose of the change?
+- What functionality was added / removed / fixed?
+- Any breaking change risk?
+
+Group by category:
+- **Auth & Users**
+- **Billing & Stripe**
+- **Fleet & Vehicles**
+- **Bookings**
+- **Affiliate System**
+- **UI / Frontend Components**
+- **API Routes**
+- **Database / Schema**
+- **Config & DevOps**
+
+---
+
+### 4. Database Schema Changes
+
+Run:
+```bash
+git diff HEAD~20 -- shared/schema.ts
+git diff HEAD~20 -- server/db/schema.ts
+git diff HEAD~20 -- drizzle/
+```
+
+List every table or column that was added, removed, or modified.
+
+---
+
+### 5. Environment Variables
+
+Check if any new env vars were added recently:
+```bash
+git diff HEAD~20 -- .env.example
+```
+
+List any new variables and their purpose.
+
+---
+
+### 6. New API Endpoints
+
+Scan `server/routes/` for any new routes added:
+```bash
+git diff HEAD~20 -- server/routes/
+```
+
+List: method, path, purpose.
+
+---
+
+### 7. Dependencies
+
+Check for any new packages added:
+```bash
+git diff HEAD~20 -- package.json
+```
+
+List added or removed dependencies.
+
+---
+
+### 8. Open Issues / TODO Left in Code
+
+Scan for any TODO, FIXME, HACK, or temporary workarounds introduced in recent commits:
+```bash
+git diff HEAD~20 | grep -E "TODO|FIXME|HACK|TEMP|WORKAROUND|console\.log"
+```
+
+---
+
+### 9. Risk Assessment
+
+Based on the above, rate each change:
+- 🟢 Safe — no risk
+- 🟡 Monitor — minor risk, test recommended
+- 🔴 High risk — needs manual verification before next deploy
+
+---
+
+## Output Format
+
+Produce the full report in clean Markdown, ready to copy.
+End with a one-paragraph executive summary: what was done, what is stable, what needs attention.
+
+Do NOT make any changes to any file. Read only.
