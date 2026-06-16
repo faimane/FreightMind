@@ -1,0 +1,127 @@
+You are working on the FreightMind codebase (React/Vite + Node.js/TypeScript).
+Fix the following THREE issues identified in the audit report. Do NOT break any existing functionality.
+
+---
+
+## FIX 1 — Security: Admin Role Audit + Protection
+
+### 1a. Backend route protection
+In `server/routes/` find the endpoint `POST /api/admin/shipment-proposals`.
+
+Check its middleware chain. If it uses `requireAdmin` or any role check that excludes `user` role:
+- Change it to allow both `user` and `admin` roles to submit quotes
+- The check should be: authenticated user (any role) can submit a quote for a shipment they do NOT own
+- Only the shipment owner should be blocked from quoting their own shipment
+
+Example middleware fix:
+```typescript
+// BEFORE (wrong)
+router.post('/api/admin/shipment-proposals', requireAdmin, handler)
+
+// AFTER (correct)
+router.post('/api/admin/shipment-proposals', requireAuth, handler)
+```
+
+### 1b. Add role validation on registration
+In `server/routes/auth.ts` (or wherever user registration is handled):
+
+After the schema default fix (role now defaults to `"user"`), add an explicit server-side guard:
+
+```typescript
+// When creating a new user, always force role to 'user' regardless of request body
+const newUser = await db.insert(users).values({
+  ...userData,
+  role: 'user', // Never trust role from request body
+})
+```
+
+### 1c. Add a one-time admin audit script
+Create `scripts/audit-admin-roles.ts`:
+
+```typescript
+import { Pool } from 'pg';
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+async function auditAdminRoles() {
+  const result = await pool.query(`
+    SELECT id, email, role, created_at 
+    FROM users 
+    WHERE role = 'admin' 
+    ORDER BY created_at DESC
+  `);
+  
+  console.log(`\n=== ADMIN ROLE AUDIT ===`);
+  console.log(`Total admin accounts: ${result.rows.length}`);
+  console.table(result.rows);
+  
+  console.log(`\nTo demote an account to user role, run:`);
+  console.log(`UPDATE users SET role = 'user' WHERE email = 'email@example.com';`);
+  
+  await pool.end();
+}
+
+auditAdminRoles().catch(console.error);
+```
+
+---
+
+## FIX 2 — PDF Generator: Visual Spot-Check + Overflow Fix
+
+The PDF generator was fully rewritten with a flow-based Y-tracking layout. Fix the following:
+
+### 2a. Multi-page overflow
+In `server/utils/pdfGenerator/pdfGenerator.ts`:
+
+Find where Y position is tracked per column. Add a page-break check before every new section:
+
+```typescript
+const PAGE_H = 841; // A4 height in points
+const BOTTOM_MARGIN = 60;
+
+function checkPageBreak(doc: PDFKit.PDFDocument, y: number, neededHeight: number): number {
+  if (y + neededHeight > PAGE_H - BOTTOM_MARGIN) {
+    doc.addPage();
+    return MARGIN; // reset Y to top margin
+  }
+  return y;
+}
+```
+
+Apply `checkPageBreak()` before rendering:
+- Every section header bar
+- Every table row block
+- Every signature/footer section
+
+### 2b. Test all 8 document types
+After the fix, add a lightweight test route (dev only) at `GET /api/dev/pdf-test/:docType` that generates a sample PDF with dummy data for each type:
+- `bol` — Bill of Lading
+- `commercial-invoice`
+- `packing-list`
+- `freight-invoice`
+- `delivery-order`
+- `proof-of-delivery`
+- `air-waybill`
+- `sea-waybill`
+- `cmr`
+
+This route must only work when `NODE_ENV !== 'production'`.
+
+---
+
+## FIX 3 — i18n: Backfill Missing Keys in 6 Locales
+
+The following locales are missing ~35 new translation keys and will show raw key names to users:
+- `ar` (Arabic)
+- `de` (German)
+- `es` (Spanish)
+- `nl` (Dutch)
+- `tr` (Turkish)
+- `zh` (Chinese)
+
+### Task
+
+1. Open `client/src/i18n/locales/en.json` — this is the source of truth.
+2. Open each of the 6 locale files above.
+3. For every key present in `en.json` but missing in the locale file, add it with a proper translation.
+
+Keys to add (minimum — check against en.json for exact paths):

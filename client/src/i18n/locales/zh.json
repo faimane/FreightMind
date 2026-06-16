@@ -14,7 +14,9 @@
     "billing": "计费",
     "settings": "设置",
     "profile": "个人资料",
-    "logout": "退出登录"
+    "logout": "退出登录",
+    "subscription": "订阅计划",
+    "accountSection": "账户"
   },
   "auth": {
     "platformDescription": "智能物流管理平台",
@@ -87,7 +89,20 @@
       "customersDescription": "有活跃货运的客户",
       "onTimeDescription": "准时交付百分比",
       "vsPreviousPeriod": "vs 上期",
-      "progressToTarget": "目标进度"
+      "progressToTarget": "目标进度",
+      "completedShipments": "已完成货运",
+      "transportMix": "运输方式分布",
+      "fleetSize": "车队规模",
+      "currentlyInTransit": "当前在途",
+      "vsLastMonth": "较上月",
+      "noChange": "无变化",
+      "activeAccounts": "活跃账户",
+      "vehiclesManaged": "管理车辆",
+      "successfullyDelivered": "成功交付",
+      "recentLabel": "最近",
+      "groundTransport": "公路",
+      "airTransport": "航空",
+      "seaTransport": "海运"
     },
     "charts": {
       "revenueTrend": "收入趋势",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "货运分布",
       "shipmentDescription": "当前货运状态分解",
       "revenue": "收入"
+    },
+    "quickActionsDesc": "跳转至关键功能区",
+    "subtitle": "来自您物流运营的实时指标与KPI",
+    "welcomeMessage": "欢迎使用 FreightMind — 添加您的第一辆卡车以查看实时统计数据",
+    "insights": {
+      "title": "实时业务洞察",
+      "description": "基于真实业务数据的实时分析",
+      "activeOperations": "活跃运营",
+      "readyToStart": "准备就绪",
+      "revenueTracking": "收入追踪",
+      "fleetManagement": "车队管理",
+      "customerGrowth": "客户增长"
+    },
+    "activities": {
+      "title": "最近活动",
+      "description": "最新系统活动与更新",
+      "noActivities": "暂无近期活动",
+      "noActivitiesDesc": "开始创建货运以查看活动记录"
+    },
+    "quickActionLabels": {
+      "newShipment": "新建货运",
+      "fleetView": "车队视图",
+      "aiInsights": "AI洞察",
+      "customers": "客户"
     }
   },
   "shipments": {
@@ -942,7 +981,33 @@
     "travelTime": "行程时间",
     "viewRoute": "查看路线",
     "weather": "天气",
-    "weatherConditions": "天气状况"
+    "weatherConditions": "天气状况",
+    "cargoWeight": "货物重量（千克）",
+    "calculatingCost": "正在计算成本和碳足迹...",
+    "forecastMode": "预测模式",
+    "planningFor": "计划日期",
+    "clearDate": "清除日期",
+    "additionalRecommendations": "更多智能建议",
+    "analyzeRoute": "分析路线",
+    "selectMarket": "选择市场",
+    "fuelCostBreakdown": "燃油成本明细",
+    "fuelCostEstimate": "燃油成本估算",
+    "estimatedCostLabel": "预估成本",
+    "autoDetected": "自动检测",
+    "drivingRoute": "行驶路线",
+    "maxElevation": "最大海拔",
+    "routeSynthesis": "路线摘要",
+    "departureDot": "出发",
+    "arrivalDot": "到达",
+    "estFuelCost": "预估燃油费",
+    "fuelNeeded": "所需燃油",
+    "terrainPenalty": "地形系数",
+    "noInsightsAvailable": "暂无可用洞察",
+    "enterRouteToGenerate": "请在上方输入路线以生成智能洞察",
+    "refreshAnalysisBtn": "刷新分析",
+    "terrainMultiplier": "地形乘数",
+    "vehicleTypeLabel": "车辆类型",
+    "autoLabel": "自动"
   },
   "shipment": {
     "createShipment": "创建运输",

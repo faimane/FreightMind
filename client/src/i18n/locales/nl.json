@@ -14,7 +14,9 @@
     "billing": "Facturering",
     "settings": "Instellingen",
     "profile": "Profiel",
-    "logout": "Uitloggen"
+    "logout": "Uitloggen",
+    "subscription": "Abonnementsplannen",
+    "accountSection": "ACCOUNT"
   },
   "auth": {
     "platformDescription": "Slim Logistiek Management Platform",
@@ -87,7 +89,20 @@
       "customersDescription": "Klanten met actieve zendingen",
       "onTimeDescription": "Percentage op tijd leveringen",
       "vsPreviousPeriod": "vs vorige periode",
-      "progressToTarget": "Voortgang naar doel"
+      "progressToTarget": "Voortgang naar doel",
+      "completedShipments": "Afgeronde verzendingen",
+      "transportMix": "Transportmix",
+      "fleetSize": "Vlootgrootte",
+      "currentlyInTransit": "Momenteel onderweg",
+      "vsLastMonth": "t.o.v. vorige maand",
+      "noChange": "Geen wijziging",
+      "activeAccounts": "Actieve accounts",
+      "vehiclesManaged": "Beheerde voertuigen",
+      "successfullyDelivered": "Succesvol afgeleverd",
+      "recentLabel": "Recent",
+      "groundTransport": "Weg",
+      "airTransport": "Lucht",
+      "seaTransport": "Zee"
     },
     "charts": {
       "revenueTrend": "Omzettrend",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "Zendingenverdeling",
       "shipmentDescription": "Huidige uitsplitsing van zendingsstatus",
       "revenue": "Omzet"
+    },
+    "quickActionsDesc": "Ga naar hoofdsecties",
+    "subtitle": "Live statistieken en KPI's van uw logistieke activiteiten",
+    "welcomeMessage": "Welkom bij FreightMind — Voeg uw eerste vrachtwagen toe om live statistieken te zien",
+    "insights": {
+      "title": "Realtime bedrijfsinzichten",
+      "description": "Live analyses op basis van uw werkelijke bedrijfsgegevens",
+      "activeOperations": "Actieve operaties",
+      "readyToStart": "Klaar om te starten",
+      "revenueTracking": "Omzetbewaking",
+      "fleetManagement": "Vlootbeheer",
+      "customerGrowth": "Klantgroei"
+    },
+    "activities": {
+      "title": "Recente activiteiten",
+      "description": "Laatste systeemactiviteiten en updates",
+      "noActivities": "Geen recente activiteiten",
+      "noActivitiesDesc": "Begin met het aanmaken van verzendingen om activiteit te zien"
+    },
+    "quickActionLabels": {
+      "newShipment": "Nieuwe verzending",
+      "fleetView": "Vlootoverzicht",
+      "aiInsights": "AI-inzichten",
+      "customers": "Klanten"
     }
   },
   "shipments": {
@@ -942,7 +981,33 @@
     "travelTime": "Reistijd",
     "viewRoute": "Route bekijken",
     "weather": "Weer",
-    "weatherConditions": "Weersomstandigheden"
+    "weatherConditions": "Weersomstandigheden",
+    "cargoWeight": "Vrachtgewicht (kg)",
+    "calculatingCost": "Kosten en CO₂-voetafdruk berekenen...",
+    "forecastMode": "Prognosemodus",
+    "planningFor": "Planning voor",
+    "clearDate": "Datum wissen",
+    "additionalRecommendations": "Extra slimme aanbevelingen",
+    "analyzeRoute": "Route analyseren",
+    "selectMarket": "Markt selecteren",
+    "fuelCostBreakdown": "Brandstofkostenoverzicht",
+    "fuelCostEstimate": "Schatting brandstofkosten",
+    "estimatedCostLabel": "Geschatte kosten",
+    "autoDetected": "Automatisch gedetecteerd",
+    "drivingRoute": "Rijroute",
+    "maxElevation": "Maximale hoogte",
+    "routeSynthesis": "Routesamenvatting",
+    "departureDot": "Vertrek",
+    "arrivalDot": "Aankomst",
+    "estFuelCost": "Gesch. brandstofkost.",
+    "fuelNeeded": "Benodigde brandstof",
+    "terrainPenalty": "Terreintoeslag",
+    "noInsightsAvailable": "Geen inzichten beschikbaar",
+    "enterRouteToGenerate": "Voer een route in om slimme inzichten te genereren",
+    "refreshAnalysisBtn": "Analyse vernieuwen",
+    "terrainMultiplier": "Terreinmultiplier",
+    "vehicleTypeLabel": "Voertuigtype",
+    "autoLabel": "Auto"
   },
   "shipment": {
     "createShipment": "Zending Maken",

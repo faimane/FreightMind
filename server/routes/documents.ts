@@ -310,4 +310,83 @@ router.get('/history/:shipmentId', async (req, res) => {
   }
 });
 
+// ── Dev-only: PDF visual test for all document types ─────────────────────────
+// Returns a sample PDF for a given document type. Only available in non-production.
+if (process.env.NODE_ENV !== 'production') {
+  const DOC_TYPES: DocumentType[] = [
+    'bill_of_lading', 'commercial_invoice', 'packing_list',
+    'freight_invoice', 'delivery_order', 'proof_of_delivery',
+    'air_waybill', 'sea_waybill', 'road_transport_cmr',
+  ];
+
+  const sampleData = (docType: DocumentType) => ({
+    documentType: docType,
+    documentId: `TEST-${docType.toUpperCase().replace(/_/g, '-')}-001`,
+    language: 'en',
+    issueDate: new Date(),
+    company: {
+      name: 'FreightMind Demo Co.',
+      address: '123 Logistics Ave, Laramie, WY 82070, USA',
+      phone: '+1 307 555 0100',
+      email: 'demo@freightmind.co',
+    },
+    shipper: {
+      name: 'Acme Exporters Ltd.',
+      address: '45 Warehouse Blvd, Chicago, IL 60601',
+      phone: '+1 312 555 0200',
+      email: 'shipping@acme.example.com',
+    },
+    consignee: {
+      name: 'Euro Imports GmbH',
+      address: 'Industriestraße 7, 80333 München, Germany',
+      phone: '+49 89 555 0300',
+      email: 'receiving@euroimports.example.de',
+      contactPerson: 'Hans Müller',
+    },
+    shipment: {
+      trackingNumber: 'FM-TEST-20260615',
+      origin: 'Chicago, IL, USA',
+      destination: 'Munich, Germany',
+      transportMode: 'sea',
+      departureDate: new Date(),
+      expectedDelivery: new Date(Date.now() + 21 * 86400000),
+      weight: 4500,
+      volume: 18.5,
+      currency: 'USD',
+    },
+    cargo: [
+      { description: 'Industrial Machinery Parts', quantity: 12, unit: 'pcs', weight: 2200, value: 48000 },
+      { description: 'Electronic Components', quantity: 200, unit: 'boxes', weight: 800, value: 15000 },
+      { description: 'Safety Equipment', quantity: 50, unit: 'sets', weight: 1500, value: 9000 },
+    ],
+    charges: [
+      { description: 'Ocean Freight', type: 'freight', amount: 3200, currency: 'USD' },
+      { description: 'Port Handling', type: 'handling', amount: 450, currency: 'USD' },
+      { description: 'Documentation Fee', type: 'admin', amount: 120, currency: 'USD' },
+    ],
+    terms: {
+      paymentTerms: 'Net 30 days from Bill of Lading date',
+      freightTerms: 'CIF Munich (Incoterms 2020)',
+      specialInstructions: 'Handle with care. Keep dry.',
+    },
+  });
+
+  router.get('/dev/pdf-test/:docType', async (req, res) => {
+    const docType = req.params.docType.replace(/-/g, '_') as DocumentType;
+    if (!DOC_TYPES.includes(docType)) {
+      return res.status(400).json({
+        message: `Unknown docType. Valid values: ${DOC_TYPES.join(', ')}`,
+      });
+    }
+    try {
+      const buffer = await pdfGenerator.generateDocument(sampleData(docType) as any);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="test-${docType}.pdf"`);
+      res.send(buffer);
+    } catch (err) {
+      res.status(500).json({ message: 'PDF generation failed', error: String(err) });
+    }
+  });
+}
+
 export default router;

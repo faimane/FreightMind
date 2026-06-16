@@ -14,7 +14,9 @@
     "billing": "Abrechnung",
     "settings": "Einstellungen",
     "profile": "Profil",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "subscription": "Abonnement-Pläne",
+    "accountSection": "KONTO"
   },
   "auth": {
     "platformDescription": "Intelligente Logistik-Management-Plattform",
@@ -87,7 +89,20 @@
       "customersDescription": "Kunden mit aktiven Sendungen",
       "onTimeDescription": "Prozentsatz pünktlicher Lieferungen",
       "vsPreviousPeriod": "vs. vorherige Periode",
-      "progressToTarget": "Fortschritt zum Ziel"
+      "progressToTarget": "Fortschritt zum Ziel",
+      "completedShipments": "Abgeschlossene Sendungen",
+      "transportMix": "Transportmix",
+      "fleetSize": "Flottengröße",
+      "currentlyInTransit": "Derzeit in Transit",
+      "vsLastMonth": "Ggü. Vormonat",
+      "noChange": "Keine Änderung",
+      "activeAccounts": "Aktive Konten",
+      "vehiclesManaged": "Verwaltete Fahrzeuge",
+      "successfullyDelivered": "Erfolgreich zugestellt",
+      "recentLabel": "Aktuell",
+      "groundTransport": "Straße",
+      "airTransport": "Luft",
+      "seaTransport": "See"
     },
     "charts": {
       "revenueTrend": "Umsatztrend",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "Sendungsverteilung",
       "shipmentDescription": "Aktuelle Aufschlüsselung des Sendungsstatus",
       "revenue": "Umsatz"
+    },
+    "quickActionsDesc": "Zu Hauptbereichen springen",
+    "subtitle": "Live-Metriken und KPIs aus Ihren Logistikoperationen",
+    "welcomeMessage": "Willkommen bei FreightMind — Fügen Sie Ihr erstes Fahrzeug hinzu, um Live-Statistiken zu sehen",
+    "insights": {
+      "title": "Echtzeit-Geschäftseinblicke",
+      "description": "Live-Analysen auf Basis Ihrer tatsächlichen Geschäftsdaten",
+      "activeOperations": "Aktive Operationen",
+      "readyToStart": "Startbereit",
+      "revenueTracking": "Umsatzverfolgung",
+      "fleetManagement": "Flottenmanagement",
+      "customerGrowth": "Kundenwachstum"
+    },
+    "activities": {
+      "title": "Letzte Aktivitäten",
+      "description": "Neueste Systemaktivitäten und Aktualisierungen",
+      "noActivities": "Keine aktuellen Aktivitäten",
+      "noActivitiesDesc": "Erstellen Sie Sendungen, um Aktivitäten zu sehen"
+    },
+    "quickActionLabels": {
+      "newShipment": "Neue Sendung",
+      "fleetView": "Flottenansicht",
+      "aiInsights": "KI-Einblicke",
+      "customers": "Kunden"
     }
   },
   "shipments": {
@@ -942,7 +981,33 @@
     "travelTime": "Reisezeit",
     "viewRoute": "Route anzeigen",
     "weather": "Wetter",
-    "weatherConditions": "Wetterbedingungen"
+    "weatherConditions": "Wetterbedingungen",
+    "cargoWeight": "Frachtgewicht (kg)",
+    "calculatingCost": "Kosten und CO₂-Bilanz werden berechnet...",
+    "forecastMode": "Prognosemodus",
+    "planningFor": "Planung für",
+    "clearDate": "Datum löschen",
+    "additionalRecommendations": "Zusätzliche intelligente Empfehlungen",
+    "analyzeRoute": "Route analysieren",
+    "selectMarket": "Markt auswählen",
+    "fuelCostBreakdown": "Kraftstoffkostenaufschlüsselung",
+    "fuelCostEstimate": "Kraftstoffkostenschätzung",
+    "estimatedCostLabel": "Geschätzte Kosten",
+    "autoDetected": "Automatisch erkannt",
+    "drivingRoute": "Fahrtstrecke",
+    "maxElevation": "Maximale Höhe",
+    "routeSynthesis": "Routenzusammenfassung",
+    "departureDot": "Abfahrt",
+    "arrivalDot": "Ankunft",
+    "estFuelCost": "Gesch. Kraftstoffkosten",
+    "fuelNeeded": "Benötigter Kraftstoff",
+    "terrainPenalty": "Geländemalus",
+    "noInsightsAvailable": "Keine Einblicke verfügbar",
+    "enterRouteToGenerate": "Route eingeben, um intelligente Einblicke zu generieren",
+    "refreshAnalysisBtn": "Analyse aktualisieren",
+    "terrainMultiplier": "Geländemultiplikator",
+    "vehicleTypeLabel": "Fahrzeugtyp",
+    "autoLabel": "Auto"
   },
   "shipment": {
     "createShipment": "Sendung Erstellen",

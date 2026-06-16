@@ -14,7 +14,9 @@
     "billing": "الفواتير",
     "settings": "الإعدادات",
     "profile": "الملف الشخصي",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "subscription": "خطط الاشتراك",
+    "accountSection": "الحساب"
   },
   "auth": {
     "platformDescription": "منصة إدارة الخدمات اللوجستية الذكية",
@@ -87,7 +89,20 @@
       "customersDescription": "العملاء ذوو الشحنات النشطة",
       "onTimeDescription": "نسبة التسليم في الوقت المحدد",
       "vsPreviousPeriod": "مقابل الفترة السابقة",
-      "progressToTarget": "التقدم نحو الهدف"
+      "progressToTarget": "التقدم نحو الهدف",
+      "completedShipments": "الشحنات المكتملة",
+      "transportMix": "مزيج النقل",
+      "fleetSize": "حجم الأسطول",
+      "currentlyInTransit": "قيد النقل حالياً",
+      "vsLastMonth": "مقابل الشهر الماضي",
+      "noChange": "لا تغيير",
+      "activeAccounts": "الحسابات النشطة",
+      "vehiclesManaged": "المركبات المُدارة",
+      "successfullyDelivered": "تم التسليم بنجاح",
+      "recentLabel": "الأخيرة",
+      "groundTransport": "بري",
+      "airTransport": "جوي",
+      "seaTransport": "بحري"
     },
     "charts": {
       "revenueTrend": "اتجاه الإيرادات",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "توزيع الشحنات",
       "shipmentDescription": "تفصيل حالة الشحنات الحالية",
       "revenue": "الإيرادات"
+    },
+    "quickActionsDesc": "الانتقال إلى الأقسام الرئيسية",
+    "subtitle": "مقاييس ومؤشرات أداء حية من عملياتك اللوجستية",
+    "welcomeMessage": "مرحباً بك في FreightMind — أضف شاحنتك الأولى لرؤية الإحصائيات المباشرة",
+    "insights": {
+      "title": "رؤى الأعمال في الوقت الفعلي",
+      "description": "تحليلات مباشرة بناءً على بيانات أعمالك الفعلية",
+      "activeOperations": "العمليات النشطة",
+      "readyToStart": "جاهز للبدء",
+      "revenueTracking": "تتبع الإيرادات",
+      "fleetManagement": "إدارة الأسطول",
+      "customerGrowth": "نمو العملاء"
+    },
+    "activities": {
+      "title": "الأنشطة الأخيرة",
+      "description": "أحدث أنشطة النظام والتحديثات",
+      "noActivities": "لا توجد أنشطة حديثة",
+      "noActivitiesDesc": "ابدأ بإنشاء شحنات لرؤية النشاط هنا"
+    },
+    "quickActionLabels": {
+      "newShipment": "شحنة جديدة",
+      "fleetView": "عرض الأسطول",
+      "aiInsights": "رؤى الذكاء الاصطناعي",
+      "customers": "العملاء"
     }
   },
   "shipments": {
@@ -989,7 +1028,33 @@
     "travelTime": "وقت السفر",
     "viewRoute": "عرض المسار",
     "weather": "الطقس",
-    "weatherConditions": "الأحوال الجوية"
+    "weatherConditions": "الأحوال الجوية",
+    "cargoWeight": "وزن الشحنة (كجم)",
+    "calculatingCost": "جاري حساب التكلفة وبصمة الكربون...",
+    "forecastMode": "وضع التنبؤ",
+    "planningFor": "التخطيط لـ",
+    "clearDate": "مسح التاريخ",
+    "additionalRecommendations": "توصيات ذكية إضافية",
+    "analyzeRoute": "تحليل المسار",
+    "selectMarket": "اختر السوق",
+    "fuelCostBreakdown": "تفصيل تكلفة الوقود",
+    "fuelCostEstimate": "تقدير تكلفة الوقود",
+    "estimatedCostLabel": "التكلفة المقدرة",
+    "autoDetected": "تم الكشف تلقائياً",
+    "drivingRoute": "مسار القيادة",
+    "maxElevation": "الارتفاع الأقصى",
+    "routeSynthesis": "ملخص المسار",
+    "departureDot": "المغادرة",
+    "arrivalDot": "الوصول",
+    "estFuelCost": "تكلفة الوقود المقدرة",
+    "fuelNeeded": "الوقود المطلوب",
+    "terrainPenalty": "معامل التضاريس",
+    "noInsightsAvailable": "لا توجد رؤى متاحة",
+    "enterRouteToGenerate": "أدخل مساراً أعلاه لتوليد رؤى ذكية",
+    "refreshAnalysisBtn": "تحديث التحليل",
+    "terrainMultiplier": "مضاعف التضاريس",
+    "vehicleTypeLabel": "نوع المركبة",
+    "autoLabel": "تلقائي"
   },
   "shipment": {
     "createShipment": "إنشاء شحنة",

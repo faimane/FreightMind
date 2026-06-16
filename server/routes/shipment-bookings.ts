@@ -431,6 +431,11 @@ router.post("/admin/shipment-proposals", tempAuth, async (req: any, res: Respons
       return res.status(404).json({ message: "Booking not found" });
     }
 
+    // Prevent booking owners from quoting their own booking
+    if (booking.userId === userId) {
+      return res.status(403).json({ message: "You cannot submit a quote for your own booking" });
+    }
+
     // Create an expiration date (default to 48 hours if not provided)
     if (!proposalData.expiresAt) {
       const expiresAt = new Date();

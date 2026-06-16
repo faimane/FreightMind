@@ -14,7 +14,9 @@
     "billing": "Faturalandırma",
     "settings": "Ayarlar",
     "profile": "Profil",
-    "logout": "Çıkış Yap"
+    "logout": "Çıkış Yap",
+    "subscription": "Abonelik Planları",
+    "accountSection": "HESAP"
   },
   "auth": {
     "platformDescription": "Akıllı Lojistik Yönetim Platformu",
@@ -87,7 +89,20 @@
       "customersDescription": "Aktif sevkiyatları olan müşteriler",
       "onTimeDescription": "Zamanında teslimat yüzdesi",
       "vsPreviousPeriod": "vs önceki dönem",
-      "progressToTarget": "Hedefe ilerleme"
+      "progressToTarget": "Hedefe ilerleme",
+      "completedShipments": "Tamamlanan Gönderi",
+      "transportMix": "Taşıma Karışımı",
+      "fleetSize": "Filo Büyüklüğü",
+      "currentlyInTransit": "Şu an Transit",
+      "vsLastMonth": "Geçen aya kıyasla",
+      "noChange": "Değişiklik yok",
+      "activeAccounts": "Aktif Hesaplar",
+      "vehiclesManaged": "Yönetilen Araçlar",
+      "successfullyDelivered": "Başarıyla Teslim Edildi",
+      "recentLabel": "Son",
+      "groundTransport": "Kara",
+      "airTransport": "Hava",
+      "seaTransport": "Deniz"
     },
     "charts": {
       "revenueTrend": "Gelir Trendi",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "Sevkiyat Dağılımı",
       "shipmentDescription": "Mevcut sevkiyat durum dağılımı",
       "revenue": "Gelir"
+    },
+    "quickActionsDesc": "Ana bölümlere atla",
+    "subtitle": "Lojistik operasyonlarınızdan canlı metrikler ve KPI'lar",
+    "welcomeMessage": "FreightMind'a Hoşgeldiniz — Canlı istatistikleri görmek için ilk kamyonunuzu ekleyin",
+    "insights": {
+      "title": "Gerçek Zamanlı İş Öngörüleri",
+      "description": "Gerçek iş verilerinize dayalı canlı analizler",
+      "activeOperations": "Aktif Operasyonlar",
+      "readyToStart": "Başlamaya Hazır",
+      "revenueTracking": "Gelir Takibi",
+      "fleetManagement": "Filo Yönetimi",
+      "customerGrowth": "Müşteri Büyümesi"
+    },
+    "activities": {
+      "title": "Son Aktiviteler",
+      "description": "En son sistem aktiviteleri ve güncellemeler",
+      "noActivities": "Son aktivite yok",
+      "noActivitiesDesc": "Aktiviteyi görmek için gönderi oluşturmaya başlayın"
+    },
+    "quickActionLabels": {
+      "newShipment": "Yeni Gönderi",
+      "fleetView": "Filo Görünümü",
+      "aiInsights": "YZ Öngörüleri",
+      "customers": "Müşteriler"
     }
   },
   "shipments": {
@@ -942,7 +981,33 @@
     "travelTime": "Seyahat Süresi",
     "viewRoute": "Rotayı Görüntüle",
     "weather": "Hava Durumu",
-    "weatherConditions": "Hava Koşulları"
+    "weatherConditions": "Hava Koşulları",
+    "cargoWeight": "Kargo Ağırlığı (kg)",
+    "calculatingCost": "Maliyet ve karbon ayak izi hesaplanıyor...",
+    "forecastMode": "Tahmin Modu",
+    "planningFor": "Planlama için",
+    "clearDate": "Tarihi Temizle",
+    "additionalRecommendations": "Ek Akıllı Öneriler",
+    "analyzeRoute": "Rotayı Analiz Et",
+    "selectMarket": "Pazar Seç",
+    "fuelCostBreakdown": "Yakıt Maliyet Dökümü",
+    "fuelCostEstimate": "Yakıt Maliyet Tahmini",
+    "estimatedCostLabel": "Tahmini Maliyet",
+    "autoDetected": "Otomatik Tespit Edildi",
+    "drivingRoute": "Sürüş Güzergahı",
+    "maxElevation": "Maksimum Yükseklik",
+    "routeSynthesis": "Rota Özeti",
+    "departureDot": "Kalkış",
+    "arrivalDot": "Varış",
+    "estFuelCost": "Tahmini Yakıt Maliyeti",
+    "fuelNeeded": "Gereken Yakıt",
+    "terrainPenalty": "Arazi Cezası",
+    "noInsightsAvailable": "Mevcut öngörü yok",
+    "enterRouteToGenerate": "Akıllı öngörüler oluşturmak için yukarıya bir rota girin",
+    "refreshAnalysisBtn": "Analizi Yenile",
+    "terrainMultiplier": "Arazi Çarpanı",
+    "vehicleTypeLabel": "Araç Tipi",
+    "autoLabel": "Otomatik"
   },
   "shipment": {
     "createShipment": "Gönderi Oluştur",

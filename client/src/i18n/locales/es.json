@@ -14,7 +14,9 @@
     "billing": "Facturación",
     "settings": "Configuración",
     "profile": "Perfil",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "subscription": "Planes de suscripción",
+    "accountSection": "CUENTA"
   },
   "auth": {
     "platformDescription": "Plataforma Inteligente de Gestión Logística",
@@ -87,7 +89,20 @@
       "customersDescription": "Clientes con envíos activos",
       "onTimeDescription": "Porcentaje de entregas a tiempo",
       "vsPreviousPeriod": "vs período anterior",
-      "progressToTarget": "Progreso hacia el objetivo"
+      "progressToTarget": "Progreso hacia el objetivo",
+      "completedShipments": "Envíos completados",
+      "transportMix": "Combinación de transporte",
+      "fleetSize": "Tamaño de la flota",
+      "currentlyInTransit": "Actualmente en tránsito",
+      "vsLastMonth": "vs. mes anterior",
+      "noChange": "Sin cambio",
+      "activeAccounts": "Cuentas activas",
+      "vehiclesManaged": "Vehículos gestionados",
+      "successfullyDelivered": "Entregado con éxito",
+      "recentLabel": "Reciente",
+      "groundTransport": "Terrestre",
+      "airTransport": "Aéreo",
+      "seaTransport": "Marítimo"
     },
     "charts": {
       "revenueTrend": "Tendencia de Ingresos",
@@ -95,6 +110,30 @@
       "shipmentDistribution": "Distribución de Envíos",
       "shipmentDescription": "Desglose actual del estado de envíos",
       "revenue": "Ingresos"
+    },
+    "quickActionsDesc": "Acceder a secciones clave",
+    "subtitle": "Métricas y KPI en vivo de sus operaciones logísticas",
+    "welcomeMessage": "Bienvenido a FreightMind — Agregue su primer camión para ver estadísticas en vivo",
+    "insights": {
+      "title": "Perspectivas empresariales en tiempo real",
+      "description": "Análisis en vivo basados en sus datos comerciales reales",
+      "activeOperations": "Operaciones activas",
+      "readyToStart": "Listo para iniciar",
+      "revenueTracking": "Seguimiento de ingresos",
+      "fleetManagement": "Gestión de flota",
+      "customerGrowth": "Crecimiento de clientes"
+    },
+    "activities": {
+      "title": "Actividades recientes",
+      "description": "Últimas actividades del sistema y actualizaciones",
+      "noActivities": "Sin actividades recientes",
+      "noActivitiesDesc": "Empiece a crear envíos para ver la actividad aquí"
+    },
+    "quickActionLabels": {
+      "newShipment": "Nuevo envío",
+      "fleetView": "Vista de flota",
+      "aiInsights": "Perspectivas IA",
+      "customers": "Clientes"
     }
   },
   "shipments": {
@@ -942,7 +981,33 @@
     "travelTime": "Tiempo de Viaje",
     "viewRoute": "Ver Ruta",
     "weather": "Clima",
-    "weatherConditions": "Condiciones Climáticas"
+    "weatherConditions": "Condiciones Climáticas",
+    "cargoWeight": "Peso de la carga (kg)",
+    "calculatingCost": "Calculando coste y huella de carbono...",
+    "forecastMode": "Modo pronóstico",
+    "planningFor": "Planificando para",
+    "clearDate": "Borrar fecha",
+    "additionalRecommendations": "Recomendaciones inteligentes adicionales",
+    "analyzeRoute": "Analizar ruta",
+    "selectMarket": "Seleccionar mercado",
+    "fuelCostBreakdown": "Desglose del coste de combustible",
+    "fuelCostEstimate": "Estimación del coste de combustible",
+    "estimatedCostLabel": "Coste estimado",
+    "autoDetected": "Detectado automáticamente",
+    "drivingRoute": "Ruta de conducción",
+    "maxElevation": "Elevación máxima",
+    "routeSynthesis": "Síntesis de la ruta",
+    "departureDot": "Salida",
+    "arrivalDot": "Llegada",
+    "estFuelCost": "Cost. comb. est.",
+    "fuelNeeded": "Combustible necesario",
+    "terrainPenalty": "Penalización de terreno",
+    "noInsightsAvailable": "No hay perspectivas disponibles",
+    "enterRouteToGenerate": "Ingrese una ruta para generar perspectivas inteligentes",
+    "refreshAnalysisBtn": "Actualizar análisis",
+    "terrainMultiplier": "Multiplicador de terreno",
+    "vehicleTypeLabel": "Tipo de vehículo",
+    "autoLabel": "Auto"
   },
   "shipment": {
     "createShipment": "Crear Envío",
