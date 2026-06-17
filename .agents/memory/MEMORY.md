@@ -1,6 +1,1 @@
-- [Theme CSS variables](theme-css-vars.md) — sidebar and nav must use CSS vars (--theme-*) not hardcoded dark hex colors; bracket notation works in Tailwind JIT.
-- [Translation key structure](translation-keys.md) — dashboard.metrics, dashboard.insights, dashboard.activities, dashboard.quickActionLabels subsections added; aiInsights section has 134+ keys.
-- [ContextualAIInsights dark palette](contextual-insights-palette.md) — component intentionally uses fixed dark palette via C.* constants; strings inside still need t() wrapping.
-- [Shipment proposal auth](proposal-auth.md) — tempAuth (not requireAdmin) guards booking proposals; ownership check blocks self-quoting; role derived server-side at registration never from req.body.
-- [Locale merge pattern](locale-merge.md) — use Node.js deepMerge script (preserves existing keys, adds only missing) rather than line edits for JSON locale files; validates with check(en, loc, '') loop.
-- [Anthropic model availability](anthropic-model.md) — claude-sonnet-4-20250514 gives 404; use claude-3-7-sonnet-20250219
+- [Route analysis transport modes](route-analysis-transport-modes.md) — validateRouteAnalysis, buildSystemPrompt, callClaudeStrict all require transportMode param; cache key must include mode
