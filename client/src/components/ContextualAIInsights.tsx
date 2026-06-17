@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { downloadFile } from '@/lib/mobileDownload';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,9 @@ import {
   Gauge,
   Fuel,
   Settings2,
-  Mountain
+  Mountain,
+  Pencil,
+  RotateCcw
 } from 'lucide-react';
 
 interface WeatherData {
@@ -373,6 +375,9 @@ export function ContextualAIInsights() {
   const [customFuelPrice, setCustomFuelPrice] = useState<string>('');
   const [useCustomPrice, setUseCustomPrice] = useState(false);
   const [selectedMarket, setSelectedMarket] = useState<'US' | 'EU' | 'UK' | 'AU' | null>(null);
+  const [customEfficiency, setCustomEfficiency] = useState<string>('');
+  const [useCustomEfficiency, setUseCustomEfficiency] = useState(false);
+  const prevUnitSystemRef = useRef(unitSystem);
 
   // Vehicle efficiency profiles
   const VEHICLE_PROFILES = {
@@ -382,7 +387,7 @@ export function ContextualAIInsights() {
     van:          { label: 'Van / Small Vehicle',  liters_per_100km: 9,   mpg: 26.1 },
   };
 
-  // Fetch fuel prices
+  // Fetch fuel prices — 1h stale, auto-refresh on window focus
   const { data: fuelPrices, isLoading: fuelPricesLoading } = useQuery<FuelPrices>({
     queryKey: ['/api/fuel-prices'],
     queryFn: async () => {
@@ -390,7 +395,9 @@ export function ContextualAIInsights() {
       if (!response.ok) throw new Error('Failed to fetch fuel prices');
       return response.json();
     },
-    staleTime: 6 * 60 * 60 * 1000, // 6 hours
+    staleTime: 60 * 60 * 1000, // 1 hour
+    refetchOnWindowFocus: true,
+    retry: 2,
   });
 
   // Fetch user preferences for unit system and country
@@ -419,6 +426,27 @@ export function ContextualAIInsights() {
       }
     }
   }, [userData]);
+
+  // Reset custom efficiency when vehicle type changes
+  useEffect(() => {
+    setUseCustomEfficiency(false);
+    setCustomEfficiency('');
+  }, [vehicleType]);
+
+  // Convert custom efficiency when unit system toggles
+  useEffect(() => {
+    if (useCustomEfficiency && customEfficiency) {
+      const val = parseFloat(customEfficiency);
+      if (!isNaN(val) && val > 0) {
+        if (prevUnitSystemRef.current === 'imperial' && unitSystem === 'metric') {
+          setCustomEfficiency(String(Math.round(235.214 / val * 10) / 10));
+        } else if (prevUnitSystemRef.current === 'metric' && unitSystem === 'imperial') {
+          setCustomEfficiency(String(Math.round(235.214 / val * 10) / 10));
+        }
+      }
+    }
+    prevUnitSystemRef.current = unitSystem;
+  }, [unitSystem]);
 
   // Check subscription status
   const { data: subscriptionStatus } = useQuery<SubscriptionStatus>({
@@ -614,7 +642,7 @@ export function ContextualAIInsights() {
     staleTime: 10 * 60 * 1000, // Cache for 10 minutes
   });
 
-  const { data: routeAnalysis, isLoading: routeAnalysisLoading } = useQuery({
+  const { data: routeAnalysis, isLoading: routeAnalysisLoading, isError: routeAnalysisError } = useQuery({
     queryKey: ['/api/ai/route-analysis', routeData.origin, routeData.destination, vehicleType, transportMode, i18n.language],
     queryFn: async () => {
       if (!routeData.origin || !routeData.destination) return null;
@@ -1311,16 +1339,18 @@ export function ContextualAIInsights() {
     // Display units driven by the metric/imperial toggle, independently of the price market
     const isImperial = unitSystem === 'imperial';
     let fuelNeeded: number, baseEfficiency: number, adjEfficiency: number, efficiencyUnit: string, distanceDisplay: string, fuelUnit: string;
+    const _customVal = useCustomEfficiency && customEfficiency ? parseFloat(customEfficiency) : NaN;
+    const _hasCustom = !isNaN(_customVal) && _customVal > 0;
     if (isImperial) {
       const distMiles = distKm / 1.60934;
-      baseEfficiency = profile.mpg;
-      adjEfficiency = Math.round((profile.mpg / terrainMult) * 10) / 10;
+      baseEfficiency = _hasCustom ? _customVal : profile.mpg;
+      adjEfficiency = Math.round((baseEfficiency / terrainMult) * 10) / 10;
       fuelNeeded = Math.round((distMiles / adjEfficiency) * 10) / 10;
       fuelUnit = 'gallons'; efficiencyUnit = 'MPG';
       distanceDisplay = `${Math.round(distMiles)} mi (${distKm} km)`;
     } else {
-      baseEfficiency = profile.liters_per_100km;
-      adjEfficiency = Math.round(profile.liters_per_100km * terrainMult * 10) / 10;
+      baseEfficiency = _hasCustom ? _customVal : profile.liters_per_100km;
+      adjEfficiency = Math.round(baseEfficiency * terrainMult * 10) / 10;
       fuelNeeded = Math.round((distKm / 100) * adjEfficiency * 10) / 10;
       fuelUnit = 'liters'; efficiencyUnit = 'L/100km';
       distanceDisplay = `${distKm} km`;
@@ -1345,7 +1375,7 @@ export function ContextualAIInsights() {
     const priceLabel = `${isImperial ? '/gal' : '/L'} (${marketLabel} avg)`;
     const totalCost = Math.round(fuelNeeded * displayPricePerUnit * 100) / 100;
     const terrainPenaltyPct = Math.round((terrainMult - 1) * 100);
-    return { terrainMult, distKm, profile, autoMarket, effectiveMarket, isImperial, fuelNeeded, baseEfficiency, adjEfficiency, efficiencyUnit, distanceDisplay, fuelUnit, livePricePerUnit, currencySymbol, priceLabel, activePricePerUnit, displayPricePerUnit, totalCost, terrainPenaltyPct };
+    return { terrainMult, distKm, profile, autoMarket, effectiveMarket, isImperial, fuelNeeded, baseEfficiency, adjEfficiency, efficiencyUnit, distanceDisplay, fuelUnit, livePricePerUnit, currencySymbol, priceLabel, activePricePerUnit, displayPricePerUnit, totalCost, terrainPenaltyPct, hasCustomEfficiency: _hasCustom };
   })() : null;
 
   // Route segments for the synthesis timeline (from the route_optimization insight)
@@ -1367,6 +1397,9 @@ export function ContextualAIInsights() {
           ))}
         </div>
       );
+    }
+    if (routeAnalysisError && !routeAnalysis) {
+      return <p className="text-[12.5px] italic" style={{ color: C.amberText }}>Analysis failed — click Refresh to retry.</p>;
     }
     if (routeAnalysis?.validationFailed) {
       return <p className="text-[12.5px] italic" style={{ color: C.textMuted }}>{routeAnalysis?.error || emptyLabel}</p>;
@@ -2334,9 +2367,45 @@ export function ContextualAIInsights() {
                       <span style={{ color: C.textMuted }}>Vehicle</span>
                       <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.profile.label}</span>
                     </div>
-                    <div className="flex justify-between py-[4px]">
+                    <div className="flex justify-between items-center py-[4px]">
                       <span style={{ color: C.textMuted }}>Base efficiency</span>
-                      <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.baseEfficiency} {fuel.efficiencyUnit}</span>
+                      <div className="flex items-center gap-1.5">
+                        {useCustomEfficiency ? (
+                          <>
+                            <input
+                              type="number"
+                              min="1"
+                              step="0.1"
+                              value={customEfficiency}
+                              onChange={e => setCustomEfficiency(e.target.value)}
+                              className="w-16 text-right text-[12px] font-medium rounded px-1 py-0.5 border outline-none"
+                              style={{ background: C.cardBg, borderColor: C.tealBright, color: C.textPrimary }}
+                            />
+                            <span className="text-[11px]" style={{ color: C.textMuted }}>{fuel.efficiencyUnit}</span>
+                            <button
+                              onClick={() => { setUseCustomEfficiency(false); setCustomEfficiency(''); }}
+                              className="flex items-center gap-0.5 text-[11px] hover:opacity-80"
+                              style={{ color: C.textMuted }}
+                              title="Reset to default"
+                            >
+                              <RotateCcw className="w-2.5 h-2.5" />
+                            </button>
+                            <span className="text-[10px] px-1 py-0.5 rounded font-medium" style={{ background: 'rgba(0,212,255,0.12)', color: C.tealBright }}>custom</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-medium" style={{ color: C.textPrimary }}>{fuel.baseEfficiency} {fuel.efficiencyUnit}</span>
+                            <button
+                              onClick={() => { setCustomEfficiency(String(fuel.baseEfficiency)); setUseCustomEfficiency(true); }}
+                              className="hover:opacity-70 transition-opacity"
+                              title="Override base efficiency"
+                              style={{ color: C.textMuted }}
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                     <div className="flex justify-between items-center py-[4px]">
                       <span style={{ color: C.textMuted }}>Terrain-adjusted</span>

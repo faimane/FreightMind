@@ -218,7 +218,7 @@ export async function analyzeRoute(input: RouteAnalysisInput): Promise<RouteAnal
       ),
     });
 
-    if (cached?.analysis) {
+    if (cached?.analysis && (cached.analysis as any)?.analysis) {
       console.log(`[RouteAnalysis] Cache hit for ${origin} → ${destination}`);
       return { ...(cached.analysis as any), cached: true };
     }

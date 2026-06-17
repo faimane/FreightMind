@@ -1,0 +1,174 @@
+Three issues need fixing in the FreightMind app. Address each separately 
+and do not let fixes for one break another.
+
+═══════════════════════════════════════════════════════════════
+ISSUE 1 — AI Brief still shows "Analysis pending" for 4 of 6 sections
+═══════════════════════════════════════════════════════════════
+
+Previous debugging attempts and regex fixes have not solved this. 
+STOP guessing at the format. This time, follow these steps in exact order 
+and do not skip Step A — it is the only way to find the real cause.
+
+### STEP A — Find and inspect the actual code path (mandatory first step)
+
+1. Search the entire codebase for the literal strings used in the fallback:
+   "Analysis pending" and "click Refresh to retry"
+   
+2. Open the file where this fallback text lives. Read the function that 
+   decides WHEN to show this fallback vs real content. This will show 
+   you exactly which condition is failing (e.g. `if (!brief.infrastructure)`).
+
+3. Trace backward from there: find where `brief.infrastructure`, 
+   `brief.regulatory`, `brief.fuelStrategy`, `brief.optimalTiming` 
+   are supposed to be set. Find the function or API call that sets them.
+
+4. Add this exact logging right where those 4 values are assigned 
+   (not before, not in a parser — at the assignment itself):
+
+   console.log('BRIEF ASSIGNMENT CHECK:', {
+     infrastructure: brief?.infrastructure,
+     regulatory: brief?.regulatory,
+     fuelStrategy: brief?.fuelStrategy,
+     optimalTiming: brief?.optimalTiming,
+     weather: brief?.weather,
+     traffic: brief?.traffic,
+   })
+
+5. Also log immediately after the AI API call returns, before any parsing:
+   console.log('RAW AI RESPONSE:', JSON.stringify(rawResponse))
+
+6. Deploy, test with Paris → Berlin, then read the actual console/server 
+   output. Do not proceed to a fix until you have seen the real raw value. 
+   If `pm2 logs freightmind --lines 50 --nostream` shows nothing for these 
+   logs, that itself is the finding — it means this code path is never 
+   executed at all (likely cause C below).
+
+### STEP B — Apply the fix matching what Step A actually revealed
+
+- If the raw response contains the 4 sections but the parser fails to 
+  extract them: fix the parser to match the EXACT real format observed 
+  (not a guessed format)
+- If the raw response is missing the 4 sections entirely (AI didn't 
+  generate them): the prompt sent to the AI is incomplete — find the 
+  prompt construction code and ensure it explicitly asks for all 6 
+  sections with the same labels every time
+- If the assignment logging never fires at all: these 4 fields were 
+  never wired to any real data source — they are dead/stub code. 
+  Implement the actual AI call for them using the same pattern as 
+  whatever currently populates weather/traffic successfully, OR 
+  if Infrastructure/Regulatory/Fuel Strategy/Optimal Timing are 
+  supposed to come from the SAME single AI call as before, verify 
+  that call is actually being awaited and its result is actually 
+  being assigned to component state (check for a missing `setState` 
+  or a promise that's never resolved/awaited)
+- If there's a try/catch silently swallowing an error: log the actual 
+  error with `console.error('AI BRIEF ERROR:', error)` instead of 
+  swallowing it, fix the underlying error (API key, malformed request, 
+  timeout, rate limit)
+
+Remove all temporary console.log statements once confirmed fixed.
+
+═══════════════════════════════════════════════════════════════
+ISSUE 2 — Diesel/gasoil price is not fetched automatically
+═══════════════════════════════════════════════════════════════
+
+Currently the fuel price shown in the Fuel Cost Estimate card is static 
+or manual, not live. Implement automatic live price fetching:
+
+1. Find the existing fuel price logic (search for "diesel", "fuel price", 
+   "$5.21", "gal", or the Auto/US/EU/UK/AU market pills code)
+
+2. When the Auto-detect market pill is active OR a specific market 
+   (US/EU/UK/AU) is selected, fetch the current live diesel price:
+   - If a fuel price API is already integrated elsewhere in the app 
+     (check server routes for any existing /api/fuel-prices endpoint — 
+     this was mentioned as already built in elevation_debug.md), 
+     reuse that exact endpoint
+   - If no live API exists yet, use a web search call (the app already 
+     has web search capability used elsewhere) to fetch current diesel 
+     price for the detected/selected country, querying something like 
+     "current diesel price [country] today"
+   - Cache the result for a reasonable period (e.g. 1 hour) to avoid 
+     excessive API calls — store with a timestamp
+
+3. Display the live price with the "Live [HH:MM]" badge (already styled 
+   in the UI) showing the timestamp of the last successful fetch
+
+4. If the live fetch fails: fall back to the last successfully cached 
+   price, or a reasonable static default, and show a muted badge 
+   "Cached" or "Estimated" instead of "Live" — do not crash or show 
+   blank price
+
+5. The "Edit manually" link must still let the user override with a 
+   custom value (this already exists per the earlier screenshot showing 
+   "Use live price" toggle) — keep that override capability working 
+   alongside the new automatic fetch
+
+═══════════════════════════════════════════════════════════════
+ISSUE 3 — Add manual override for base fuel consumption (MPG / L/100km)
+═══════════════════════════════════════════════════════════════
+
+Currently "Base efficiency" in the Fuel Cost Breakdown is a fixed value 
+per vehicle type (e.g. 8.4 MPG for Heavy Truck). Add the ability to 
+manually override this.
+
+1. In the Fuel Cost Estimate card, next to the "Base efficiency" row 
+   in the breakdown, add a small edit icon/link (same style as the 
+   existing "Edit manually" link used for price)
+
+2. Clicking it reveals an inline editable input replacing the static 
+   value:
+   - Input type: number, with the current unit shown (MPG or L/100km 
+     depending on the active toggle)
+   - A "Reset to default" link appears next to it to revert to the 
+     vehicle type's standard value
+   - Pressing Enter or clicking outside the input confirms the new value
+
+3. When a custom base efficiency is set:
+   - Use it instead of the default vehicle-type value in all downstream 
+     calculations (terrain-adjusted efficiency, fuel needed, total cost)
+   - Persist this override for the current session (component state is 
+     fine — no need for database persistence unless an existing pattern 
+     for per-user settings already exists in the codebase, in which case 
+     follow that pattern)
+   - Show a small badge or indicator next to "Base efficiency" like 
+     "(custom)" similar to how the price row already shows "(custom)" 
+     when manually overridden, per the existing screenshot
+
+4. When the user switches vehicle type (Light/Medium/Heavy/Van), the 
+   custom override should reset back to that vehicle type's default 
+   — do not carry over a custom value to a different vehicle type 
+   unless the user explicitly re-enters one
+
+5. When the Metric/Imperial toggle is switched, convert the custom 
+   value correctly between MPG and L/100km using the existing 
+   conversion formulas already implemented for the toggle fix
+
+═══════════════════════════════════════════════════════════════
+WHAT NOT TO CHANGE
+═══════════════════════════════════════════════════════════════
+
+- Do NOT change Weather or Traffic card logic — they work correctly
+- Do NOT change Elevation Analysis section
+- Do NOT change vehicle type selector UI or logic beyond what's needed 
+  for the efficiency override reset behavior
+- Do NOT change the Metric/Imperial toggle's existing working conversion 
+  logic — only extend it to also convert the custom efficiency value
+- Do NOT change any other page in the app
+- Do NOT remove the existing manual price override capability
+
+═══════════════════════════════════════════════════════════════
+VERIFICATION
+═══════════════════════════════════════════════════════════════
+
+1. AI Brief: test 3 different routes — all 6 sections show real content, 
+   zero "Analysis pending" messages, console clean of debug logs
+2. Fuel price: load the page fresh, confirm price updates with a live 
+   timestamp without any manual action, confirm it changes when market 
+   pill (US/EU/UK/AU/Auto) is switched
+3. Base efficiency: click edit, enter a custom MPG value, confirm fuel 
+   needed and total cost recalculate using the custom value, confirm 
+   switching vehicle type resets it, confirm switching Metric/Imperial 
+   converts it correctly
+4. Run npm run build — zero TypeScript errors
+5. pm2 restart and confirm no runtime errors in pm2 logs
