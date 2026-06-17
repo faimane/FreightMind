@@ -3,3 +3,4 @@
 - [ContextualAIInsights dark palette](contextual-insights-palette.md) — component intentionally uses fixed dark palette via C.* constants; strings inside still need t() wrapping.
 - [Shipment proposal auth](proposal-auth.md) — tempAuth (not requireAdmin) guards booking proposals; ownership check blocks self-quoting; role derived server-side at registration never from req.body.
 - [Locale merge pattern](locale-merge.md) — use Node.js deepMerge script (preserves existing keys, adds only missing) rather than line edits for JSON locale files; validates with check(en, loc, '') loop.
+- [Anthropic model availability](anthropic-model.md) — claude-sonnet-4-20250514 gives 404; use claude-3-7-sonnet-20250219

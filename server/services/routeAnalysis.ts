@@ -187,7 +187,7 @@ No generic advice. Every sentence must contain a named location, road, regulatio
 
 async function callClaude(systemPrompt: string, userPrompt: string): Promise<string> {
   const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
+    model: 'claude-3-7-sonnet-20250219',
     max_tokens: 2000,
     system: systemPrompt,
     messages: [{ role: 'user', content: userPrompt }],

@@ -1,0 +1,132 @@
+The AI Route Brief still shows "Analysis pending — click Refresh to retry" 
+for Infrastructure, Regulatory, Fuel Strategy, and Optimal Timing on 
+every route tested (Paris → Berlin, Paris → Jardim Munhoz Júnior). 
+Weather and Traffic always work because they come from separate APIs. 
+The previous regex-based parser fix did not solve the root cause.
+
+---
+
+## STEP 1 — MANDATORY: LOG AND INSPECT THE RAW RESPONSE
+
+Before writing any more parsing logic, find the exact function/API call 
+that generates the AI Route Brief text (search for where Infrastructure, 
+Regulatory, "Fuel Strategy", "Optimal Timing" strings are used as section 
+labels in the codebase — likely in a server route file that calls 
+OpenAI/Claude/Gemini, or a client-side function).
+
+Add this logging immediately before the parsing step:
+
+console.log('=== RAW AI BRIEF RESPONSE START ===')
+console.log(rawResponse)
+console.log('=== RAW AI BRIEF RESPONSE END ===')
+console.log('Response type:', typeof rawResponse)
+console.log('Response length:', rawResponse?.length)
+
+Also log the actual prompt being sent to the AI:
+console.log('=== PROMPT SENT TO AI ===')
+console.log(promptSentToAI)
+
+Deploy this logging change, test with route Paris → Berlin, then 
+check server logs (if API call is server-side) with:
+pm2 logs freightmind --lines 50 --nostream
+
+Or check browser console (if API call is client-side).
+
+Report back or fix based on what the actual raw text looks like — 
+do not guess at the format again. Common real-world causes to check for:
+
+A) The AI API call itself is failing or timing out for these 4 sections 
+   specifically — check if there's a separate API call per section, 
+   and if 4 of the 6 calls are erroring out (check for try/catch blocks 
+   that silently swallow errors and return null)
+
+B) The AI response IS arriving correctly but the section labels in the 
+   actual response do not contain the words "Infrastructure", "Regulatory", 
+   "Fuel Strategy", "Optimal Timing" at all — the AI may be using 
+   completely different wording like "Road Conditions", "Legal Requirements", 
+   "Cost Estimate", "Best Departure Window"
+
+C) There are 6 separate API calls (one per section) instead of 1 call 
+   that returns all 6 sections, and only 2 of the 6 calls (Weather, Traffic) 
+   are actually implemented — the other 4 may be stub functions that 
+   were never connected to a real AI call and just return the fallback 
+   string directly in the code
+
+D) A rate limit or token limit is being hit — check if the AI call has 
+   a max_tokens setting too low to return all 6 sections in one response, 
+   causing truncation
+
+---
+
+## STEP 2 — FIX BASED ON ACTUAL FINDING
+
+### If cause is (A) — API calls failing/erroring:
+Fix the error handling so failures are visible during development:
+- Log the actual error message, not just a generic catch
+- Check API key validity, rate limits, request format
+- Ensure the AI API call for these 4 sections uses the same working 
+  pattern as Weather/Traffic
+
+### If cause is (B) — wrong section labels expected:
+Update the parser to match the AI's actual output labels, OR update 
+the AI prompt to explicitly force the exact labels needed:
+
+"You must structure your response using exactly these 6 section 
+headers, written exactly as shown, each followed by double colons 
+and then the content:
+
+Infrastructure::
+Regulatory::
+Weather::
+Traffic::
+Fuel Strategy::
+Optimal Timing::
+
+Do not rename, abbreviate, or reformat these headers. Do not add 
+markdown bold, numbering, or bullet points to the headers."
+
+### If cause is (C) — 4 sections never implemented (stub functions):
+This means Infrastructure/Regulatory/Fuel Strategy/Optimal Timing 
+were never actually wired to a real AI call. Implement them:
+- Use the same AI client/API call pattern already working for the 
+  route brief overall
+- Send one combined prompt asking for all 4 missing sections based 
+  on the route's origin, destination, distance, and vehicle type
+- Parse the response using the section header pattern above
+- Make sure the result is saved to the same state/data structure 
+  that the JSX reads from to render each block
+
+### If cause is (D) — token truncation:
+Increase max_tokens on the AI API call, or split into 2 separate 
+calls: one for Infrastructure+Regulatory, one for Fuel Strategy+Optimal Timing, 
+to ensure neither response gets cut off.
+
+---
+
+## STEP 3 — REMOVE DEBUG LOGGING
+
+Once the fix is confirmed working, remove the console.log statements 
+added in Step 1 (or wrap them in a development-only check like 
+`if (process.env.NODE_ENV === 'development')`).
+
+---
+
+## WHAT NOT TO CHANGE
+
+- Do NOT change Weather or Traffic logic — they already work correctly
+- Do NOT change Elevation Analysis or Fuel Cost Estimate sections
+- Do NOT change the 6-block grid layout or styling
+- Do NOT change any other page
+
+---
+
+## VERIFICATION
+
+1. Test route Paris → Berlin — all 6 blocks show real, route-specific content
+2. Test route Paris → Jardim Munhoz Júnior (or any other valid route) — 
+   same result, no "Analysis pending" messages
+3. Test 2 more different routes to confirm consistency
+4. Check that content is actually relevant to the specific route 
+   (not generic placeholder text)
+5. Run npm run build — zero TypeScript errors
+6. Confirm no console.log debug statements remain in production code

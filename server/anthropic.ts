@@ -9,7 +9,7 @@ import {
 import logger from './services/logger';
 import { logAIUsage, checkAIUsageLimits } from './services/ai-usage-tracker';
 
-// The newest Anthropic model is "claude-sonnet-4-20250514" which was released May 14, 2025. Use this by default unless user has already selected claude-3-7-sonnet-20250219
+// Active Anthropic model: claude-3-7-sonnet-20250219 (claude-sonnet-4-20250514 returns 404 on this API key)
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
@@ -598,7 +598,7 @@ ${languageInstruction}
     
     // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
+      model: 'claude-3-7-sonnet-20250219',
       max_tokens: 4096,
       messages: [{ role: 'user', content: prompt }],
       system: `You are FreightMind's elite AI logistics intelligence engine. You analyze real-time weather, traffic, and shipment data to produce precise, actionable freight recommendations.
@@ -1101,7 +1101,7 @@ Focus: Freight efficiency, truck routing optimization, logistics best practices 
 ALL recommendations MUST be entirely in ${language} - this is critical for the user experience.`;
 
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model: 'claude-3-7-sonnet-20250219',
       max_tokens: 800,
       messages: [
         {
