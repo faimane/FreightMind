@@ -2565,8 +2565,8 @@ export function ContextualAIInsights() {
         </div>
       )}
 
-      {/* Additional smart recommendations — severity-grouped contextual insights */}
-      {hasRoute && contextualInsights && contextualInsights.insights?.length > 0 && (
+      {/* Additional smart recommendations — severity-grouped contextual insights — hidden per user request */}
+      {false && hasRoute && contextualInsights && contextualInsights.insights?.length > 0 && (
       <div className="overflow-hidden" style={{ background: C.card, border: `0.5px solid ${C.border}`, borderRadius: 'var(--fm-radius-lg)' }}>
         <div className="px-5 py-4" style={{ background: C.header }}>
           <div className="flex items-center gap-3">
