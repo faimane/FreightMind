@@ -73,7 +73,7 @@ AI Service: Use Anthropic Claude exclusively for all AI features, no OpenAI depe
 - **Payments**: Stripe & PayPal integration, subscription management, usage-based billing
 - **Email Services**: Postmark integration for transactional emails with retry logic
 - **AI Integration**: Anthropic Claude for route optimization and intelligent recommendations
-- **Surgical Route Analysis**: Per-corridor AI analysis via `POST /api/ai/route-analysis` (claude-3-7-sonnet-20250219). Output validated for specific road references and numbers; auto-retries up to 2 times. Results cached 6h in `route_analysis_cache` table. Displayed in "AI Route Brief" card on `/contextual-insights`. Note: claude-sonnet-4-20250514 returns 404 on this API key — use claude-3-7-sonnet-20250219.
+- **Surgical Route Analysis**: Per-corridor AI analysis via `POST /api/ai/route-analysis` (claude-opus-4-5). Output validated for specific route references (mode-aware: roads for ground, airports for air, ports for sea); auto-retries up to 2 times. Results cached 6h in `route_analysis_cache` table. Displayed in "AI Route Brief" card on `/contextual-insights`. Note: claude-3-7-sonnet-20250219 and claude-sonnet-4-20250514 both return 404 on this API key — use claude-opus-4-5.
 - **Documentation**: Multi-format document generation (PDF, Excel), professional templates
 
 ## External Dependencies

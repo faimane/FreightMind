@@ -813,7 +813,7 @@ IMPORTANT: Respond ONLY with a valid JSON object matching this exact structure:
 Do NOT include markdown formatting or code blocks. Return only the JSON object.`;
 
       const response = await anthropic!.messages.create({
-        model: 'claude-3-7-sonnet-20250219', // the newest Anthropic model is "claude-3-7-sonnet-20250219" which was released February 24, 2025
+        model: 'claude-opus-4-5',
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
       });

@@ -9,7 +9,7 @@ import {
 import logger from './services/logger';
 import { logAIUsage, checkAIUsageLimits } from './services/ai-usage-tracker';
 
-// Active Anthropic model: claude-3-7-sonnet-20250219 (claude-sonnet-4-20250514 returns 404 on this API key)
+// Active Anthropic model: claude-opus-4-5 (claude-3-7-sonnet-20250219 and claude-sonnet-4-20250514 return 404 on this API key)
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
@@ -598,7 +598,7 @@ ${languageInstruction}
     
     // Call Anthropic API with enhanced system prompt for logistics expertise
     const response = await anthropic.messages.create({
-      model: 'claude-3-7-sonnet-20250219',
+      model: 'claude-opus-4-5',
       max_tokens: 4096,
       messages: [{ role: 'user', content: prompt }],
       system: `You are FreightMind's elite AI logistics intelligence engine. You analyze real-time weather, traffic, and shipment data to produce precise, actionable freight recommendations.
@@ -882,7 +882,7 @@ Please provide an analysis with the following JSON structure:
     while (retryCount < maxRetries) {
       try {
         response = await anthropic.messages.create({
-          model: 'claude-3-7-sonnet-20250219',
+          model: 'claude-opus-4-5',
           max_tokens: 1024,
           messages: [{ role: 'user', content: prompt }],
           system: `You are a senior logistics operations analyst with 15 years of experience in global supply chain optimization. You specialize in identifying inefficiencies in shipment routes, carrier selection, and transportation methods. Your expertise includes weather impact assessment, cost optimization strategies, and delivery performance improvements. Provide detailed, data-driven analysis with actionable recommendations that could meaningfully improve shipping efficiency, reduce costs, and enhance delivery reliability. Your analysis should incorporate real-world logistics constraints and industry best practices. Always format your response precisely as requested.
@@ -1101,7 +1101,7 @@ Focus: Freight efficiency, truck routing optimization, logistics best practices 
 ALL recommendations MUST be entirely in ${language} - this is critical for the user experience.`;
 
     const response = await anthropic.messages.create({
-      model: 'claude-3-7-sonnet-20250219',
+      model: 'claude-opus-4-5',
       max_tokens: 800,
       messages: [
         {
@@ -1346,7 +1346,7 @@ Based on this information, please provide warehouse optimization recommendations
 
     // Call Anthropic API
     const response = await anthropic.messages.create({
-      model: 'claude-3-7-sonnet-20250219',
+      model: 'claude-opus-4-5',
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
       system: `You are a supply chain and warehouse optimization expert with advanced knowledge of logistics operations, inventory management, and warehouse best practices. Provide detailed, actionable recommendations to optimize warehouse operations based on the provided data. Your insights should be practical, specific, and tailored to the warehouse details provided. Always respond with valid, properly formatted JSON.
