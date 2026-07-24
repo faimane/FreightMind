@@ -1,0 +1,78 @@
+AUDIT DIAGNOSTIC — Système de paiement FreightMind (LECTURE SEULE, aucune modification)
+
+Objectif : identifier pourquoi le flow de paiement échoue (inscription → checkout → webhook → activation compte). Ne PAS corriger de code, seulement produire un rapport de diagnostic.
+
+## 1. Vérifier les variables d'environnement Stripe
+- Confirmer présence (sans afficher les valeurs complètes, juste les 6 premiers caractères) de :
+  STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY (ou VITE_STRIPE_PUBLISHABLE_KEY côté client), 
+  STRIPE_WEBHOOK_SECRET
+- Confirmer que ces clés sont en mode LIVE (préfixe sk_live_ / pk_live_) et non TEST (sk_test_ / pk_test_)
+- Vérifier que client/.env contient bien la clé publishable après le dernier `cp .env client/.env`
+
+## 2. Vérifier les Price IDs Stripe
+- Chercher tous les fichiers référençant des price_ (grep -r "price_" --include="*.ts" --include="*.tsx")
+- Confirmer que server/config/stripe-prices.ts existe et contient les 8 Price IDs
+- Lister les valeurs actuellement utilisées vs les Price IDs attendus :
+  STARTER_MONTHLY, STARTER_YEARLY, PRO_MONTHLY, PRO_YEARLY,
+  BUSINESS_MONTHLY, BUSINESS_YEARLY, ENTERPRISE_MONTHLY, ENTERPRISE_YEARLY
+
+## 3. Tester la création de session Checkout directement
+Exécuter ce script de test isolé (ne pas l'intégrer au code, juste l'exécuter et rapporter le résultat) :
+
+```javascript
+require('dotenv').config();
+const Stripe = require('stripe');
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+(async () => {
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      payment_method_types: ['card'],
+      line_items: [{ price: process.env.STRIPE_PRICE_STARTER_MONTHLY, quantity: 1 }],
+      success_url: 'https://freightmind.co/dashboard',
+      cancel_url: 'https://freightmind.co/pricing',
+    });
+    console.log('✅ Session créée avec succès:', session.id);
+    console.log('URL:', session.url);
+  } catch (err) {
+    console.error('❌ ERREUR Stripe:', err.type, '-', err.message);
+    console.error('Code:', err.code);
+    console.error('Param:', err.param);
+  }
+})();
+```
+
+## 4. Vérifier le endpoint webhook
+- Localiser la route webhook (chercher "checkout.session.completed" ou "stripe.webhooks.constructEvent")
+- Confirmer que le endpoint utilise express.raw({type: 'application/json'}) AVANT tout autre body parser (erreur classique : express.json() global qui casse la vérification de signature)
+- Vérifier dans le dashboard Stripe (ou via `stripe listen` si installé) que l'URL webhook configurée correspond à https://freightmind.co/api/webhooks/stripe (ou équivalent)
+
+## 5. Vérifier les logs PM2 récents pour erreurs paiement
+```bash
+pm2 logs freightmind --lines 100 --nostream | grep -iE "stripe|payment|checkout|webhook|402|500" 
+```
+
+## 6. Vérifier le disque (cause récurrente de 502 sur ce projet)
+```bash
+df -h
+```
+Si > 90% plein → signaler immédiatement, c'est probablement la vraie cause (voir historique : 2 pannes précédentes dues au disque plein empêchant PM2/l'app de répondre).
+
+## 7. Tester le endpoint santé
+```bash
+curl -s -o /dev/null -w "HTTP: %{http_code}\n" https://freightmind.co/api/health
+curl -s https://freightmind.co/api/health
+```
+
+## Rapport attendu (format)
+Répondre avec :
+1. Variables d'env : OK / MANQUANT / MODE TEST au lieu de LIVE
+2. Price IDs : cohérents ou divergents
+3. Résultat exact du script de test (succès + session.id, OU erreur exacte avec type/code/param)
+4. Config webhook : raw body avant JSON parser ? OUI/NON
+5. Logs PM2 pertinents (coller les lignes d'erreur brutes)
+6. État disque (% utilisé)
+7. Résultat health check
+
+NE RIEN CORRIGER. Juste rapporter ces 7 points bruts.
