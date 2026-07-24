@@ -23,7 +23,8 @@ import { healthRouter } from "./health";
 import awsFulfillmentRouter from "./aws-fulfillment";
 import contactSalesRouter from "./contact-sales";
 import whiteLabelRouter from "./white-label";
-import affiliateRouter from "./affiliate-routes";
+import affiliateRouter, { recordAffiliateConversion, recordAffiliateCommission } from "./affiliate-routes";
+import { sendPaymentConfirmation } from "../services/postmark-email";
 import { startMeteringScheduler } from "../services/awsMetering";
 import { trackAcquisition } from "../middleware/trackAcquisition";
 import { scheduleMonthlyCommissions } from "../jobs/calculateCommissions";
@@ -2923,36 +2924,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Stripe webhook endpoint for production
-  app.post("/webhook/stripe", async (req, res) => {
-    try {
-      const sig = req.headers['stripe-signature'] as string;
-      const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-      if (!endpointSecret) {
-        log("Stripe webhook secret not configured");
-        return res.status(400).send("Webhook secret not configured");
-      }
-
-      if (!stripe) {
-        log("Stripe not initialized");
-        return res.status(500).send("Stripe not configured");
-      }
-
-      // For production, you would verify the webhook signature here
-      // const event = stripe.webhooks.constructEvent(req.body, sig, endpointSecret);
-      
-      // Simplified webhook handling for demo
-      const event = req.body;
-      log(`Stripe webhook received: ${event.type || 'unknown'}`);
-      
-      res.json({ received: true });
-    } catch (error: any) {
-      log(`Stripe webhook error: ${error.message}`);
-      res.status(500).send('Error processing webhook');
-    }
-  });
-
   // PayPal webhook endpoint for production
   app.post("/webhook/paypal", async (req, res) => {
     try {
@@ -5719,80 +5690,125 @@ export function registerRoutes(app: Express): Server {
 
       // Handle subscription events
       switch (event.type) {
-        case 'invoice.payment_succeeded':
+
+        case 'customer.subscription.created': {
+          const newSub = event.data.object as any;
+          const newCustomerId: string = typeof newSub.customer === 'string' ? newSub.customer : newSub.customer?.id;
+          if (!newCustomerId) break;
+
+          // Affiliate conversion tracking
+          const affiliateCode = newSub.metadata?.affiliate_code;
+          if (affiliateCode) {
+            const [subUser] = await db.select({ id: users.id })
+              .from(users)
+              .where(eq(users.stripeCustomerId, newCustomerId));
+            const mrrCents = newSub.items.data[0]?.price?.unit_amount ?? 0;
+            const plan = newSub.metadata?.plan ?? 'starter';
+            const billingInterval = newSub.items.data[0]?.price?.recurring?.interval ?? 'month';
+            await recordAffiliateConversion({
+              stripeCustomerId: newCustomerId,
+              stripeSubscriptionId: newSub.id,
+              userId: subUser?.id,
+              plan,
+              mrrCents,
+              affiliateCode,
+              interval: billingInterval,
+            }).catch((e: any) => console.error('[Stripe Webhook] Affiliate conversion error:', e));
+          }
+          break;
+        }
+
+        case 'invoice.payment_succeeded': {
           // ONLY mark user as subscribed when payment actually succeeds
           const paidInvoice = event.data.object as any;
-          if (paidInvoice.subscription) {
-            const paidUser = await db.query.users.findFirst({
-              where: eq(users.stripeCustomerId, paidInvoice.customer)
+          if (!paidInvoice.subscription) break;
+
+          const paidUser = await db.query.users.findFirst({
+            where: eq(users.stripeCustomerId, paidInvoice.customer)
+          });
+
+          if (paidUser) {
+            console.log(`[Stripe Webhook] Payment confirmed for user ${paidUser.id} - activating subscription`);
+            await db.update(users)
+              .set({ isSubscribed: true, subscriptionStatus: 'active', isTrial: false })
+              .where(eq(users.id, paidUser.id));
+
+            // Log successful payment transaction
+            await db.insert(paymentTransactions).values({
+              userId: paidUser.id,
+              amount: paidInvoice.amount_paid / 100,
+              currency: paidInvoice.currency,
+              status: 'completed',
+              paymentMethod: 'stripe',
+              paymentIntentId: paidInvoice.payment_intent,
+              description: 'FreightMind Subscription'
             });
-            
-            if (paidUser) {
-              console.log(`Payment confirmed for user ${paidUser.id} - activating subscription`);
-              await db.update(users)
-                .set({
-                  isSubscribed: true,
-                  subscriptionStatus: 'active',
-                  isTrial: false
-                })
-                .where(eq(users.id, paidUser.id));
-              
-              // Log successful payment transaction
-              await db.insert(paymentTransactions).values({
-                userId: paidUser.id,
-                amount: paidInvoice.amount_paid / 100, // Convert from cents
-                currency: paidInvoice.currency,
-                status: 'completed',
-                paymentMethod: 'stripe',
-                paymentIntentId: paidInvoice.payment_intent,
-                description: 'FreightMind Core Monthly Subscription'
-              });
+
+            // Affiliate monthly commission
+            if (paidInvoice.amount_paid && paidInvoice.amount_paid > 0) {
+              const rawInvoice = paidInvoice as any;
+              const invoiceSubId: string = typeof rawInvoice.subscription === 'string'
+                ? rawInvoice.subscription : (rawInvoice.subscription?.id ?? '');
+              const invPlan: string = rawInvoice.lines?.data?.[0]?.price?.nickname ?? 'starter';
+              await recordAffiliateCommission({
+                stripeCustomerId: paidInvoice.customer,
+                stripeSubscriptionId: invoiceSubId,
+                amountPaidCents: paidInvoice.amount_paid,
+                plan: invPlan,
+              }).catch((e: any) => console.error('[Stripe Webhook] Affiliate commission error:', e));
+            }
+
+            // Payment confirmation email
+            if (paidUser.email) {
+              await sendPaymentConfirmation(paidUser.email, {
+                transactionId: paidInvoice.id || `stripe-${Date.now()}`,
+                amount: (paidInvoice.amount_paid || 0) / 100,
+                currency: (paidInvoice.currency || 'USD').toUpperCase(),
+                paymentMethod: 'Stripe',
+                description: 'FreightMind Subscription',
+                planName: paidInvoice.lines?.data?.[0]?.price?.nickname || 'Subscription',
+              }).catch((e: any) => console.error('[Stripe Webhook] Payment email error:', e));
             }
           }
           break;
+        }
 
         case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
+        case 'customer.subscription.deleted': {
           const subscription = event.data.object as any;
-          const customerId = subscription.customer;
-          
-          // Find user by Stripe customer ID
-          const user = await db.query.users.findFirst({
-            where: eq(users.stripeCustomerId, customerId)
-          });
-
+          const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer?.id;
+          const user = await db.query.users.findFirst({ where: eq(users.stripeCustomerId, customerId) });
           if (user) {
-            // Only mark as active if subscription is truly active AND payment succeeded
             const isActive = subscription.status === 'active';
             await db.update(users)
               .set({
                 subscriptionStatus: subscription.status,
-                isSubscribed: isActive && subscription.status === 'active',
+                isSubscribed: isActive,
+                isTrial: subscription.status === 'trialing',
                 stripeSubscriptionId: isActive ? subscription.id : null
               })
               .where(eq(users.id, user.id));
+            console.log(`[Stripe Webhook] Updated user ${user.id} status → ${subscription.status}`);
           }
           break;
+        }
 
-        case 'invoice.payment_failed':
+        case 'invoice.payment_failed': {
           const failedInvoice = event.data.object as any;
           const failedUser = await db.query.users.findFirst({
             where: eq(users.stripeCustomerId, failedInvoice.customer)
           });
-          
           if (failedUser) {
-            console.log(`Payment failed for user ${failedUser.id} - marking subscription as failed`);
+            console.log(`[Stripe Webhook] Payment failed for user ${failedUser.id}`);
             await db.update(users)
-              .set({
-                isSubscribed: false,
-                subscriptionStatus: 'payment_failed'
-              })
+              .set({ isSubscribed: false, subscriptionStatus: 'payment_failed' })
               .where(eq(users.id, failedUser.id));
           }
           break;
+        }
 
         default:
-          console.log('Unhandled webhook event type:', event.type);
+          console.log('[Stripe Webhook] Unhandled event type:', event.type);
       }
 
       res.json({ received: true });
