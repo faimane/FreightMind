@@ -2812,7 +2812,7 @@ export function registerRoutes(app: Express): Server {
         user.subscriptionStatus === 'active' ||
         user.trialEndsAt !== null;
       const startTime = hadTrial
-        ? new Date().toISOString()
+        ? new Date(Date.now() + 5 * 60 * 1000).toISOString()   // +5 minutes au lieu de "maintenant"
         : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
       // Get PayPal access token
